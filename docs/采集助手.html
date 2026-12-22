@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>NutriLoop · 食品标签采集助手</title>
+<style>
+:root{--dark:#124d3f;--mint:#e8f5ec;--line:#dfe6df;--gray:#63746d;--green:#14644f;--red:#a83121;color:#182d27;background:#f4f6f2;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body,h1,h2,p{margin:0}header{background:white;border-bottom:1px solid var(--line)}
+nav,main{max-width:1260px;margin:auto;padding:0 32px}nav,.row,.brand,.actions,.status,.pair,.foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}nav{min-height:72px;justify-content:space-between;padding-block:12px}.brand{color:var(--dark);letter-spacing:-.8px;font-weight:750;font-size:22px}.brand svg{width:36px}.brand span{font-size:14px;letter-spacing:0;color:var(--gray);font-weight:450;padding-left:15px;border-left:1px solid var(--line)}
+button,input,select{border:1px solid #d9e1da;color:inherit;font:inherit;border-radius:9px;padding:9px 11px;background:white;max-width:100%;min-width:0}button,select{cursor:pointer}button{font-weight:550;white-space:nowrap;transition:background .12s}button:hover,button.active{background:var(--mint);color:var(--green);border-color:#7aa595}
+button.primary{background:var(--dark);color:white;border-color:var(--dark)}button.primary:hover{background:#187158}button:disabled{color:#94a19a;background:#edf0eb;cursor:default;border-color:var(--line)}input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #c1ddbc;outline-offset:1px}button.small{padding:5px 9px;font-size:13px}
+h1{font-size:26px;letter-spacing:-1px}h2{font-size:16px}.status{justify-content:space-between;margin:22px 0 14px}.status p{margin-top:3px}.muted,p,small{color:var(--gray)}.count{min-width:230px;display:grid;gap:5px}.meter{background:#dfe7df;border-radius:6px;overflow:hidden;height:6px}.meter span{display:block;background:var(--green);height:100%;width:0}
+.panel,.setup{background:white;border:1px solid var(--line);border-radius:16px;min-width:0}.setup{padding:14px 18px;margin-bottom:14px}.setup .row{gap:7px}.setup p{margin-top:8px;font-size:13px}.setup label{font-weight:600}.setup input{width:174px}.divider{width:1px;height:26px;background:var(--line);margin:0 5px}.setup select{max-width:132px}
+.grid{display:grid;grid-template-columns:218px minmax(260px,1fr) 345px;gap:14px;align-items:start}.head,.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}.foot{border-bottom:0;border-top:1px solid var(--line)}.entries{max-height:535px;overflow:auto;padding:6px}.item{display:flex;align-items:center;width:100%;font-size:13px;border:1px solid transparent;gap:8px;text-align:left;font-weight:450;padding:9px 8px}.item span:first-of-type{font-weight:650;font-family:ui-monospace,monospace}.item small{margin-left:auto}.dot{width:8px;height:8px;border-radius:50%;background:#d6dfd7;flex:none}.dot.pending{background:#db9844}.dot.good{background:#187158}.badge{font-size:12px;color:var(--green);background:var(--mint);padding:4px 9px;border-radius:20px}
+.preview{background:#f0f5ef;min-height:350px;height:415px;margin:14px;display:flex;align-items:center;justify-content:center;position:relative;overflow:auto;border-radius:12px}.preview img{max-width:100%;max-height:100%;cursor:zoom-in}.preview.zoom{display:block}.preview.zoom img{max-height:none;max-width:none;cursor:zoom-out}.placeholder{padding:18px;text-align:center}.placeholder svg{width:45px;height:45px;margin:0 auto 12px;color:#729988}.placeholder button{display:block;margin:16px auto 0}.placeholder p{font-size:13px;line-height:1.8}.filename{overflow-wrap:anywhere;max-width:100%;padding:0 15px 13px;font-size:13px}.fields{padding:14px 16px;display:grid;gap:10px}.fields label{font-size:13px;font-weight:550;display:grid;gap:4px;min-width:0}.fields input,.fields select{width:100%;font-weight:400;font-size:14px;padding:8px 9px}.pair{display:grid;grid-template-columns:1fr 1fr}.pair:first-child{grid-template-columns:1.15fr .85fr}details{padding:2px 0;color:var(--gray);font-size:13px}summary{cursor:pointer;font-weight:550}details label{margin-top:8px}.box{padding:10px 12px;border-radius:10px;background:var(--mint);color:var(--dark)}.fields label.check{display:flex;align-items:flex-start;font-weight:450;gap:9px}.check input{width:17px;flex:none;height:17px;margin:1px 0;accent-color:var(--green)}.warn{color:var(--red)!important}#msg{display:block;margin:12px 0;overflow-wrap:anywhere;font-size:13px;color:var(--green)}#err:empty{display:none}.tips{padding:14px 18px;margin:14px 0 26px}.tips p{margin:6px 0}.tips summary{font-size:14px;color:var(--dark)}.tip{font-size:12px;line-height:1.6}.right{margin-left:auto}.actions button{font-size:13px}
+[hidden]{display:none!important}@media(max-width:1020px){.grid{grid-template-columns:minmax(260px,1fr) 330px}.list{grid-column:1/-1}.entries{display:flex;max-height:none}.item{width:auto;gap:6px}.item small{display:none}.preview{height:380px}.divider{display:none}}
+@media(max-width:690px){nav,main{padding-inline:14px}.brand{font-size:20px}.grid{grid-template-columns:1fr}.count{width:100%}.status{gap:12px;margin:18px 0}.setup{padding:10px 12px}.actions{gap:5px}.actions button{padding:8px}.preview{min-height:180px;height:300px}.head,.foot{padding:11px 13px}.setup input{width:135px}h1{font-size:23px}.setup label{font-size:13px}.setup .right{margin:0}}
+</style>
+</head>
+<body>
+<header><nav>
+<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#115543"/><path fill="#c7ee8c" d="M10 27C6 14 18 9 31 9c1 13-4 25-17 21l10-13z"/><path d="M9 32 22 20" stroke="#c7ee8c" stroke-linecap="round" stroke-width="2"/></svg>NutriLoop<span>离线采集助手</span></div>
+<div class="actions"><button id="openCsv">合并 CSV</button><button id="blank">空白模板</button><button id="save" class="primary">导出登记表</button></div>
+</nav></header>
+<main>
+<section class="status">
+<div><h1>营养标签照片登记</h1><p>50 款商品 · 150 张照片　图片仅在当前页面预览，不会上传。</p></div>
+<div class="count"><div class="row"><strong id="progress">0 / 150 张已核实</strong><small class="right" id="complete">0 款完成</small></div><div class="meter"><span id="bar"></span></div></div>
+</section>
+<section class="setup">
+<div class="row">
+<label for="scope">负责编号</label><input id="scope" value="1-50" placeholder="1-8,12,15" autocomplete="off"><button id="set">应用</button>
+<button id="odd" class="small">单号</button><button id="even" class="small">双号</button><button id="all" class="small">全部</button>
+<div class="divider"></div><select id="stage" aria-label="筛选分区"><option value="">全部分区</option><option value="R0">R0 冷启动</option><option value="val_fixed">固定验证集</option><option value="R1">第 1 轮</option><option value="R2">第 2 轮</option><option value="R3">第 3 轮</option><option value="locked_test">锁定测试集</option></select>
+<button id="batch" class="right primary">＋ 批量选择照片</button><button id="part">导出当前范围</button>
+</div>
+<p>两人先约定互不重叠的商品编号，可各选单号、双号，各 25 款。同款不同规格先合并身份。离线页面不会自动同步占号。</p>
+</section>
+<div class="grid">
+<section class="panel list"><div class="head"><h2>拍摄清单</h2><small id="num"></small></div><div id="entries" class="entries"></div></section>
+<section class="panel">
+<div class="head"><h2 id="title">P01_1 · 清晰</h2><span id="partition" class="badge"></span></div>
+<div class="preview" id="frame">
+<div class="placeholder" id="empty">
+<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="10" width="36" height="28" rx="5"/><circle cx="17" cy="20" r="4"/><path d="M7 34l10-7 5 4 9-11 10 11M36 3v10M31 8h10"/></svg>
+<h2 id="emptyTitle">选择要登记的照片</h2><p id="emptyHint">已有编号的文件会优先匹配。<br>也可以直接在右侧填写原始文件名。</p>
+<button id="one">为本项选择照片</button>
+</div>
+<img id="image" hidden alt="当前营养标签照片，点击放大">
+</div>
+<p id="filename" class="filename"></p>
+<div class="foot"><button id="prev">← 上一张</button><button id="replace">换图</button><button id="remove">解除配对</button><button id="next">下一张 →</button></div>
+</section>
+<section class="panel">
+<div class="head"><h2>核对实拍信息</h2><span id="badge" class="badge"></span></div>
+<div class="fields">
+<label>原始文件名<input id="file" placeholder="例如 IMG_1234.jpg" autocomplete="off"></label>
+<div class="pair"><label>拍摄条件<select id="condition"></select></label><label>角度（°）<input id="angle_deg" type="number" min="0" max="90" step="any" placeholder="0–90"></label></div>
+<div class="pair"><label>包装材质<input id="material" list="materials" placeholder="填写或选择"></label><label>实际光照<input id="lighting" list="lights" placeholder="填写或选择"></label></div>
+<datalist id="materials"><option>硬纸盒</option><option>曲面瓶罐</option><option>反光软袋</option><option>塑料盒</option></datalist>
+<datalist id="lights"><option>自然光</option><option>室内灯光</option><option>侧光</option><option>弱光</option><option>直射光</option></datalist>
+<label>营养表计量基准<select id="basis"><option value="">请选择表头</option><option value="100g">每 100 g</option><option value="100mL">每 100 mL</option><option value="serving">每份</option></select></label>
+<div class="pair" id="serving" hidden><label>每份大小<input id="serving_size" type="number" step="any" min="0.01" placeholder="例如 25"></label><label>每份单位<select id="serving_unit"><option value="">请选择单位</option><option>g</option><option>mL</option></select></label></div>
+<label>商品条码（选填）<input id="barcode" inputmode="numeric" placeholder="作为同款核对线索"></label>
+<button id="copy" class="small">将材质、表头和条码补到同款空白项</button>
+<details><summary>遮罩、备注与公开来源</summary>
+<label>遮罩坐标（归正后像素）<input id="masks" placeholder="[]"></label><p class="tip">例如 [[5,8,90,40]]。此处只登记坐标，导入脚本会执行遮盖。</p>
+<label>备注<input id="note" placeholder="如有问题，请写明重拍原因"></label>
+<label>来源<select id="source"><option value="self">自采实拍</option><option value="public">公开补充</option></select></label>
+<label>图片来源网址<input id="source_url"></label><label>使用许可<input id="license"></label></details>
+<div class="box"><label class="check"><input type="checkbox" id="verified">我已核对实物、拍摄条件、单列对应、表头和三行读数，并确认隐私处理范围。</label></div>
+<small id="err" class="warn" role="alert"></small>
+<button class="primary" id="advance">保存并查看下一张</button>
+</div>
+</section>
+</div>
+<output id="msg" role="status" aria-live="polite">选择照片或手工填写。离开前请导出 CSV，本页不会自动保存。</output>
+<details class="panel tips"><summary>如何配对、分工和交付</summary>
+<p>先设定负责范围，如 1-8,12,15，再选照片。批量配对先找清单中的原文件名，再找 P01_1 这样的编号。其余文件需确认后才按文件名自然顺序填入空位，务必逐张检查。</p>
+<p>R0 每款拍清晰、15°–30° 斜拍、反光或阴影。验证集每款 1 张。候选三轮每款 3 张不同条件。锁定测试每款拍清晰、斜拍、反光、弱光。遮罩和角度都以归正后的照片为准。</p>
+<p>可下载模板后在电子表格中手填，用 UTF-8 CSV 保存，条码列选文本。合并时跳过未填写的模板行，已占用的不同记录会阻止合并。改好冲突后重新载入。只支持原模板的商品号与图片号。</p>
+<p>导出登记表包含全部 150 个位置。导出当前范围只保留所选编号与分区。CSV 不含原图，交付时把图片和 CSV 放到同一目录，避免两人文件重名。未勾选的照片会保留为草稿，不进入正式分区。</p>
+</details>
+<input type="file" id="photos" multiple accept="image/jpeg,image/png,image/webp" hidden>
+<input type="file" id="single" accept="image/jpeg,image/png,image/webp" hidden>
+<input type="file" id="csv" accept=".csv,text/csv" hidden>
+</main>
+<script id="logic">
+"use strict";
+const FIELDS="image_id,product_id,round,condition,file,material,lighting,angle_deg,basis,serving_size,serving_unit,barcode,source,source_url,license,masks,verified,note".split(",");
+const CONDITIONS={clear:"清晰",tilt:"斜拍",glare:"反光",shadow:"阴影",low_light:"弱光"};
+const NAMES={R0:"R0 冷启动",val_fixed:"固定验证",R1:"候选 R1",R2:"候选 R2",R3:"候选 R3",locked_test:"锁定测试"};
+function template(){
+  let out=[], n=0;
+  for(const [round,count,size] of [["R0",8,3],["val_fixed",6,1],["R1",8,3],["R2",8,3],["R3",8,3],["locked_test",12,4]]){
+    for(let j=0;j<count;j++){
+      const product_id="P"+String(++n).padStart(2,"0");
+      for(let v=0;v<size;v++){
+        const image_id=product_id+"_"+(v+1);
+        const condition=["clear","tilt","glare","low_light"][size===1?j%4:v];
+        let row=Object.fromEntries(FIELDS.map(k=>[k,""]));
+        out.push({...row,product_id,image_id,round,condition,file:image_id+".jpg",source:"self",masks:"[]",verified:"no"});
+      }
+    }
+  }
+  return out;
+}
+const STOCK=template(), REF=new Map(STOCK.map(r=>[r.image_id,r]));
+const equal=(a,b)=>FIELDS.every(k=>a[k]===b[k]);
+const touched=r=>!equal(r,REF.get(r.image_id));
+function numbers(text){
+  const result=new Set();
+  for(const part of text.trim().replaceAll("，",",").split(",")){
+    const m=part.trim().match(/^P?(\d{1,2})(?:\s*[-–]\s*P?(\d{1,2}))?$/i);
+    if(!m || +m[1]<1 || +(m[2]||m[1])>50 || +m[1]>+(m[2]||m[1])) throw Error("编号范围限 1–50，可填 1-8,12,15。");
+    for(let i=+m[1];i<=+(m[2]||m[1]);i++) result.add("P"+String(i).padStart(2,"0"));
+  }
+  return result;
+}
+function csvText(rows){
+  const quote=value=>{
+    const s=String(value);
+    if(/^[\s]*[=+@-]/.test(s)) throw Error("为避免电子表格执行公式，文件名和文字字段请勿以 =、+、- 或 @ 开头。");
+    return /[",\n\r]/.test(s)?'"'+s.replaceAll('"','""')+'"':s;
+  };
+  return "\uFEFF"+[FIELDS.join(","),...rows.map(r=>FIELDS.map(k=>quote(r[k])).join(","))].join("\r\n")+"\r\n";
+}
+function parseCSV(s){
+  let a=[],row=[],v="",q=false;
+  s=s.replace(/^\uFEFF/,"")+"\n";
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(c==='"'){
+      if(q && s[i+1]==='"'){v+='"';i++}else q=!q;
+    }else if(!q && (c==="," || c==="\n" || c==="\r")){
+      row.push(v.trim());v="";
+      if(c!==","){if(row.some(Boolean))a.push(row);row=[];if(c==="\r"&&s[i+1]==="\n")i++}
+    }else v+=c;
+  }
+  if(q || !a.length)throw Error("CSV 内容为空或引号未闭合。");
+  const header=a.shift();
+  if(header.length!==FIELDS.length || FIELDS.some(k=>!header.includes(k)))throw Error("列名与采集模板不匹配。");
+  return a.map((values,i)=>{
+    if(values.length!==header.length)throw Error("第 "+(i+2)+" 行列数异常。");
+    return Object.fromEntries(header.map((k,j)=>[k,values[j]]));
+  });
+}
+const norm=s=>s.normalize("NFC").toLowerCase();
+function issue(r,rows){
+  if(!r.file || /[\\/]/.test(r.file) || !/\.(jpg|jpeg|webp|png)$/i.test(r.file))return "请填同目录 JPG、PNG 或 WebP 图片名。";
+  if(!r.material || !r.lighting)return "请填写包装材质和实际光照。";
+  if(!["100g","100mL","serving"].includes(r.basis))return "请选择表头的计量基准。";
+  if(r.basis==="serving" && (!/^[0-9]{1,6}([.][0-9]+)?$/.test(r.serving_size)||!(Number(r.serving_size)>0&&Number(r.serving_size)<=100000)||!["g","mL"].includes(r.serving_unit)))return "请记录每份大小和单位。";
+  if(r.basis!=="serving"&&(r.serving_size||r.serving_unit))return "按份标示时才需要每份大小和单位。";
+  const deg=Number(r.angle_deg);
+  if(!r.angle_deg || !Number.isFinite(deg) || deg<0 || deg>90)return "请填 0–90 的角度值。";
+  if(r.round==="R0" && r.condition==="tilt" && (deg<15||deg>30))return "R0 斜拍角度须为 15°–30°。";
+  if(r.round==="R0" && r.condition==="low_light")return "R0 应包括清晰、斜拍、反光或阴影。";
+  if(r.round==="locked_test" && r.condition==="shadow")return "锁定测试请使用指定的四种条件。";
+  try{
+    const masks=JSON.parse(r.masks||"[]");
+    if(!Array.isArray(masks)||masks.some(b=>!Array.isArray(b)||b.length!==4||!b.every(Number.isInteger)||b[0]<0||b[1]<0||b[2]<=b[0]||b[3]<=b[1]))throw Error();
+  }catch{return "遮罩格式错误，例如 [[5,8,90,40]]。"}
+  if(r.source==="public" && (!r.license || !r.source_url))return "请补充公开来源网址和许可。";
+  const peers=rows.filter(x=>x.image_id!==r.image_id && x.verified==="yes");
+  if(peers.some(x=>x.product_id===r.product_id&&(x.basis!==r.basis||Number(x.serving_size)!==Number(r.serving_size)||x.serving_unit!==r.serving_unit)))return "同一商品的表头基准和份量需一致。";
+  if(peers.some(x=>norm(x.file)===norm(r.file)))return "该文件已被其他记录占用。";
+  if(r.barcode && peers.some(x=>x.product_id!==r.product_id && x.barcode===r.barcode))return "同一条码已分给其他商品，请先合并同款。";
+  if(peers.some(x=>x.product_id===r.product_id && (x.condition===r.condition || r.round==="R0" && ["glare","shadow"].includes(x.condition) && ["glare","shadow"].includes(r.condition))))return "同款拍摄条件重复，请检查其余照片。";
+  if(r.source==="public" && peers.some(x=>x.source_url===r.source_url))return "请勿复用同一张公开图片。";
+  return "";
+}
+function mergeCSV(current,s){
+  const next=current.map(r=>({...r})), seen=new Set(), incoming=parseCSV(s), conflicts=[];
+  for(const r of incoming){
+    const base=REF.get(r.image_id);
+    if(!base||r.product_id!==base.product_id||r.round!==base.round || seen.has(r.image_id))throw Error("编号无效、分区被改动或重复登记 "+r.image_id);
+    seen.add(r.image_id);
+    if(!Object.hasOwn(CONDITIONS,r.condition)||!["self","public"].includes(r.source)||!["yes","no"].includes(r.verified))throw Error(r.image_id+" 条件、来源或核实状态无效。");
+    if(!touched(r))continue;
+    const idx=next.findIndex(x=>x.image_id===r.image_id);
+    if(idx<0 || touched(next[idx]) && !equal(r,next[idx]))conflicts.push(r.image_id);
+    else next[idx]=r;
+  }
+  if(conflicts.length)throw Error("未合并，以下位置有冲突 "+conflicts.join("、"));
+  for(const r of next)if(r.verified==="yes" && issue(r,next))throw Error(r.image_id+" · "+issue(r,next));
+  return next;
+}
+function pair(rows, visible, files, attached){
+  const bound=new Set(attached),used=new Set(),known=new Map(), result=[], pending=[],skipped=[];
+  for(const r of rows)if(r.file)known.set(norm(r.file),r.image_id);
+  const visibleSet=new Set(visible.map(r=>r.image_id));
+  const sorted=[...files].sort((a,b)=>a.name.localeCompare(b.name,"zh-CN",{numeric:true}));
+  for(const f of sorted){
+    const name=norm(f.name);
+    const explicit=known.get(name)||f.name.match(/^(P\d\d_[1-4])\.[^.]+$/i)?.[1]?.toUpperCase();
+    if(used.has(name)||!f.name.match(/\.(jpg|jpeg|png|webp)$/i)||f.size>40*1024*1024||/^[=+@-]/.test(f.name)){skipped.push(f);continue}
+    used.add(name);
+    if(!explicit){pending.push(f);continue}
+    const target=rows.find(x=>x.image_id===explicit);
+    if(!visibleSet.has(explicit)||bound.has(explicit)||target.file && norm(target.file)!==name && target.file!==REF.get(explicit).file){skipped.push(f);continue}
+    bound.add(explicit);result.push({id:explicit,f,auto:false});
+  }
+  const free=visible.filter(r=>!bound.has(r.image_id)&&r.verified!=="yes"&&(!r.file||r.file===REF.get(r.image_id).file));
+  for(const f of pending){
+    if(!free.length){skipped.push(f);continue}
+    result.push({id:free.shift().image_id,f,auto:true});
+  }
+  return {result,skipped};
+}
+</script>
+<script id="controller">
+"use strict";
+const $=id=>document.getElementById(id), files=new Map(),fields=FIELDS.slice(3).filter(k=>k!=="verified");
+let rows=template(),visible=rows.slice(),current=rows[0],url="",dirty=false;
+for(const [key,name] of Object.entries(CONDITIONS))$("condition").add(new Option(name,key));
+function info(text,bad=false){$("msg").textContent=text;$("msg").classList.toggle("warn",bad)}
+function run(fn){try{fn()}catch(e){info(e.message,true);$("err").textContent=e.message}}
+function stats(){
+  const done=rows.filter(r=>r.verified==="yes").length;
+  $("progress").textContent=done+" / 150 张已核实";
+  $("bar").style.width=(100*done/150)+"%";
+  $("complete").textContent=(50-new Set(rows.filter(r=>r.verified!=="yes").map(r=>r.product_id)).size)+" 款完成";
+  $("num").textContent=visible.filter(r=>r.verified==="yes").length+" / "+visible.length+" 张";
+  $("badge").textContent=current.verified==="yes"?"已核实":"待核实";
+  $("title").textContent=current.image_id+" · "+CONDITIONS[current.condition];
+  $("partition").textContent=NAMES[current.round];
+  $("verified").checked=current.verified==="yes";
+  const frag=document.createDocumentFragment();
+  visible.forEach(r=>{
+    const b=document.createElement("button");
+    b.className="item"+(r===current?" active":"");
+    const state=r.verified==="yes"?"good":files.has(r.image_id)||touched(r)?"pending":"";
+    const dot=document.createElement("i");dot.className="dot "+state;b.append(dot);
+    for(const s of [r.image_id,CONDITIONS[r.condition]]){const span=document.createElement("span");span.textContent=s;b.append(span)}
+    const caption=document.createElement("small");caption.textContent=state==="good"?"已核实":state?"待核实":"待拍";b.append(caption);
+    b.onclick=()=>show(r);frag.append(b);
+  });
+  const top=$("entries").scrollTop,left=$("entries").scrollLeft;
+  $("entries").replaceChildren(frag);$("entries").scrollTop=top;$("entries").scrollLeft=left;
+  $("prev").disabled=current===visible[0];$("next").disabled=current===visible.at(-1);
+}
+function preview(){
+  if(url){URL.revokeObjectURL(url);url=""}
+  $("frame").classList.remove("zoom");$("image").hidden=true;$("empty").hidden=false;
+  $("image").removeAttribute("src");
+  const f=files.get(current.image_id);
+  $("filename").textContent=f?f.name+" · 点击图片切换原尺寸":"本项尚未加载预览，可手工登记文件名。";
+  $("emptyTitle").textContent=current.verified==="yes"?"已登记，选择原文件可预览":"选择要登记的照片";
+  if(!f)return;
+  url=URL.createObjectURL(f);
+  $("image").onload=()=>{$("image").hidden=false;$("empty").hidden=true};
+  $("image").onerror=()=>{$("emptyTitle").textContent="图片无法预览，请更换文件";current.verified="no";stats()};
+  $("image").src=url;
+}
+function show(r){
+  current=r;$("err").textContent="";
+  for(const k of fields)$(k).value=current[k];
+  $("serving").hidden=current.basis!=="serving";
+  stats();preview();
+  const active=$("entries").querySelector(".active");
+  const list=$("entries");
+  const x=active.getBoundingClientRect(), y=list.getBoundingClientRect();
+  if(x.top<y.top||x.bottom>y.bottom)list.scrollTop+=x.top-y.top-65;
+  if(x.left<y.left||x.right>y.right)list.scrollLeft+=x.left-y.left-10;
+}
+function scope(){
+  const chosen=numbers($("scope").value);
+  const group=rows.filter(r=>chosen.has(r.product_id)&&(!$("stage").value||r.round===$("stage").value));
+  if(!group.length){$("stage").value="";visible=rows.filter(r=>chosen.has(r.product_id));show(visible[0]);throw Error("编号与分区没有交集，已恢复该编号的全部分区。")}
+  visible=group;show(group[0]);
+  info("当前范围共 "+group.length+" 张，批量选择和范围导出只作用于这些位置。");
+}
+$("set").onclick=()=>run(scope);$("stage").onchange=()=>run(scope);
+$("scope").onkeydown=e=>{if(e.key==="Enter")run(scope)};
+for(const [k,a] of [["odd",1],["even",2],["all",0]])$(k).onclick=()=>{
+  $("scope").value=a?Array.from({length:25},(_,j)=>String(2*j+a)).join(","):"1-50";
+  $("stage").value="";run(scope);
+};
+for(const k of fields){
+  $(k).addEventListener("input",()=>{
+    const value=$(k).value.trim();
+    if(current[k]===value)return;
+    dirty=true;current[k]=value;current.verified="no";
+    if(k==="basis"){
+      $("serving").hidden=value!=="serving";
+      if(value!=="serving")for(const field of ["serving_size","serving_unit"]){current[field]="";$(field).value=""}
+    }
+    if(k==="file"&&files.get(current.image_id)?.name!==value){files.delete(current.image_id);preview()}
+    $("err").textContent="";stats();
+  });
+}
+$("verified").onchange=()=>{
+  const problem=$("verified").checked?issue(current,rows):"";
+  current.verified=$("verified").checked&&!problem?"yes":"no";dirty=true;
+  $("err").textContent=problem;stats();
+};
+$("image").onclick=()=>$("frame").classList.toggle("zoom");
+$("prev").onclick=()=>show(visible[visible.indexOf(current)-1]);
+$("next").onclick=()=>show(visible[visible.indexOf(current)+1]);
+$("advance").onclick=()=>{
+  if(current.verified!=="yes"){
+    $("err").textContent=issue(current,rows)||"已保留草稿，请先核实原图并勾选确认，或用下一张跳过。";return;
+  }
+  const n=visible.indexOf(current);
+  const next=visible.slice(n+1).concat(visible.slice(0,n)).find(r=>r.verified!=="yes");
+  if(next)show(next);
+  else info("当前范围已全部核实，请导出 CSV。");
+};
+$("copy").onclick=()=>{
+  for(const r of rows)if(r.product_id===current.product_id && r.verified!=="yes")
+    for(const key of ["barcode","material","basis","serving_size","serving_unit"])if(!r[key] && (!key.startsWith("serving_")||r.basis==="serving"))r[key]=current[key];
+  dirty=true;stats();info("已补齐同款空白材质、表头和条码，已核实记录保持原样。");
+};
+function bind(id,f){
+  const r=rows.find(item=>item.image_id===id);
+  if(r.file!==f.name)r.verified="no";
+  r.file=f.name;files.set(id,f);dirty=true;
+}
+$("photos").onchange=e=>run(()=>{
+  const fs=[...e.target.files];e.target.value="";
+  const {result,skipped}=pair(rows,visible,fs,files.keys());
+  const auto=result.filter(x=>x.auto);
+  const allow=!auto.length||confirm("有 "+auto.length+" 张没有编号，将按文件名顺序配对。请确认前几项，之后逐张核对。取消则只配对已有编号。\n"+auto.slice(0,6).map(x=>x.f.name+" → "+x.id).join("\n"));
+  const chosen=result.filter(x=>allow||!x.auto);
+  for(const x of chosen)bind(x.id,x.f);
+  if(chosen.length)show(rows.find(r=>r.image_id===chosen[0].id));
+  const count=fs.length-chosen.length;
+  info("已配对 "+chosen.length+" 张。"+(count?"跳过 "+count+" 张，请检查编号范围、格式、重名或重复配对。"+skipped.slice(0,3).map(f=>f.name).join("、"):"请逐张核对。"),count>0);
+});
+$("batch").onclick=()=>{if($("scope").value!=="")run(()=>{scope();$("photos").click()})};
+$("one").onclick=$("replace").onclick=()=>$("single").click();
+$("single").onchange=e=>run(()=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  if(!/\.(png|jpe?g|webp)$/i.test(f.name)||f.size>40*1024*1024)throw Error("请选择 40 MiB 以内的 JPG、PNG 或 WebP。");
+  if(rows.some(r=>r!==current&&norm(r.file)===norm(f.name)))throw Error("原始文件名已被其他位置使用。");
+  bind(current.image_id,f);current.verified="no";show(current);
+});
+$("remove").onclick=()=>{
+  if(!confirm("解除此项的图片配对？将清空文件名和核实状态，磁盘原图不变。"))return;
+  files.delete(current.image_id);current.file="";current.verified="no";dirty=true;show(current);
+};
+function download(group,name){
+  const csv=csvText(group);
+  const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  link.download=name;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  info("已请求导出 "+group.length+" 个位置，含 "+group.filter(r=>r.verified==="yes").length+" 项已核实记录。请保留原图。");
+}
+$("blank").onclick=()=>run(()=>download(STOCK,"collection_template.csv"));
+$("part").onclick=()=>run(()=>{scope();download(visible,"photos_"+visible[0].product_id+"_"+visible.at(-1).product_id+".csv")});
+$("save").onclick=()=>run(()=>{download(rows,"photos.csv");dirty=false});
+$("openCsv").onclick=()=>$("csv").click();
+$("csv").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    if(f.size>2*1024*1024)throw Error("请选择 2 MiB 以内的采集 CSV。");
+    const updated=mergeCSV(rows,await f.text());
+    for(const r of updated)if(files.has(r.image_id)&&files.get(r.image_id).name!==r.file)throw Error("该照片与已配对文件名不一致 "+r.image_id);
+    rows=updated;dirty=true;$("scope").value="1-50";$("stage").value="";scope();
+    show(rows.find(touched)||rows[0]);
+    info("已合并 "+f.name+"。要查看照片，再批量选择对应原图即可。");
+  }catch(err){info(err.message,true);$("err").textContent=err.message}
+};
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+show(current);
+</script>
+</body>
+</html>

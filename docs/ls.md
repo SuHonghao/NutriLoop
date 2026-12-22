@@ -1,0 +1,103 @@
+# Label Studio 标注与回流
+
+下列步骤在团队私有环境中执行。服务端只调用 Label Studio 的 HTTP API。图片通过独立的只读服务提供，原始照片目录及 Label Studio 内部数据库均不对接。仅使用已按[采集与分区说明](data.md)冻结的脱敏整图。
+
+## 1. 建立独立项目
+
+有 Docker 的主机可使用以下样例。容器只将 8085 端口映射到主机回环地址。第一次启动时在浏览器打开 [标注平台](http://127.0.0.1:8085)，建立管理员账号。记录实际镜像摘要，正式实验时用 `LS_IMAGE` 固定镜像。已有独立平台时可沿用它的内网 HTTPS 地址。
+
+```bash
+docker compose -f configs/label_studio.compose.yml up -d
+docker compose -f configs/label_studio.compose.yml images
+export LS_URL=http://127.0.0.1:8085
+export LS_AUTH=PAT
+export LS_ASSET_BASE=http://127.0.0.1:9091
+```
+
+通过环境密钥管理器为 `LS_TOKEN` 注入本次使用的凭据，为 `LS_ASSET_KEY` 注入至少 32 字节随机值。每个执行导入和图片服务的进程使用相同图片密钥，切换密钥后旧签名链接失效。避免将私有目录、导入 JSON 和接口凭据提交到 Git。按[官方凭据说明](https://labelstud.io/guide/access_tokens)，个人访问令牌使用 `LS_AUTH=PAT` 由客户端换取临时令牌。旧式令牌使用 `LS_AUTH=Token`，已有短期访问令牌使用 `LS_AUTH=Bearer`。
+
+为 R0 裁定、固定验证、锁定测试、线上反馈分别建项目。两人计时另建四个首稿项目，每名标注员的纯手工与纠错分别隔离。标注员只访问分给自己的首稿。团队可用下列命令逐个创建，记录每次返回的编号。
+
+```bash
+python -m scripts.ls_api_client create --title NutriLoop-R0
+```
+
+在后续操作前把 `LS_PROJECT_ID` 设为当前项目返回的正整数。线上服务进程始终指定反馈项目编号。不要把评测、计时或日常报错任务导入同一个项目。模板 `configs/label_studio.xml` 关闭旋转，目标行区域 id 关联矩形框与一条文本。
+
+## 2. 启动只读图片服务与冷启动 OCR
+
+在独立终端运行图片服务。当前页面浏览器必须能访问 `LS_ASSET_BASE` 对应端口。示例假定浏览器和服务在同一机器，分处两地时请使用受控的内网转发，并确保浏览器访问的协议与站点一致。不要使用公开文件目录。
+
+```bash
+python -m ml_backend.server --mode assets --split R0_train
+```
+
+另一个终端在具备 PaddleOCR 依赖及通用模型的环境中启动冷启动服务，仅运行推理。若容器需经宿主机网桥访问，给 `--host` 指定主机可被容器访问的私有网卡地址，并限制 9090 端口只允许标注容器连接。默认绑定 127.0.0.1，仅支持同网络空间访问。命令中的 `ML_BIND` 和 `ML_URL` 分别是服务监听地址及容器能访问的完整服务地址。
+
+```bash
+python -m ml_backend.server --mode ml --split R0_train --host "${ML_BIND:?请指定私有监听地址}"
+python -m scripts.ls_api_client attach --url "${ML_URL:?请指定容器可访问的地址}"
+```
+
+第二条为独立终端执行的一次性挂载，针对 R0 预标注项目。按[容器网络说明](https://labelstud.io/guide/ml)检查 `http://host.docker.internal:9090` 在实际容器内是否可达。服务提供 `GET /health`、`POST /setup` 和 `POST /predict`，只读取已登记的 R0 图片，拒绝外部 URL、未登记图、纯手工首稿和测试图。服务没有训练接口。正式导入时已经随任务传入历史预测，避免重复执行批量预测。
+
+## 3. 先计时，再独立裁定
+
+先在[数据说明](data.md)中生成计时计划。以下命令以标注员 1 的 A 批纯手工项目为例。对其余三项按表替换 `--worker`、`--mode`、文件名和项目编号。每次 `prepare` 只生成本地导入文件，`import` 才发往当前配置的标注服务。
+
+```bash
+python -m scripts.ls_api_client prepare --split R0_train --study scratch/study --worker 1 --mode manual --out scratch/A1-in.json
+python -m scripts.ls_api_client import --file scratch/A1-in.json
+python -m scripts.ls_api_client status --file scratch/A1-in.json
+python -m scripts.ls_api_client export --out scratch/A1-first.json
+```
+
+纠错项目和 R0 正式项目还会写出同名 `.timing.json` 文件，逐图记录通用 OCR 预计算耗时。首次调用可能包含模型初始化。标注员表格中的 `wait_seconds` 只记录操作时真实等待预标注的时间，已提前算好的任务可以填 0，离线计算时间另报。
+
+| 批次 | 标注员 | 模式 | 是否包含预测 |
+|---|---|---|---|
+| A | 1 | manual | 否 |
+| A | 2 | assisted | 是 |
+| B | 1 | assisted | 是 |
+| B | 2 | manual | 否 |
+
+`export` 在首次提交完成后执行，留存四份独立 JSON，供 `scripts.annotation_study --drafts` 汇总。纯手工项目和评测项目不挂载 ML Backend。两个标注员均完成后，切到独立 R0 裁定项目，以下步骤写出 24 张正式标注任务。
+
+```bash
+python -m scripts.ls_api_client prepare --split R0_train --out scratch/R0-in.json
+python -m scripts.ls_api_client import --file scratch/R0-in.json
+python -m scripts.ls_api_client status --file scratch/R0-in.json
+```
+
+打开一条任务核实整图可见，矩形、转录和缺行符合当时识别结果。核实真实标注时，每张图恰好保留能量、蛋白质、钠三个完整行框，按原图抄写整行。人工裁定完成后运行下列命令，填写 `scratch/R0.csv` 后按[复核说明](data.md)发布训练快照。
+
+```bash
+python -m scripts.ls_api_client export --out scratch/R0.json
+```
+
+## 4. 独立评测与后续回流
+
+- 验证集与测试集各切换独立项目、独立导入输出文件。停止先前的图片服务，用 `--mode assets --split val_fixed` 或 `--mode assets --split locked_test` 重启。相应的 `prepare --split` 也换成同名分区。此时任务无预标注，人工独立核对完成后按[数据说明](data.md)冻结。冻结文件一经生成，图片服务拒绝继续读取对应分区。停止临时服务，并限制标注项目与导出文件访问权限。
+- 线上报错和三轮入选并集由在线服务通过同一套客户端投递。线上 URL 由 `NUTRILOOP_PUBLIC_URL` 提供，须能在标注浏览器打开。导出后只将本轮入选并集的独立任务用于正式复核。保留主项目完整原始 JSON 供审计。按 `image_id` 和部署时的 `external_id` 核对候选并集，日常报错或其他版本记录不得混入。
+- 对账使用[项目导入接口](https://api.labelstud.io/api-reference/api-reference/projects/import-tasks)和[分页任务列表](https://api.labelstud.io/api-reference/api-reference/tasks/list)。只有外部任务、脱敏图片引用、模型版本、区域、框与文本核验一致才算成功。整图漏检时仍须有该版本对应的空结果。外部项目中存在重复编号或内容漂移时先人工核对。
+- 批量导入超时后先用 `status` 查询，再用原始文件重跑 `import`。已写入 `registry/ls_attempts/` 的请求只对账，不自动重投。若明确确认外部导入失败且没有遗留任务，先备份对应失败条目的尝试记录和摘要，再将它们移出该目录，仅补交未创建的任务。线上队列的补偿由服务端负责。
+
+停止标注容器可用 `docker compose -f configs/label_studio.compose.yml stop`，项目数据保留在专用卷。容器配置参考[官方安装说明](https://labelstud.io/guide/install)。
+
+### 按首次联调和当轮并集筛选
+
+在反馈项目中，先找到首次联调任务的 `data.external_id`，对应 R0 训练侧脱敏图摘要加 `_R0`。以下示例中的 `LOOP_EXTERNAL_ID` 指该字段原值。
+
+```bash
+python -m scripts.ls_api_client export --external-id "${LOOP_EXTERNAL_ID:?请指定首次联调编号}" --out scratch/loop.json
+python -m scripts.export_snapshot approve --tasks scratch/loop.json --decisions scratch/loop.csv
+python -m scripts.queue_ops loop --task scratch/loop.json
+```
+
+每轮冻结并集后，先补建回流任务。人工标注完成后导出本轮入选并集。导出命令会复验条目数、图像编号和原始模型预测，排除其他轮次与日常报错。将下例中的 `R1` 替换为实际轮次。复核登记和按分支发布的后续操作见[训练快照说明](data.md)。
+
+```bash
+python -m scripts.queue_ops union --round R1
+python -m scripts.queue_ops status
+python -m scripts.ls_api_client export --round R1 --out scratch/R1-union.json
+```

@@ -1,0 +1,5 @@
+[
+  {"row_label":"energy_row","bbox":[140,300,940,371],"text":"能量 1680千焦 20%","det_conf":0.95,"rec_conf":0.97},
+  {"row_label":"protein_row","bbox":[140,382,940,453],"text":"蛋白质 7.2克 12%","det_conf":0.96,"rec_conf":0.94},
+  {"row_label":"sodium_row","bbox":[140,628,940,699],"text":"钠 880毫克 34%","det_conf":0.98,"rec_conf":0.95}
+]

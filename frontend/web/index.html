@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NutriLoop · 营养标签核对</title>
+<link rel="icon" href="/static/leaf.svg"><link rel="stylesheet" href="/static/app.css">
+<script defer src="/static/app.js"></script></head>
+<body>
+<header><nav><div class="brand"><img alt="" src="/static/leaf.svg">NutriLoop</div>
+<div id="version"></div><div class="counters"><span>待复核 <b id="queue">—</b></span><span>待同步 <b id="pending">—</b></span></div>
+<button id="tools" title="队列和部署管理" aria-label="队列和部署管理"><svg viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.2"/><circle cx="14" cy="17" r="2.2"/></svg></button></nav></header>
+<main>
+<div class="intro"><div><h1>营养标签核对</h1><p id="subtitle">对照包装，核实能量、蛋白质和钠的读数。</p></div>
+<div class="actions"><button id="read-example" hidden>用 OCR 试读</button><button id="example" hidden>重置示例</button>
+<button class="primary" id="upload"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>上传照片</button></div></div>
+<section id="empty" hidden><h2>从一张营养成分表开始</h2><p>请拍全表头、含量和 NRV% 列，避开人脸、条码和订单信息。</p></section>
+<div id="desk" hidden>
+<div class="layout">
+<section id="source"><div class="bar"><h2>标签原图</h2><span id="basis"></span><button id="zoom" aria-label="放大原图"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div>
+<div class="imagewell"><div class="photo" id="photo"><img id="label" alt="已归正脱敏的食品营养成分表"></div></div>
+<div class="legend"><span><i></i>未发现冲突</span><span><i class="amber"></i>需要核对</span><span class="hint">点击框放大</span></div>
+</section>
+<section id="review"><div class="bar"><h2>逐行核对</h2><strong id="progress"></strong></div>
+<div id="rows"></div>
+<div class="foot"><p id="tip"></p><button id="replay" hidden>查看反馈回放</button></div>
+</section>
+</div>
+<section id="analysis"><div><h2>按食用量解读</h2><p id="gate"></p></div>
+<form id="portions"><label>食用量 <input type="number" id="portion" value="50" min="0.01" max="100000" step="any" required><span id="unit">g</span></label>
+<select id="focus" aria-label="解读关注项"><option value="">全部营养素</option><option>能量</option><option>蛋白质</option><option>钠</option></select>
+<button class="primary" id="analyze">生成解读</button></form>
+<div id="card" hidden aria-live="polite"></div></section>
+</div>
+<footer><a href="/collection" target="_blank" rel="noopener">打开采集助手 ↗</a><span id="mode"></span></footer>
+</main>
+<dialog id="editor"><form id="feedback"><div class="bar"><h2 id="edit-title">核对读数</h2><button type="button" class="close" aria-label="关闭">×</button></div>
+<div id="slice"></div><p id="rawtext"></p>
+<div class="options" id="reasons"></div>
+<label>原图上的完整一行（选填）<input id="correction" maxlength="120" autocomplete="off" placeholder="例如　钠 680 毫克 34%"></label>
+<label class="check"><input type="checkbox" id="confirmed">我已对照原图核实修正值</label>
+<p>仅报错可不填修正值。标签本身有疑点时，暂停整表解读。</p>
+<button class="primary" id="save">提交反馈</button></form></dialog>
+<dialog id="lightbox"><div class="bar"><h2 id="zoomtitle">标签原图</h2><button class="close">×</button></div>
+<div id="detail"></div><button id="full">查看整图</button></dialog>
+<dialog id="upload-dialog"><form id="transfer"><div class="bar"><h2>上传营养成分表</h2><button type="button" class="close">×</button></div>
+<p id="upload-note"></p><input type="file" name="file" id="file" required accept="image/png,image/jpeg,image/webp">
+<div id="mask-area" hidden><p>在图片上拖动遮盖敏感信息。<button type="button" id="undo">撤销遮盖</button></p><canvas id="mask"></canvas></div>
+<label>表头的计量基准<select name="basis" id="basis-select" required><option value="">请选择单列含量对应的基准</option><option value="100g">每 100 g</option><option value="100mL">每 100 mL</option><option value="serving">每份</option></select></label>
+<div id="portion-size" hidden><label>每份含量<input type="number" min="0.01" max="100000" step="any" name="serving_size" disabled></label>
+<select name="serving_unit" aria-label="每份单位"><option>g</option><option>mL</option></select></div>
+<label class="check" id="solid" hidden><input name="solid" type="checkbox" value="true">包装内为固体食品</label>
+<label class="check"><input type="checkbox" required>表头清晰，已避开或遮盖隐私信息</label>
+<button id="submit-photo" class="primary">开始核对</button></form></dialog>
+<dialog id="history"><div class="bar"><h2>反馈回放</h2><button class="close">×</button></div><div id="compare"></div></dialog>
+<dialog id="settings"><div class="bar"><h2>队列与模型</h2><button class="close">×</button></div>
+<p id="queue-info"></p><div id="admin-controls"><input type="password" id="key" placeholder="管理员密钥（本次使用）" autocomplete="off">
+<select id="models" aria-label="已批准版本"></select><div class="actions"><button id="switch">切换版本</button><button id="rollback">回滚</button><button id="retry">重新对账</button></div></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
