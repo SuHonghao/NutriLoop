@@ -1,0 +1,11 @@
+services:
+  label-studio:
+    image: ${LS_IMAGE:-heartexlabs/label-studio:latest}
+    ports:
+      - "127.0.0.1:8085:8080"
+    volumes:
+      - ls_data:/label-studio/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+volumes:
+  ls_data:

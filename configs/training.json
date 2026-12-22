@@ -1,0 +1,17 @@
+{
+  "seed": 20261222,
+  "det": {"max_steps": 300, "batch_size": 4, "lr": 0.0005, "size": 640,
+          "confidence_floor": 0.15, "nms_iou": 0.55, "max_boxes": 15},
+  "rec": {"max_steps": 300, "batch_size": 8, "lr": 0.00005, "height": 48, "width": 320},
+  "augmentation": {"perspective": 0.012, "brightness": 0.10, "flip_lr": false, "flip_ud": false},
+  "schedule": "constant",
+  "optimizer": "AdamW",
+  "weight_decay": 0.0001,
+  "evaluation": {"iou": 0.5, "batch_size": 1, "warmup": 3},
+  "inputs": {
+    "det": "pretrained/yolov8n.pt",
+    "rec": "pretrained/ch_PP-OCRv4_rec_train/student.pdparams",
+    "alphabet": "vendor/PaddleOCR/ppocr/utils/ppocr_keys_v1.txt",
+    "architecture": "vendor/PaddleOCR/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml"
+  }
+}

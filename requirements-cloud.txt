@@ -1,0 +1,13 @@
+# 仅供 CloudStudio Linux / Python 3.10 / CUDA 11.8 参考环境。
+# GPU 版 torch、torchvision、paddlepaddle-gpu 在 docs/cloud.md 中分源安装。
+numpy==1.26.4
+Pillow>=9.2
+PyYAML>=6.0
+ultralytics==8.3.40
+opencv-python==4.10.0.84
+opencv-contrib-python==4.10.0.84
+paddleocr==2.8.1
+paddle2onnx==1.2.9
+onnx==1.16.1
+onnxruntime-gpu==1.18.0
+onnxconverter-common==1.14.0

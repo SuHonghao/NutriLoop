@@ -1,0 +1,11 @@
+<View>
+  <Header value="核对能量、蛋白质、钠三行，如 钠 680毫克 34%"/>
+  <Image name="image" value="$image" zoom="true" zoomControl="true" rotateControl="false"/>
+  <RectangleLabels name="row_label" toName="image" canRotate="false">
+    <Label value="energy_row" background="#E53935"/>
+    <Label value="protein_row" background="#1E88E5"/>
+    <Label value="sodium_row" background="#43A047"/>
+  </RectangleLabels>
+  <TextArea name="transcription" toName="image" editable="true"
+            perRegion="true" required="true" maxSubmissions="1" rows="1"/>
+</View>
