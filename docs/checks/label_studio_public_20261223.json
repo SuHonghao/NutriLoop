@@ -1,0 +1,48 @@
+{
+  "utc": "2026-12-23T14:36:41.248494+00:00",
+  "service": "Label Studio",
+  "version": "1.23.2",
+  "scope": "temporary HTTP loopback only, public images, no submissions",
+  "created_projects": 8,
+  "empty_projects": [
+    "R0",
+    "feedback",
+    "locked_test"
+  ],
+  "imports_per_batch": 2,
+  "unique_tasks": 46,
+  "signed_image_downloads_verified": 46,
+  "human_annotations": 0,
+  "locked_test": false,
+  "training": false,
+  "tasks": {
+    "A1": {
+      "unique_tasks": 10,
+      "with_predictions": 0,
+      "returned_boxes": 0
+    },
+    "B2": {
+      "unique_tasks": 10,
+      "with_predictions": 0,
+      "returned_boxes": 0
+    },
+    "A2": {
+      "unique_tasks": 10,
+      "with_predictions": 10,
+      "returned_boxes": 28
+    },
+    "B1": {
+      "unique_tasks": 10,
+      "with_predictions": 10,
+      "returned_boxes": 25
+    },
+    "val_fixed": {
+      "unique_tasks": 6,
+      "with_predictions": 0,
+      "returned_boxes": 0
+    }
+  },
+  "raw_ocr_zip_sha256": "67c6a0a044f0751f6e67a67f369137defb018b1f1937750029040a93e990bd29",
+  "isolated_directory_removed": true,
+  "temporary_services_stopped": true
+}

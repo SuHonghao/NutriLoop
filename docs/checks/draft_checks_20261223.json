@@ -1,0 +1,11 @@
+{
+  "tasks": 46,
+  "raw_ocr_images": 20,
+  "raw_ocr_rows": 53,
+  "machine_seconds": 11.704757131003134,
+  "machine_median": 0.310061157499149,
+  "signed_responses": 46,
+  "cross_group_rejections": 2,
+  "invalid_signature_rejections": 2,
+  "files_unchanged_on_repeat": 14
+}

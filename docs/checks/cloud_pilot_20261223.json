@@ -1,0 +1,140 @@
+{
+  "annotation_source": "AI_drafts_not_human_adjudicated",
+  "checkpoint_updates": {
+    "det": {
+      "max_abs_update": 0.015591461211442947,
+      "parameter": "model.0.conv.weight"
+    },
+    "rec": {
+      "max_abs_update": 0.001879073679447174,
+      "parameter": "backbone.conv1.conv.weight"
+    }
+  },
+  "config_sha256": "c9025685fe72f3a0c01fac3ed5cd08d20dc6c848d6df43194e52af6d95327da6",
+  "cuda": "11.8",
+  "data_sha256": "1eba658d096f2c0dc94c924b3b46428fcc7304ecb3688a50f33cf49cdfd0a9cb",
+  "experiment": "AI_R0_PILOT",
+  "finished_utc": "2026-12-23T14:26:40.377274+00:00",
+  "formal": false,
+  "git_commit": "0fbda8c3130cb6082bb5ef4fffa208ad701f5e6b",
+  "gpu": "Tesla T4",
+  "loss_sha256": "dcf8eea93734ed14cc46212d2073d6335b4b901eb76f1de501c11778269f987c",
+  "manifest_sha256": {
+    "R0": "399c5d03752de8a84fda2b610fd202666ec563bb89248bd3fdde24ea7170b95e",
+    "val_fixed": "080be7188b4a51ab686615f5b0d0efff27ca3a11fbf89a5306ad6fdff6cf38a0"
+  },
+  "optimizer_input": "R0 only, 24 public images, 72 row crops",
+  "paddle": "2.6.2",
+  "runner_sha256": "6c1ff71bff284821881ab916a3378ce2ca369e19bb429c4d7bc21b4808c3c05d",
+  "stages": {
+    "det": {
+      "batch_size": 4,
+      "checkpoint": {
+        "path": "det.pt",
+        "sha256": "4aea02ba0b5bbdc68bc5a5375946e3b62b3f704de7a8741d177b4af54b58f501"
+      },
+      "loss_first": 14.840120315551758,
+      "loss_first20_mean": 7.404860401153565,
+      "loss_last": 1.9183220863342285,
+      "loss_last20_mean": 1.8415537774562836,
+      "lr": 0.0005,
+      "seconds": 47.992,
+      "steps": 300
+    },
+    "rec": {
+      "batch_size": 8,
+      "checkpoint": {
+        "path": "rec.pdparams",
+        "sha256": "77eeec5b84a03b26ede13bad62a3f9c41417c9e4f829b1754c54c6e64766cb8f"
+      },
+      "loss_first": 4.06838321685791,
+      "loss_first20_mean": 1.0600606095045806,
+      "loss_last": 0.0014115063240751624,
+      "loss_last20_mean": 0.0073320082447025925,
+      "lr": 5e-05,
+      "seconds": 66.677,
+      "steps": 300
+    }
+  },
+  "started_utc": "2026-12-23T14:24:31.880918+00:00",
+  "status": "AI_R0_PILOT_OK",
+  "torch": "2.3.1+cu118",
+  "uses_candidates": false,
+  "uses_locked_test": false,
+  "validation_only": "6 AI-labelled public images, no threshold fitting",
+  "validation_proxy": {
+    "ap_50": {
+      "energy_row": 0.8333333333333333,
+      "protein_row": 0.5535714285714285,
+      "sodium_row": 0.45833333333333326
+    },
+    "correct": 8,
+    "detection": {
+      "energy_row": {
+        "precision": {
+          "denominator": 6,
+          "display": "83.33% (5/6)",
+          "numerator": 5,
+          "percent": 83.33333333333333
+        },
+        "recall": {
+          "denominator": 6,
+          "display": "83.33% (5/6)",
+          "numerator": 5,
+          "percent": 83.33333333333333
+        }
+      },
+      "protein_row": {
+        "precision": {
+          "denominator": 7,
+          "display": "57.14% (4/7)",
+          "numerator": 4,
+          "percent": 57.142857142857146
+        },
+        "recall": {
+          "denominator": 6,
+          "display": "66.67% (4/6)",
+          "numerator": 4,
+          "percent": 66.66666666666667
+        }
+      },
+      "sodium_row": {
+        "precision": {
+          "denominator": 5,
+          "display": "60.00% (3/5)",
+          "numerator": 3,
+          "percent": 60.0
+        },
+        "recall": {
+          "denominator": 6,
+          "display": "50.00% (3/6)",
+          "numerator": 3,
+          "percent": 50.0
+        }
+      }
+    },
+    "end_to_end": {
+      "denominator": 18,
+      "display": "44.44% (8/18)",
+      "numerator": 8,
+      "percent": 44.44444444444444
+    },
+    "false_positives": 6,
+    "map_50": 0.615079365079365,
+    "missed": 6,
+    "primary": {
+      "单位错": 1,
+      "数字错": 1,
+      "框错行": 2,
+      "漏框": 4,
+      "百分比错": 2
+    },
+    "recognition": {
+      "denominator": 18,
+      "display": "100.00% (18/18)",
+      "numerator": 18,
+      "percent": 100.0
+    },
+    "total": 18
+  }
+}
