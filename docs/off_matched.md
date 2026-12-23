@@ -1,8 +1,16 @@
 # NutriLoop｜OFF 扩充版运行规程
 
-本规程中的图片、登记表和两个复核页面均在配套数据包 NutriLoop_OFF_扩充版 中。
+## 从 GitHub 还原数据包
 
-**先打开 [01_公开图复核.html](../../dataset/01_公开图复核.html)，选“主选”，核对 R0 和 val_fixed 共 30 张。** 另一人同时用 [02_测试实拍.html](../../dataset/02_测试实拍.html) 检查条码。两页均可离线打开，导出后再关闭或刷新。队友需解压整个数据包，保留 images 文件夹。
+已有 NutriLoop_OFF_扩充版 数据包可直接解压使用。仅有仓库时，在已安装 Pillow 的 Python 3.10 或更高版本环境中，从项目根目录运行以下命令。
+
+~~~bash
+python -m scripts.restore_off_matched --out ../dataset
+~~~
+
+命令从 Open Food Facts 官方图库按清单恢复 186 张公开原图，校验 SHA-256，复制表格和复核工具。中断后重跑可保留已填写的表格。原图、个人实拍和人工标注放在仓库外。页面需打开本地 dataset 目录中的版本，GitHub 上的链接用于查看源文件。
+
+**先打开 [01_公开图复核.html](../configs/off_matched/01_公开图复核.html)，选“主选”，核对 R0 和 val_fixed 共 30 张。** 另一人同时用 [02_测试实拍.html](../configs/off_matched/02_测试实拍.html) 检查条码。两页均可离线打开，导出后再关闭或刷新。队友需解压整个数据包，保留 images 文件夹。
 
 ## 一、哪些照片进入实验
 
@@ -68,6 +76,6 @@ python -m scripts.ingest_and_split --csv ../dataset/ready.csv --freeze
 
 新增原图来自 [Open Food Facts 官方搜索](https://search.openfoodfacts.org/) 的中国销售商品记录、商品接口与[官方公开图库](https://openfoodfacts.github.io/openfoodfacts-server/api/aws-images-dataset/)。中国销售标签不能证明生产地或包装语言。逐图按中文营养表、单一目标含量列、三行及 NRV% 的可读性做视觉初筛。未用项目模型对新增图提前试读，未把数据库的每百克换算值当标签。
 
-[新增413张来源与筛查.csv](../../dataset/新增413张来源与筛查.csv) 逐图记录来源、原始图号、图片尺寸、许可、文件摘要和初筛意见。413 张与先前 60 张之间无重合条码或相同文件摘要。感知哈希仅作排查线索，同系列与近似规格仍须看图。搜索接口没有提供原图编号时，有 83 张按商品内唯一匹配尺寸追溯原图，标为 unique_size_CN，需对照商品详情页核实。其余由搜索或商品详情中的图号定位。
+[新增413张来源与筛查.csv](../configs/off_matched/新增413张来源与筛查.csv) 逐图记录来源、原始图号、图片尺寸、许可、文件摘要和初筛意见。413 张与先前 60 张之间无重合条码或相同文件摘要。感知哈希仅作排查线索，同系列与近似规格仍须看图。搜索接口没有提供原图编号时，有 83 张按商品内唯一匹配尺寸追溯原图，标为 unique_size_CN，需对照商品详情页核实。其余由搜索或商品详情中的图号定位。
 
-192 张优先复核中，144 张主选，36 张候补，12 张因侧置或疑似同系列单列。另有 99 张质量存疑，与上述 12 张合并成可选的补充待查包，122 张排除。验证集的 6 张另见 [验证集来源.csv](../../dataset/验证集来源.csv)。图片署名 Open Food Facts contributors 和清单中的贡献者，保留原图字节，采用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。数据库和单条内容的许可随清单保留，见 [OFF 许可说明](https://openfoodfacts.github.io/openfoodfacts-server/api/tutorials/license-be-on-the-legal-side/)。转交时一并附上来源、许可及改动说明。
+192 张优先复核中，144 张主选，36 张候补，12 张因侧置或疑似同系列单列。另有 99 张质量存疑，与上述 12 张合并成可选的补充待查包，122 张排除。验证集的 6 张另见 [验证集来源.csv](../configs/off_matched/验证集来源.csv)。图片署名 Open Food Facts contributors 和清单中的贡献者，保留原图字节，采用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。数据库和单条内容的许可随清单保留，见 [OFF 许可说明](https://openfoodfacts.github.io/openfoodfacts-server/api/tutorials/license-be-on-the-legal-side/)。转交时一并附上来源、许可及改动说明。
