@@ -87,3 +87,37 @@ def test_r0_loop_and_isolation(tmp_path,monkeypatch):
     evidence=load_locked(tmp_path/"registry/loop_check.json")
     assert evidence["passed"] and len(evidence["files"])==5
     assert not (tmp_path/"data_assets/snapshots").exists()
+
+def test_reencoding_preserves_only_known_unmodified_r0(tmp_path,monkeypatch):
+    """不同压缩参数不应改写 R0 身份，不能绕开遮罩或分区锁。"""
+    from scripts.ingest_and_split import ingest,sha
+    from tests.test_data import _inputs
+    from tests.test_acceptance_suite import client,LostReply
+    from tests.test_ls import _rows
+    from core.desensitizer import sanitize
+    records=ingest(tmp_path,_inputs(tmp_path))
+    c=client(tmp_path,_rows(),LostReply())
+    def repack(raw,masks):
+        buf=BytesIO()
+        with Image.open(BytesIO(sanitize(raw,masks))) as im:
+            im.save(buf,format="PNG",compress_level=0)
+        return buf.getvalue()
+    monkeypatch.setattr("backend.main.sanitize",repack)
+    def upload(rd,masks="[]"):
+        item=next(r for r in records if r["round"]==rd)
+        raw=(tmp_path/item["path"]).read_bytes()
+        assert raw!=repack(raw,[])
+        return raw,c.post("/api/predict",files={"file":("x.png",raw)},data={"basis":"100g","masks":masks})
+    for rd in ("val_fixed","locked_test","R1","R2","R3"):
+        assert upload(rd)[1].status_code==422
+        assert upload(rd,"[[0,0,2,2]]")[1].status_code==422
+    raw,res=upload("R0")
+    assert res.is_success and res.json()["image_id"]=="P01_1"
+    assert c.get(res.json()["image_url"]).content==raw
+    _,masked=upload("R0","[[0,0,2,2]]")
+    assert masked.json()["image_sha256"]!=sha(raw)
+    assert Image.open(BytesIO(c.get(masked.json()["image_url"]).content)).getpixel((0,0))==(0,0,0)
+    def corrupted(raw,masks):
+        return repack(raw,[[0,0,10,10]])
+    monkeypatch.setattr("backend.main.sanitize",corrupted)
+    assert upload("R0")[1].status_code==422

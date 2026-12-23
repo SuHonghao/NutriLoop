@@ -174,16 +174,28 @@ def create_app(root=None, *, demo=False, trial_ocr=False, runtime=None, client=N
         if basis=="serving" and (not serving_size or not (0<serving_size<=100000)
                                   or serving_unit not in ("g","mL")):
             raise ValueError("请填写每份的质量或体积与单位")
-        out=sanitize(raw,json.loads(masks))
+        regions=json.loads(masks)
+        out=sanitize(raw,regions)
         digest=hashlib.sha256(out).hexdigest()
         image_id=None
         if (root/"registry/locked_test_lock.json").exists():
             from scripts.ingest_and_split import load_partitions
-            for item in load_partitions(root):
-                if item["image_sha256"]==digest:
-                    if item["split"]!="R0_train":
-                        raise ValueError("评测与候选图片不能走日常上传通道，请使用对应的独立流程")
-                    image_id=item["image_id"]
+            frozen={r["image_sha256"]:r for r in load_partitions(root)}
+            original=frozen.get(hashlib.sha256(raw).hexdigest())
+            encoded=frozen.get(digest)
+            if any(r and r["split"]!="R0_train" for r in (original,encoded)):
+                raise ValueError("评测与候选图片不能走日常上传通道，请使用对应的独立流程")
+            # Different PNG encoders can produce different bytes for the same RGB image.
+            # Only reuse an exact frozen upload after checking its decoded pixels.
+            if original and not regions and out!=raw:
+                with Image.open(BytesIO(raw)) as src, Image.open(BytesIO(out)) as dst:
+                    if (src.format!="PNG" or src.mode!="RGB" or src.info or src.getexif()
+                            or src.size!=dst.size or src.tobytes()!=dst.tobytes()):
+                        raise ValueError("归正图像素或元数据与冻结图不符")
+                out=raw
+                encoded=original
+            if encoded:
+                image_id=encoded["image_id"]
         live=runtime.current
         if not live and not demo:
             raise HTTPException(503,"尚无已批准的在线模型，请先完成 R0")
