@@ -1,0 +1,14 @@
+{
+  "deployment": "R0",
+  "source": "R0_train",
+  "feedback": "AI-assisted integration check",
+  "label_studio_verified": true,
+  "number_of_annotations": 1,
+  "operator_amendment": "百分比错",
+  "timing_excluded": true,
+  "checked_export_files": 5,
+  "snapshot_changed": false,
+  "local_loop_verified": true,
+  "private_course_loop_verified": true,
+  "first_loop_accepted": true
+}
