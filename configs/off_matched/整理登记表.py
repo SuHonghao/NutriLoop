@@ -40,6 +40,9 @@ def main():
     form=load(args.input)
     data=keyed(form)
     backups=keyed(load('候补登记表.csv'))
+    if 'r0_prelabel' in form[0]:
+        for row in backups.values():
+            row.setdefault('r0_prelabel','')
     audit=keyed(load('新增413张来源与筛查.csv'))
     registry={i:r for i,r in audit.items() if r['package']=='主包'}
     for r in load('验证集来源.csv'):
@@ -65,6 +68,8 @@ def main():
         print('替换',old,new,row['round'],row['selection_group'])
     for path in args.self:
         for i,row in keyed(load(path)).items():
+            if 'r0_prelabel' in form[0]:
+                row.setdefault('r0_prelabel','')
             need(i in data and data[i]['round']=='locked_test' and set(row)==set(form[0]),'实拍表列名或编号错误 '+i)
             for k in ('product_id','round','condition','source','selection_group','pre_read'):
                 need(data[i][k]==row[k],i+' 实拍分区或条件不一致')
@@ -80,13 +85,17 @@ def main():
         else:need(not key,i+' 多余配对编号')
         if code:
             need(code.isascii() and code.isdigit() and codes.setdefault(code.zfill(13),row['product_id'])==row['product_id'],i+' 跨商品撞码或非数字条码')
+        marker=row.get('r0_prelabel','')
+        if marker:
+            need(rd=='R0' and i in registry and marker=='rapidocr_1.4.4_ai_review_r0_v1:'+registry[i]['sha256'],
+                 i+' 独立预标注须为 R0 且原图摘要一致')
         if rd=='locked_test':
             need(row['source']=='self' and row['pre_read']=='no',i+' 测试图来源或试读标记')
             f=(base/row['file']).resolve()
             need(base in f.parents,i+' 照片路径越界')
             if not f.is_file(): missing.append(i)
             continue
-        need(i in registry and row['source']=='public' and row['pre_read']==('yes' if i.startswith('P') else 'no'),i+' 来源或试读标记')
+        need(i in registry and row['source']=='public' and row['pre_read']==('yes' if i.startswith('P') or marker else 'no'),i+' 来源或试读标记')
         need(all(row[k]==registry[i][k] for k in ('barcode','file','source_url','license')),i+' 原始来源不匹配')
         if i.startswith('P'):need(rd=='val_fixed',i+' 不得离开验证集')
         if args.review:

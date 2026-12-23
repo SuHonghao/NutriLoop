@@ -251,7 +251,7 @@ def _check_images(root, images, expected):
         i = r["image_id"]
         if (any(r[k] != expected[i][k] for k in ("product_id", "image_sha256", "sha256", "reason"))
                 or any(r.get(k) != expected[i].get(k) for k in
-                       ("selection_group", "pre_read", "basis", "source", "barcode", "source_url", "license"))
+                       ("selection_group", "pre_read", "r0_prelabel", "basis", "source", "barcode", "source_url", "license"))
                 or [p["row_label"] for p in r["rows"]] != list(LABELS)
                 or sha((root / r["path"]).read_bytes()) != r["image_sha256"]):
             raise ValueError(f"image_id={i} 标注、身份或图像摘要核验失败")

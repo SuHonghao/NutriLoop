@@ -23,6 +23,8 @@ MAPPING = {"R0": SPLITS[0], **{f"R{i}": SPLITS[2] for i in range(1, 4)},
 FIELDS = ("image_id", "product_id", "round", "condition", "file", "material", "lighting",
           "angle_deg", "basis", "serving_size", "serving_unit", "barcode", "source", "source_url", "license", "masks", "verified", "note")
 MATCHED_FIELDS = FIELDS + ("selection_group", "pre_read")
+# 可选列不改变旧版 18 列与 OFF 20 列的必填项。仅记录名单拟定后的独立 R0 预标注。
+R0_PRELABEL = "rapidocr_1.4.4_ai_review_r0_v1:"
 CANDIDATE_ROUNDS = ("R1", "R2", "R3")
 VALID_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}")
 
@@ -92,6 +94,11 @@ def _check_off(row):
     if row["round"] == "val_fixed":
         if row.get("source") != "public" or row.get("pre_read") not in ("yes", "no"):
             raise ValueError(f"{i} OFF 验证图须登记 source=public、pre_read=yes/no")
+    elif row["round"] == "R0" and row.get("pre_read") == "yes":
+        marker = row.get("r0_prelabel") or ""
+        if (row.get("source") != "public" or row.get("selection_group") != ""
+                or not re.fullmatch(re.escape(R0_PRELABEL) + r"[0-9a-f]{64}", marker)):
+            raise ValueError(f"{i} 仅允许未试读图或已登记独立预标注的 OFF 单图，核对 r0_prelabel")
     elif row.get("source") != "public" or row.get("pre_read") != "no":
         raise ValueError(f"{i} 仅允许未试读的公开候选，须登记 source=public、pre_read=no")
     code = row.get("barcode", "")
@@ -136,7 +143,7 @@ def check_records(rows, *, partial=False):
     n_cold = len({r["product_id"] for r in cold})
     off_cold = matched and n_cold > 8
     if (partial and cold and n_cold == len(cold) and
-            all(r.get("pre_read") == "no" and r.get("source") == "public" for r in cold)):
+            all(r.get("pre_read") in ("no", "yes") and r.get("source") == "public" for r in cold)):
         off_cold = True
     if off_cold:
         if n_cold != len(cold) or n_cold > 24 or (not partial and n_cold != 24):
@@ -155,6 +162,10 @@ def check_records(rows, *, partial=False):
             raise ValueError(f"{i} 分区轮次无效 {rd}")
         if owner.setdefault(p.casefold(), (rd, p)) != (rd, p):
             raise ValueError(f"{i} 商品 {p} 跨区、跨轮或大小写不一致")
+        if r.get("r0_prelabel") and not (rd == "R0" and off_cold and r.get("pre_read") == "yes"):
+            raise ValueError(f"{i} r0_prelabel 仅适用于有独立预标注的 OFF 单图 R0")
+        if rd == "R0" and not off_cold and r.get("pre_read") == "yes":
+            raise ValueError(f"{i} 普通 R0 仅允许未试读图")
         # 仅预览验证图时没有已核实的候选组，按新版登记表的两列识别。
         off_val = (rd == "val_fixed" and r["source"] == "public" and
                    (matched or (partial and "selection_group" in r and "pre_read" in r)))
@@ -289,7 +300,7 @@ def ingest(root: Path, csv_path: Path, *, dry_run=False, preview_dir: Path | Non
         for r in reader:
             if None in r:
                 raise ValueError("登记表列数与标题不符")
-            r = {k: (v or "").strip() for k, v in r.items() if k in MATCHED_FIELDS}
+            r = {k: (v or "").strip() for k, v in r.items() if k in MATCHED_FIELDS or k == "r0_prelabel"}
             if paired_csv and r["round"] in CANDIDATE_ROUNDS and not r["selection_group"]:
                 raise ValueError("OFF 公开候选缺少 selection_group，不得混用旧版登记表")
             if r.get("verified") != "yes":
@@ -329,6 +340,8 @@ def ingest(root: Path, csv_path: Path, *, dry_run=False, preview_dir: Path | Non
                     raise ValueError("单张图片不能超过 40 MiB")
                 source_bytes = file.read_bytes()
                 original_hash = sha(source_bytes)
+                if r.get("r0_prelabel") and r["r0_prelabel"] != R0_PRELABEL + original_hash:
+                    raise ValueError("r0_prelabel 与原始图片 SHA-256 不符")
                 raw = sanitize(source_bytes, json.loads(r.pop("masks") or "[]"))
             except Exception as exc:
                 raise ValueError(f"{i} 脱敏失败 {exc}") from exc
