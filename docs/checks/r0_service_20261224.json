@@ -1,0 +1,18 @@
+{
+  "training_git": "35597ee727a8d4f9c8b42d99889b2c9c5bce4f83",
+  "version": "R0",
+  "deployment_effective_utc": "2026-12-23T19:22:25.622648+00:00",
+  "mode": "CloudStudio T4 private, native",
+  "service_main_sha256": "e14b303ebb917de2337d97fe01702a1c1ebf8020aab25677e2a78f01e170071b",
+  "integration": {
+    "source": "AI comparison against reviewed R0 training data",
+    "actor": "AI",
+    "distinct_reports": 1,
+    "deduplicated": true,
+    "original_prediction_replayed": true,
+    "ls_tasks_verified": 1,
+    "human_review": "pending",
+    "first_loop_accepted": false
+  },
+  "regression_tests_passed": 192
+}
