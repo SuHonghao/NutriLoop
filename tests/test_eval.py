@@ -117,6 +117,19 @@ def test_paired_chart_and_lock(tmp_path):
     assert comparisons[0]["groups_pp"]["condition"]["tilt"] > 33
     ledger = {"paired": comparisons, "lightweight": final._compare(reports, "R0")}
     final.export_tables(tmp_path, reports, ledger)
+    from scripts.eval_report import product_sensitivity
+    assert (tmp_path / "product_sensitivity.csv").is_file()
+    single = product_sensitivity(reports, comparisons)
+    assert len(single) == 3 and single[0]["wins"] == 1 and single[0]["omit_one_min_pp"] is None
+    example = {v: {"metrics": {"groups": {"product_id": {
+        str(i): {"numerator": n, "denominator": 12} for i, n in enumerate(hits)
+    }}}} for v, hits in [("R1_feedback", [11, 8, 6]), ("R1_random", [8, 8, 7])]}
+    row = product_sensitivity(example, comparisons[:1])[0]
+    assert [row[k] for k in ("wins", "ties", "losses", "delta_rows")] == [1, 1, 1, 2]
+    assert row["omit_one_min_pp"] == -100/24 and row["omit_one_max_pp"] == 300/24
+    del example["R1_random"]["metrics"]["groups"]["product_id"]["0"]
+    with TestCase().assertRaises(ValueError):
+        product_sensitivity(example, comparisons[:1])
     for name in ("paired", "errors", "accuracy"):
         ElementTree.parse(tmp_path / (name + ".svg"))
     path = tmp_path / "synthetic.json"

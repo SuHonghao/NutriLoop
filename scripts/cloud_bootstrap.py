@@ -71,7 +71,10 @@ def main():
         "and pathlib.Path(sys.prefix).resolve()==pathlib.Path(sys.argv[1]).resolve()", str(VENV))
     install = ("-m", "pip", "install", "--timeout", "100", "--retries", "4")
     run(*install, "pip>=24,<26", "setuptools<81", "wheel")
-    run(*install, "--index-url", TORCH, "torch==2.3.1+cu118", "torchvision==0.18.1+cu118")
+    # CUDA 索引缺少部分构建依赖。仅从该索引取官方二进制包，
+    # 再让普通索引按已安装的确切版本解析通用依赖。
+    gpu_packages = ("torch==2.3.1+cu118", "torchvision==0.18.1+cu118")
+    run(*install, "--no-deps", "--only-binary=:all:", "--index-url", TORCH, *gpu_packages)
     # 用官方 CUDA 11.8 轮包。续跑时只复用来自同一网址的确切版本。
     origin = ("from importlib.metadata import distribution; import json,sys; "
               "d=distribution('paddlepaddle-gpu'); "
@@ -80,9 +83,12 @@ def main():
     deps = ["-r", "requirements.txt", "-r", "requirements-cloud.txt"]
     if probe.returncode:
         run(*install, "--force-reinstall", "--no-deps", PADDLE)
-    run(*install, "paddlepaddle-gpu==2.6.2", *deps)
+    run(*install, *gpu_packages, "paddlepaddle-gpu==2.6.2", *deps)
     run("-c", origin, PADDLE)
     run("-m", "pip", "check")
+    # 仅当前子进程优先使用虚拟环境中的配套运行库，不修改课程镜像。
+    libdir = VENV / "lib/python3.10/site-packages/torch/lib"
+    env["LD_LIBRARY_PATH"] = os.pathsep.join(filter(None, [str(libdir), env.get("LD_LIBRARY_PATH")]))
     run("-m", "scripts.cloud_prepare", "check")
     if args.bundle:
         run("-m", "scripts.cloud_prepare", "restore", "--bundle", str(args.bundle.resolve()))
@@ -97,7 +103,7 @@ def main():
     target.mkdir(exist_ok=True, parents=True)
     name = target / ("prepared_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + ".json")
     name.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"预检查完成，未训练。记录 {name}。后续使用 source runtime/cloud310/bin/activate")
+    print(f"预检查完成，未训练。记录 {name}。后续使用 source scripts/activate_cloud.sh")
 
 
 if __name__ == "__main__":

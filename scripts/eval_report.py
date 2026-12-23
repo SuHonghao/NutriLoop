@@ -89,6 +89,34 @@ def _series(path, reports, errors=False):
     _svg(path, 800, y+10, svg)
 
 
+def product_sensitivity(reports, comparisons):
+    """同轮配对，以一整款商品为单位，逐款去掉后重算差值。"""
+    rows = []
+    for pair in comparisons:
+        if pair["kind"] != "paired":
+            continue
+        v, ref = pair["version"], pair["reference"]
+        a, b = (reports[key]["metrics"]["groups"]["product_id"] for key in (v, ref))
+        if not a or a.keys() != b.keys():
+            raise ValueError("配对商品清单不一致或为空")
+        counts = []
+        for name in sorted(a):
+            n = a[name]["denominator"]
+            if n <= 0 or n != b[name]["denominator"]:
+                raise ValueError("配对商品行数不一致或为空")
+            counts.append((a[name]["numerator"] - b[name]["numerator"], n))
+        total = sum(n for _, n in counts)
+        delta = sum(d for d, _ in counts)
+        reduced = [100 * (delta - d) / (total - n) for d, n in counts if n < total]
+        rows.append(dict(version=v, reference=ref, products=len(counts),
+                         wins=sum(d > 0 for d, _ in counts), ties=sum(d == 0 for d, _ in counts),
+                         losses=sum(d < 0 for d, _ in counts), delta_rows=delta,
+                         total_rows=total, delta_pp=100 * delta / total,
+                         omit_one_min_pp=min(reduced, default=None),
+                         omit_one_max_pp=max(reduced, default=None)))
+    return rows
+
+
 def export_tables(target, reports, ledger):
     scores, groups, changes = [], [], []
     for version, report in reports.items():
@@ -115,6 +143,7 @@ def export_tables(target, reports, ledger):
     _csv(target / "metrics.csv", scores)
     _csv(target / "groups.csv", groups)
     _csv(target / "comparisons.csv", changes)
+    _csv(target / "product_sensitivity.csv", product_sensitivity(reports, ledger["paired"]))
     _csv(target / "lightweight.csv", ledger["lightweight"])
     _paired_chart(target / "paired.svg", ledger["paired"])
     _series(target / "errors.svg", reports, errors=True)

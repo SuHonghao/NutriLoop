@@ -1,6 +1,6 @@
 # CloudStudio 双模型实验手册
 
-以下所有命令都在课程的 **CloudStudio GPU 工作空间** 中、从项目根目录执行。实验机时按平台实际扣费核对。默认不启动任何训练。此交付未连接 GPU 实测，依赖组合、初始权重、耗时与精度都需在课程实例中验证。
+以下命令都在课程的 **CloudStudio GPU 工作空间** 中、从项目根目录执行。实验机时按平台实际扣费核对。默认不启动任何训练。已在 SwanLab 章节读到 Tesla T4、15,360 MiB、glibc 2.39、系统 CUDA 12.2 和 Python 3.11.1，并在独立目录建立 Python 3.10.19 环境。首次尝试仅使用 CUDA 索引安装时缺少 flit_core。现将专用轮包与通用依赖分开安装，并在当前虚拟环境优先查找 torch 的配套动态库。修订后的完整安装、GPU 前向、训练与精度仍待验证。课程默认终端是 zsh，下文含 read -p 的命令请在 bash 中执行。
 
 ## 0. 本次课程启动入口
 
@@ -9,7 +9,7 @@
 ```bash
 python3.10 -m scripts.cloud_bootstrap
 python3.10 -m scripts.cloud_bootstrap --prepare --bundle ../NutriLoop_SEED.zip
-source runtime/cloud310/bin/activate
+source scripts/activate_cloud.sh
 ```
 
 第一条用标准库检查平台预置标识、Python、驱动、显卡、glibc 和磁盘，省略 `--prepare` 不安装任何包。第二条在本项目 `runtime/cloud310` 创建隔离环境，使用 [PyTorch 官方 CUDA 11.8 源](https://pytorch.org/get-started/previous-versions/) 和 [Paddle CUDA 11.8 轮包](https://www.paddlepaddle.org.cn/packages/stable/cu118/paddlepaddle-gpu/) 安装固定版本，检查 pip 依赖、两套框架的 GPU 可见性及 [ONNX Runtime](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html) 的实际会话。随后验证并恢复初始材料、写版本锁，用两张纯色输入分别进行一次检测与识别前向检查。全程不调用优化器，也不接触训练、验证或测试照片。通过后在 `reports/cloud/` 生成时间戳记录。
@@ -29,9 +29,10 @@ nvidia-smi
 getconf GNU_LIBC_VERSION
 python3.10 -m venv .venv
 source .venv/bin/activate
-python -m pip install --index-url https://download.pytorch.org/whl/cu118 torch==2.3.1 torchvision==0.18.1
-python -m pip install --extra-index-url https://www.paddlepaddle.org.cn/packages/stable/cu118/ paddlepaddle-gpu==2.6.2
-python -m pip install -r requirements.txt -r requirements-cloud.txt
+python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cu118 torch==2.3.1+cu118 torchvision==0.18.1+cu118
+python -m pip install --no-deps https://paddle-whl.cdn.bcebos.com/stable/cu118/paddlepaddle-gpu/paddlepaddle_gpu-2.6.2-cp310-cp310-linux_x86_64.whl
+python -m pip install torch==2.3.1+cu118 torchvision==0.18.1+cu118 paddlepaddle-gpu==2.6.2 -r requirements.txt -r requirements-cloud.txt
+export LD_LIBRARY_PATH="$VIRTUAL_ENV/lib/python3.10/site-packages/torch/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 python -m pip check
 python -m scripts.cloud_prepare check
 python -m scripts.cloud_prepare fetch
