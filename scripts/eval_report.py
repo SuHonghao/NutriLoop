@@ -31,11 +31,11 @@ def _rect(x, y, w, h, color):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="{color}"/>'
 
 
-def _paired_chart(path, rows):
+def _paired_chart(path, rows, increment):
     columns = [d for d in rows if d["kind"] == "paired"]
     names = {"clear": "清晰", "tilt": "斜拍", "glare": "反光", "low_light": "弱光"}
     svg = [_text(24, 34, "端到端正确率差值 · 反馈组减随机组", 21),
-           _text(24, 61, "每格单位为百分点。绿色表示反馈组较高，橙色表示随机组较高。", 13)]
+           _text(24, 61, f"每轮每组新增 {increment} 张。单位为百分点，绿色为反馈组较高，橙色为随机组较高。", 13)]
     for i in range(3):
         svg.append(_text(305+125*i, 98, f"R{i+1}", 15, "middle"))
     y = 110
@@ -119,9 +119,11 @@ def product_sensitivity(reports, comparisons):
 
 def export_tables(target, reports, ledger):
     scores, groups, changes = [], [], []
+    increment = ledger.get("increment", 8)
     for version, report in reports.items():
         m = report["metrics"]
-        scores.append({"version": version, "end_to_end": m["end_to_end"]["display"],
+        scores.append({"version": version, "train_images": 24 + int(version[1]) * increment,
+                       "end_to_end": m["end_to_end"]["display"],
                        "recognition": m["recognition"]["display"], "mAP@0.5": m["map_50"],
                        "missed": m["missed"], "fp_including_duplicates": m["false_positives"],
                        "duplicates": m["duplicates"],
@@ -145,6 +147,6 @@ def export_tables(target, reports, ledger):
     _csv(target / "comparisons.csv", changes)
     _csv(target / "product_sensitivity.csv", product_sensitivity(reports, ledger["paired"]))
     _csv(target / "lightweight.csv", ledger["lightweight"])
-    _paired_chart(target / "paired.svg", ledger["paired"])
+    _paired_chart(target / "paired.svg", ledger["paired"], increment)
     _series(target / "errors.svg", reports, errors=True)
     _series(target / "accuracy.svg", reports)

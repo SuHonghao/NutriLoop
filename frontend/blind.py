@@ -107,7 +107,7 @@ margin-top:8px;white-space:pre-wrap;word-break:break-all}.hint{margin-top:7px;fo
 <div id="count"></div></header>
 <main>
 <div class="between"><h1 id="title">正在读取当前图片</h1><span class="small" id="clock"></span></div>
-<p id="desc" class="small"></p><progress id="progress" value="0" max="48"></progress>
+<p id="desc" class="small"></p><progress id="progress" value="0" max="1"></progress>
 <p role="alert" id="notice"></p>
 <div id="layout" class="hidden">
 <section><div class="toolbar"><h2>包装原图</h2><div class="tools">
@@ -150,10 +150,11 @@ async function render(data){
  const done=data.phase==='done', blind=data.phase==='observe';
  $('layout').classList.toggle('hidden',done);
  $('count').textContent=data.round+'　'+data.number+' / '+data.total;
- $('progress').value=done?48:data.number-1+(blind?0:24);
+ $('progress').max=2*data.total;
+ $('progress').value=done?2*data.total:data.number-1+(blind?0:data.total);
  $('title').textContent=done?'本轮盲审完成':blind?'第一遍　独立判断':'第二遍　查看规则核验';
- $('desc').textContent=done?'24 张判断已保存。请由实验管理员冻结名单。':
- blind?'逐行对照图片与识别原文。判断提交后不可修改，完成 24 张后统一显示规则。':'首份判断已锁定。请对照规则提示和包装原文，核对完毕后继续。';
+ $('desc').textContent=done?data.total+' 张判断已保存。请由实验管理员冻结名单。':
+ blind?'逐行对照图片与识别原文。判断提交后不可修改，完成 '+data.total+' 张后统一显示规则。':'首份判断已锁定。请对照规则提示和包装原文，核对完毕后继续。';
  if(done)return;
  $('basis').disabled=!blind;$('basis').value=data.basis||'';
  $('readings').replaceChildren();
@@ -168,7 +169,7 @@ async function render(data){
   if(!blind){const r=data.rules[key];row.append(tag('div',r.reasons.join(' · ')||'未发现冲突','hint '+r.status))}
   $('readings').append(row)
  }
- $('go').textContent=blind?(data.number===24?'提交判断，开始第二遍':'提交判断，下一张'):data.number===24?'确认并结束本轮':'已核对，下一张';
+ $('go').textContent=blind?(data.number===data.total?'提交判断，开始第二遍':'提交判断，下一张'):data.number===data.total?'确认并结束本轮':'已核对，下一张';
  const uri=URL.createObjectURL(await api('image/'+data.number));
  try{image.src=uri;await image.decode()}finally{URL.revokeObjectURL(uri)}
  zoom=1;show=true;$('boxes').textContent='隐藏框';draw();

@@ -1,4 +1,4 @@
-"""按商品配对的盲抽、双阶段筛查与反馈入选。所有清单只写一次并附 SHA-256。"""
+"""按商品或 OFF 匹配组盲抽、双阶段筛查与反馈入选。所有清单只写一次并附 SHA-256。"""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +20,7 @@ from core.inference import LABELS, load_model
 from scripts.eval_io import digest, now, read, run_identity
 from scripts.export_snapshot import annotation_digest, roster, verify_snapshot
 from scripts.gatekeeper import is_approved
-from scripts.ingest_and_split import dump_locked, load_locked, load_partitions, sha
+from scripts.ingest_and_split import dump_locked, load_locked, load_partitions, round_budget, selection_key, sha
 
 ROUNDS = ("R1", "R2", "R3")
 SEED = 20261222
@@ -76,16 +76,29 @@ def image_bytes(root, item):
 
 
 def pool(root, rd):
-    records, products = {}, defaultdict(list)
-    for row in load_partitions(root):
+    records, groups = {}, defaultdict(list)
+    parts = load_partitions(root)
+    for row in parts:
         if row["round"] != rd or row["split"] != "candidates_R1_R3":
             continue
         i = row["image_id"]
         records[i] = {k: row[k] for k in ("image_id", "product_id", "image_sha256", "condition", "path", "width", "height")}
-        products[row["product_id"]].append(i)
-    if len(products) != 8 or len(records) != 24 or any(len(v) != 3 for v in products.values()):
-        raise ValueError("本轮须有 8 款商品、每款 3 张独立照片")
-    return records, {p: sorted(products[p]) for p in sorted(products)}
+        if row.get("selection_group"):
+            records[i].update(selection_group=row["selection_group"], basis=row["basis"])
+        groups[selection_key(row)].append(i)
+    k = round_budget(parts)
+    width = 3 if k == 8 else 2
+    if len(groups) != k or len(records) != width*k or any(len(v) != width for v in groups.values()):
+        raise ValueError("候选池与冻结的匹配组数不一致")
+    return records, {key: sorted(groups[key]) for key in sorted(groups)}
+
+
+def _chosen_groups(photos, chosen):
+    """仅在管理清单记录分组与商品，盲审界面不返回这些字段。"""
+    if not any(p.get("selection_group") for p in photos.values()):
+        return {}
+    return {"chosen_groups": {photos[i]["selection_group"]: {
+        "image_id": i, "product_id": photos[i]["product_id"]} for i in chosen}}
 
 
 def history_ids(root, rd, branch):
@@ -97,7 +110,8 @@ def _random_plan(root, rd, photos, groups):
     chosen = [random.Random(f"{SEED}:draw:{rd}:{p}").choice(ids) for p, ids in groups.items()]
     return dict(version=rd + "_random", seed=SEED, selected=chosen,
                 cumulative=history_ids(root, rd, "random") + chosen,
-                reasons={i: "random" for i in chosen}, pool_sha256=digest(photos))
+                reasons={i: "random" for i in chosen}, pool_sha256=digest(photos),
+                **_chosen_groups(photos, chosen))
 
 
 def _verified_draw(root, rd, photos, groups):
@@ -204,7 +218,7 @@ def _validate_vote(vote):
 
 
 class BlindReview:
-    """第一遍独立完成全部 24 张，第二遍才显示规则，避免同款图片之间泄露提示。"""
+    """第一遍独立完成本轮全部候选图，第二遍才显示规则。"""
 
     def __init__(self, root, rd):
         self.root, self.rd = Path(root), rd
@@ -217,11 +231,11 @@ class BlindReview:
             for n, i in enumerate(self.log["order"], 1):
                 if not review_path(self.root, self.rd, i, action).exists():
                     return n, i, phase
-        return 24, None, "done"
+        return len(self.photos), None, "done"
 
     def info(self):
         n, i, phase = self.active()
-        view = dict(round=self.rd, number=n, total=24, phase=phase)
+        view = dict(round=self.rd, number=n, total=len(self.photos), phase=phase)
         if i is None:
             return view
         # 接口层也不提前泄露置信度、冲突、真值、商品和盲抽名单。
@@ -286,7 +300,7 @@ def _feedback(root, rd, log, photos, groups, draw):
     lock_id = digest(log)
     for i in log["order"]:
         if not review_path(root, rd, i, "ack").exists():
-            raise ValueError("须完成全部 24 张图的独立判断与规则复核")
+            raise ValueError(f"须完成全部 {len(photos)} 张图的独立判断与规则复核")
         vote = load_locked(review_path(root, rd, i, "vote"))
         ack = load_locked(review_path(root, rd, i, "ack"))
         _validate_vote(vote)
@@ -309,7 +323,8 @@ def _feedback(root, rd, log, photos, groups, draw):
                 reasons={i: evidence[i]["reason"] for i in chosen}, scores=evidence,
                 deployment=log["deployment"], prediction_sha256=lock_id, pool_sha256=digest(photos),
                 intersection=sorted(set(chosen) & set(draw["selected"])),
-                screening_s=sum(v["observe_s"] + v["rules_s"] for v in evidence.values()))
+                screening_s=sum(v["observe_s"] + v["rules_s"] for v in evidence.values()),
+                **_chosen_groups(photos, chosen))
 
 
 def _expected_union(root, rd, log, photos):

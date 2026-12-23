@@ -15,6 +15,7 @@ from core.metrics import compare_rounds
 from scripts.eval_io import (digest, environment, file_sha, frozen, measure, now, read,
                              run_identity, write)
 from scripts.eval_report import export_tables
+from scripts.ingest_and_split import load_partitions, round_budget
 from scripts.gatekeeper import _policy, _registry_lock, _verified, is_approved
 
 NATIVE = ["R0", *(f"R{i}_{b}" for i in (1, 2, 3) for b in ("feedback", "random"))]
@@ -26,7 +27,8 @@ def _scripts():
     names = ("scripts/eval_io.py", "scripts/eval_report.py", "core/metrics.py",
              "core/inference.py", "core/nrv_validator.py", "scripts/gatekeeper.py",
              "scripts/final_eval_and_reproduce.py", "scripts/export_snapshot.py",
-             "scripts/train_baseline_and_round.py")
+             "scripts/train_baseline_and_round.py", "scripts/ingest_and_split.py", "scripts/select_round.py",
+             "scripts/prepare_off_val.py")
     return {name: file_sha(base / name) for name in names}
 
 
@@ -159,8 +161,10 @@ def final_eval(root: Path, resume=False):
                 or any(result[k] != val for k, val in invariant.items())):
             raise ValueError(f"{v} 归档结果与当前实验不匹配")
         reports[v], report_digests[v] = result, file_sha(path)
+    increment = round_budget(load_partitions(root))
     ledger = {**invariant, "reports": report_digests, "completed_at": now(),
-              "paired": compare_rounds(reports), "lightweight": _compare(reports, seal["stable"])}
+              "increment": increment,
+              "paired": compare_rounds(reports, increment=increment), "lightweight": _compare(reports, seal["stable"])}
     export_tables(target, reports, ledger)
     write(complete, ledger, freeze=True)
     return ledger

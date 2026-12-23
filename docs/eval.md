@@ -1,5 +1,7 @@
 # 上线准入、锁定评测和历史核对
 
+> **配套 OFF 扩充版**请先读[新版分组与操作规程](off_matched.md)。采用数据包中的 198 行登记表，24 款单图冷启动，固定验证 6 张，三轮各 40 款同基准两两分组，每组每分支选一张，每支累计 24、44、64、84 张。锁定测试 12 款各 4 张。旧版 150 行采集表、同款三选一和每轮加 8 张仅供原方案使用。候选图不可提前试读。
+
 以下命令在 NutriLoop 根目录、已安装模型推理环境的 CloudStudio 实例上运行。真实训练只允许使用课程 CloudStudio。代码测试只在临时目录使用虚构真值、预测和推理替身。
 
 ## 1. 用 R0 训练集校准提醒阈值
@@ -41,7 +43,7 @@ python -m scripts.final_eval_and_reproduce --mode final_eval
 |---|---|
 | `ledger.json`、各版本 JSON 与独立摘要 | 版本间差异、逐图预测、真值框 OCR、主错因及所有错因、实测时延和环境 |
 | `metrics.csv`、`accuracy.svg`、`errors.svg` | 端到端、分项指标、NRV% 消融和主错因分布 |
-| `groups.csv`、`comparisons.csv`、`paired.svg` | 分商品与条件的结果、同轮反馈组减随机组、同分支每新增 8 张的变化 |
+| `groups.csv`、`comparisons.csv`、`paired.svg` | 分商品与条件的结果、同轮反馈组减随机组、同分支每新增一轮等额样本的变化 |
 | `product_sensitivity.csv` | 每轮两组逐商品比较的胜、平、负款数和移除任一款商品后的差值范围 |
 | `lightweight.csv` | 同一稳定组合的原生、FP32 及已成功导出的 FP16 对比 |
 

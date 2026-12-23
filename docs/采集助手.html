@@ -141,6 +141,7 @@ function parseCSV(s){
   }
   if(q || !a.length)throw Error("CSV 内容为空或引号未闭合。");
   const header=a.shift();
+  if(header.includes("selection_group")||header.includes("pre_read"))throw Error("这是扩充版 OFF 登记表。仅用配套新表核对，旧助手不能合并或导出匹配组。");
   if(header.length!==FIELDS.length || FIELDS.some(k=>!header.includes(k)))throw Error("列名与采集模板不匹配。");
   return a.map((values,i)=>{
     if(values.length!==header.length)throw Error("第 "+(i+2)+" 行列数异常。");

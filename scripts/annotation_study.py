@@ -23,10 +23,18 @@ def plan(root: Path, out: Path, seed: int):
     rng = random.Random(seed)
     products = sorted(grouped)
     rng.shuffle(products)
+    if len(products) == 24 and all(len(ids) == 1 for ids in grouped.values()):
+        # 按同一种子从 24 款单图中取 20 款，剩余 4 款仅参加正式标注。
+        sample_counts = (1,) * 10
+    elif len(products) == 8 and all(len(ids) == 3 for ids in grouped.values()):
+        sample_counts = (3, 3, 2, 2)
+    else:
+        raise ValueError("冷启动计时要求 24 款单图或 8 款各三张")
+    half = len(sample_counts)
     assignments = []
-    for batch, keys in (("A", products[:4]), ("B", products[4:])):
+    for batch, keys in (("A", products[:half]), ("B", products[half:2*half])):
         images = []
-        for key, count in zip(keys, (3, 3, 2, 2)):
+        for key, count in zip(keys, sample_counts):
             images.extend((key, i) for i in rng.sample(sorted(grouped[key]), count))
         rng.shuffle(images)
         for worker in ("1", "2"):

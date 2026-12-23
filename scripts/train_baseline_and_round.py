@@ -286,7 +286,9 @@ def _prepare(root, version, prior=None):
     manifest = verify_snapshot(root, version)
     chars = alphabet(checked(root, lock["initial"]["alphabet"]))
     pairs, lines = dataset_files(snap, manifest, chars)
-    if len(pairs) != 24 + int(version[1])*8:
+    from scripts.ingest_and_split import load_partitions, round_budget
+    increment = round_budget(load_partitions(root))
+    if len(pairs) != 24 + int(version[1]) * increment:
         raise ValueError("图片数量与冻结配额不符")
     return {**source, **lock}, commit, th, sha256(snap / "manifest.json"), chars, pairs, lines
 

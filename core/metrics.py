@@ -173,7 +173,7 @@ def evaluate(records, thresholds):
                        for k, buckets in groups.items()}}
 
 
-def compare_rounds(reports):
+def compare_rounds(reports, *, increment=8):
     """输出每轮增量的配对百分点差。分层前后分母不一致时拒绝比较。"""
     def diff(a, b):
         if a["denominator"] != b["denominator"]:
@@ -196,5 +196,5 @@ def compare_rounds(reports):
         out.append(paired(f"R{i}_feedback", f"R{i}_random", "paired"))
         for branch in ("feedback", "random"):
             prev = f"R{i-1}_{branch}" if i > 1 else "R0"
-            out.append(paired(f"R{i}_{branch}", prev, "per_8_images"))
+            out.append(paired(f"R{i}_{branch}", prev, f"per_{increment}_images"))
     return out

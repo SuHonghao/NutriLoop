@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageDraw
 
-from scripts.ingest_and_split import dump_locked, load_locked, load_partitions, sha
+from scripts.ingest_and_split import dump_locked, load_locked, load_partitions, round_budget, selection_key, sha
 
 LABELS = ("energy_row", "protein_row", "sodium_row")
 EVAL = {"val_fixed": 6, "locked_test": 48}
@@ -89,24 +89,31 @@ def roster(root, version):
     m = VERSION.fullmatch(version)
     if not m:
         raise ValueError(f"未知版本 {version}")
+    k = round_budget(parts)
     for n in range(1, int(m[1]) + 1):
         rd = f"R{n}"
         name = f"{rd}_{m[2]}"
         s = load_locked(root / "data_assets/selections" / (name + ".json"))
         pool = {r["image_id"]: r for r in parts if r["round"] == rd}
-        if s["version"] != name or len(s["selected"]) != 8 or not s.get("created_at"):
+        if s["version"] != name or len(s["selected"]) != k or not s.get("created_at"):
             raise ValueError(f"{name} 清单不完整")
-        products = set()
+        products, groups = set(), {}
         for i in s["selected"]:
             if i not in pool or pool[i]["product_id"] in products:
                 raise ValueError(f"{i} 不在 {rd} 候选池或同商品重复入选")
             products.add(pool[i]["product_id"])
+            group = selection_key(pool[i])
+            if group in groups:
+                raise ValueError(f"{name} 匹配组 {group} 重复入选")
+            groups[group] = {"image_id": i, "product_id": pool[i]["product_id"]}
             reason = s.get("reasons", {}).get(i, "random" if m[2] == "random" else None)
             if not isinstance(reason, str) or not reason:
                 raise ValueError(f"{i} 缺少选样依据")
             records[i] = {**pool[i], "reason": reason}
+        if k != 8 and s.get("chosen_groups") != groups:
+            raise ValueError(f"{name} 匹配组与入选商品不符")
         changed = set(s["cumulative"]) ^ set(records)
-        if changed or len(s["cumulative"]) != 24 + 8 * n:
+        if changed or len(s["cumulative"]) != 24 + k * n:
             raise ValueError(f"{name} 累计名单与历史冲突 {sorted(changed)}")
     return records
 
@@ -227,13 +234,14 @@ def _reviewed(root, db, r, task):
                 main_error=approved["main_error"])
 
 
-def _paths(version):
+def _paths(root, version):
     m = VERSION.fullmatch(version)
     if not m:
         if version != "R0":
             raise ValueError("训练版本无效")
         return None, "baseline", 24
-    return ("R0" if m[1] == "1" else f"R{int(m[1]) - 1}_{m[2]}"), m[2], 24 + 8 * int(m[1])
+    parent = "R0" if m[1] == "1" else f"R{int(m[1]) - 1}_{m[2]}"
+    return parent, m[2], 24 + round_budget(load_partitions(root)) * int(m[1])
 
 
 def _check_images(root, images, expected):
@@ -242,6 +250,8 @@ def _check_images(root, images, expected):
     for r in images:
         i = r["image_id"]
         if (any(r[k] != expected[i][k] for k in ("product_id", "image_sha256", "sha256", "reason"))
+                or any(r.get(k) != expected[i].get(k) for k in
+                       ("selection_group", "pre_read", "basis", "source", "barcode", "source_url", "license"))
                 or [p["row_label"] for p in r["rows"]] != list(LABELS)
                 or sha((root / r["path"]).read_bytes()) != r["image_sha256"]):
             raise ValueError(f"image_id={i} 标注、身份或图像摘要核验失败")
@@ -282,7 +292,7 @@ def _payload_names(ids):
 
 def verify_snapshot(root: Path, version: str):
     """训练前复验分区、分支继承、裁图和标签。拒绝未经登记的额外训练图。"""
-    parent, branch, count = _paths(version)
+    parent, branch, count = _paths(root, version)
     expected = roster(root, version)
     folder = root / "data_assets/snapshots" / version
     manifest = load_locked(folder / "manifest.json")
@@ -302,7 +312,7 @@ def verify_snapshot(root: Path, version: str):
 
 
 def _write_train(root, dest, version, images):
-    parent, branch, count = _paths(version)
+    parent, branch, count = _paths(root, version)
     if len(images) != count or sum(len(r["rows"]) for r in images) != 3 * count:
         raise ValueError(f"{version} 未达到 {count} 图 / {3 * count} 行")
     if parent:
