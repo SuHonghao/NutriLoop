@@ -1,6 +1,6 @@
 # Label Studio 标注与回流
 
-下列步骤在团队私有环境中执行。服务端只调用 Label Studio 的 HTTP API。图片通过独立的只读服务提供，原始照片目录及 Label Studio 内部数据库均不对接。仅使用已按[采集与分区说明](data.md)冻结的脱敏整图。
+下列步骤在团队私有环境中执行。服务端只调用 Label Studio 的 HTTP API。图片通过独立的只读服务提供，原始照片目录及 Label Studio 内部数据库均不对接。正式任务仅使用已按[采集与分区说明](data.md)冻结的脱敏整图。
 
 ## 1. 建立独立项目
 
@@ -16,13 +16,45 @@ export LS_ASSET_BASE=http://127.0.0.1:9091
 
 通过环境密钥管理器为 `LS_TOKEN` 注入本次使用的凭据，为 `LS_ASSET_KEY` 注入至少 32 字节随机值。每个执行导入和图片服务的进程使用相同图片密钥，切换密钥后旧签名链接失效。避免将私有目录、导入 JSON 和接口凭据提交到 Git。按[官方凭据说明](https://labelstud.io/guide/access_tokens)，个人访问令牌使用 `LS_AUTH=PAT` 由客户端换取临时令牌。旧式令牌使用 `LS_AUTH=Token`，已有短期访问令牌使用 `LS_AUTH=Bearer`。
 
-为 R0 裁定、固定验证、锁定测试、线上反馈分别建项目。两人计时另建四个首稿项目，每名标注员的纯手工与纠错分别隔离。标注员只访问分给自己的首稿。团队可用下列命令逐个创建，记录每次返回的编号。
+为 R0 裁定、固定验证、锁定测试、线上反馈分别建项目。两人计时另建四个首稿项目，每名标注员的纯手工与纠错分别隔离。标注员只访问分给自己的首稿。推荐采用下方 1.1 批量初始化。若选择手动逐项创建，可参考本例并记录每次返回的编号。两种方式任选一种。
 
 ```bash
 python -m scripts.ls_api_client create --title NutriLoop-R0
 ```
 
 在后续操作前把 `LS_PROJECT_ID` 设为当前项目返回的正整数。线上服务进程始终指定反馈项目编号。不要把评测、计时或日常报错任务导入同一个项目。模板 `configs/label_studio.xml` 关闭旋转，目标行区域 id 关联矩形框与一条文本。
+
+### 1.1 一次建立八个空项目
+
+在团队自己的标注环境中设置 `LS_URL`、`LS_AUTH`、`LS_TOKEN` 后运行。第一行只打印计划，不连接远端。第二行才通过[项目列表](https://api.labelstud.io/api-reference/api-reference/projects/list)和[项目创建](https://api.labelstud.io/api-reference/api-reference/projects/create)接口建立空项目，保存项目编号与摘要。只由一名管理员运行。
+
+```bash
+python -m scripts.ls_projects --prefix NutriLoop
+python -m scripts.ls_projects --prefix NutriLoop --apply --out registry/ls_projects.json
+```
+
+同一站点、项目名前缀与模板可复跑。程序会核对项目说明、模板和编号，遇到无关同名项目、已冻结的项目编号改变或模板不同就停止。若已有手动建立的同名项目，请继续使用原项目，或为新实验使用另一前缀和独立清单文件。这个步骤只创建空项目，不上传照片，不关联用户，也不会自动限制成员访问。按平台支持的权限分配成员。首稿、裁定和测试的权限不能混用，若平台无法隔离则使用分开的私有实例。
+
+| 标识 | 用途 |
+|---|---|
+| `R0` | 24 张初始训练图的裁定 |
+| `val_fixed` | 6 张验证图的独立真值 |
+| `locked_test` | 48 张测试图的独立真值 |
+| `feedback` | 线上报错及每轮入选并集 |
+| `A1_manual`、`A2_assisted` | A 批 10 张，成员 1 手工、成员 2 纠错 |
+| `B1_assisted`、`B2_manual` | B 批 10 张，成员 1 纠错、成员 2 手工 |
+
+### 1.2 仅用合成图复跑联调
+
+该命令不需要已有标注账号，使用项目的 Python 环境执行。另为官方 Label Studio 准备独立环境。示例适用于 macOS 和 Linux，所有端口临时分配且只监听本机回环地址。请从项目根目录执行。
+
+```bash
+python3.12 -m venv runtime/ls-sandbox
+runtime/ls-sandbox/bin/python -m pip install label-studio==1.23.2
+python -m scripts.ls_live_check --executable runtime/ls-sandbox/bin/label-studio --work scratch/ls-preview --out reports/ls-live-check.json
+```
+
+复跑时输出文件须用新的名称。脚本用独立临时目录、独立账号和随机凭据，禁用遥测与版本查询。接口测试会创建样例项目，两次提交同一条任务，核对原始预测、图片、像素坐标、模拟纠错后的三行文本、再导出及八项目初始化的幂等性。最后关闭临时服务并删除临时实例。报告不保留凭据或任务内容，只有样例图片摘要、检查计数和模拟纠错示例。它验证公开接口兼容性，正式课程还需用真实上传、用户反馈、标注员复核和正式模型另做联调。
 
 ## 2. 启动只读图片服务与冷启动 OCR
 
