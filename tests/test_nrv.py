@@ -167,3 +167,16 @@ def test_conflicting_repetitions_are_not_aliases():
     for text in ("钠 680 毫克(g) 34%", "钠 680 mg (680 mg) 34%", "钠 680 毫克(毫升) 34%"):
         assert sodium(text, confirmed=True)["status"] == "RED"
     assert "sodium_g" in sodium("钠 0.680 克(g) 34%")["codes"]
+
+
+def test_bilingual_row_names_keep_the_printed_text_and_values():
+    texts = ("能量/energy 419千焦(kJ) 5%", "蛋白质 / Protein 6.0克(g) 10%", "钠／SODIUM131毫克(mg) 7%")
+    parsed = check(rows(*texts))
+    for label, text, value, percent in zip(LABELS, texts, ("419", "6.0", "131"), (5, 10, 7)):
+        item = parsed[label]
+        assert (item["text"], item["value"], item["percent"], item["status"]) == (text, value, percent, "GREEN")
+
+
+@pytest.mark.parametrize("other", ["protein", "sodiumX", "sodium -", "sodium 1g", "sodium 2%"])
+def test_bilingual_prefix_does_not_hide_conflicts(other):
+    assert sodium(f"钠/{other} 131毫克(mg) 7%")["status"] == "RED"

@@ -7,6 +7,7 @@ import re
 import unicodedata
 
 NAMES = {"energy_row": "能量", "protein_row": "蛋白质", "sodium_row": "钠"}
+_ENGLISH = {"能量": "energy", "蛋白质": "protein", "钠": "sodium"}
 LABELS = tuple(NAMES)
 UNITS = dict(zip(LABELS, ("kJ", "g", "mg")))
 # GB 28050 附录 A。2 个百分点是项目提醒阈值，单独保存。
@@ -47,7 +48,11 @@ def _parse(text, label):
         return None, None, None, None, True
     for title in NAMES.values():
         if s.startswith(title):
-            named, s = title, s[len(title):].strip(_SEP)
+            named = title
+            # Only accept the matching translation before a numeric amount.
+            tail = s[len(title):]
+            alias = re.match(rf"\s*/\s*{_ENGLISH[title]}(?=\s*[0-9])", tail, re.I)
+            s = (tail[alias.end():] if alias else tail).strip(_SEP)
             break
     if not named:
         # 框已有明确类别时才允许仅转录数值。出现其他行名则单独提示。
