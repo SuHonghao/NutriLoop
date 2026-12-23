@@ -1,0 +1,56 @@
+{
+  "R0": {
+    "bytes": 114762461,
+    "count": 128,
+    "file": "NL-R0.zip",
+    "sha256": "9311565e0146750a3e8308fb0806d4771e361af792aa7e997cbc60475210d8c4"
+  },
+  "R1": {
+    "bytes": 124252834,
+    "count": 376,
+    "file": "NL-R1.zip",
+    "sha256": "98d85c6d3710a90a4ea75fd2092b8d5dc0b5f0f3cb3860e44838740efd4fa01d"
+  },
+  "R2": {
+    "bytes": 89407702,
+    "count": 40,
+    "file": "NL-R2.zip",
+    "sha256": "0d3389e7b0f6ad6654f92f8da188b286cbd4bcc211c40479dcb00cf55b101866"
+  },
+  "R3": {
+    "bytes": 92433123,
+    "count": 40,
+    "file": "NL-R3.zip",
+    "sha256": "1e0b6e7a0915becfb9b5b2a99d37791e6d00242878370c117431ea7e241a4060"
+  },
+  "baseline": {
+    "bytes": 73548439,
+    "count": 35,
+    "file": "NL-baseline.zip",
+    "sha256": "24e2bc244956a63e9b181948e5cbe536a32ecb82b0ceeccab21f789523ec0ed7"
+  },
+  "initial": {
+    "bytes": 92087020,
+    "count": 293,
+    "file": "NL-initial.zip",
+    "sha256": "baccf32055c040e7f5f04d8c2b4f8c2561242673c1d25ad1381d07ff9dbc00e7"
+  },
+  "locked_test": {
+    "bytes": 59639531,
+    "count": 48,
+    "file": "NL-locked_test.zip",
+    "sha256": "656422b7ce1568956fb94f34bf92774e720a7d2e178e7a639099365243184093"
+  },
+  "report": {
+    "bytes": 57942,
+    "count": 16,
+    "file": "NutriLoop-evidence.zip",
+    "sha256": "0d259717451c7329cdaa33f478ff4f87900e010e5f5995131d154ed2db5ed72b"
+  },
+  "standalone": {
+    "bytes": 35610929,
+    "count": 260,
+    "file": "NutriLoop-R0-verified.zip",
+    "sha256": "869fe97fb6a81fb90b3e823024ae32c810c6c253b7682980d399238c658b77f7"
+  }
+}

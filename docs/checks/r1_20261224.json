@@ -1,0 +1,22 @@
+{
+  "round": "R1",
+  "status": "awaiting_human_review",
+  "candidates": 40,
+  "first_pass": 40,
+  "rule_review": 40,
+  "recovered_timers": 0,
+  "ai_consulted_first_pass": 7,
+  "header_discrepancies": 1,
+  "selection_affected": false,
+  "screening_seconds": 1458.7244291680004,
+  "feedback": 20,
+  "random": 20,
+  "overlap": 13,
+  "union": 27,
+  "ai_draft_rows": 81,
+  "human_signed_at_handoff": 0,
+  "planned_images_each": 44,
+  "planned_rows_each": 132,
+  "trained_branches": [],
+  "frozen_baseline": "35597ee727a8d4f9c8b42d99889b2c9c5bce4f83"
+}

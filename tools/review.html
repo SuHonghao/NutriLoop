@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="same-origin">
+<title>NutriLoop · 营养标签精标复核</title>
+<style>
+:root{--ink:#182e2c;--muted:#526865;--green:#006c59;--line:#d8e0dc;--teal:#def3ec;--paper:#f4f6f3;--shadow:0 8px 32px #19362d08;--mono:ui-monospace,"SFMono-Regular",Menlo,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{color:inherit;font:inherit}
+button{display:inline-flex;justify-content:center;align-items:center;gap:7px;background:white;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap;font-weight:550}
+button:not(:disabled):hover{color:var(--green);background:#edf7f3}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex="0"]:focus-visible{outline:3px solid #139c8770;outline-offset:2px}
+button.main{background:var(--green);border-color:var(--green);color:white;padding:11px 20px;font-size:15px;font-weight:600}
+button.main:not(:disabled):hover{background:#004e40;color:white}
+input[type=text]{width:100%;background:#fff;border:1px solid #b9c9c4;border-radius:7px;padding:9px 11px;min-width:0;font-size:16px}
+input[type=text]:focus{border-color:var(--green);outline:2px solid #108d6c25}
+input:read-only{background:var(--paper);color:var(--muted)}
+input::placeholder{font-size:13px;color:#6f7c79}
+input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--green)}
+h1,h2,h3,p{margin:0}
+.mono{font:500 13px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.top{max-width:1800px;margin:auto;height:64px;display:flex;align-items:center;gap:20px;padding:0 24px}
+.brand{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:700;letter-spacing:-.6px}
+#mode{border-left:1px solid var(--line);padding-left:20px;font-weight:550;font-size:15px}
+#headStep,.muted{color:var(--muted)}
+#clock{font:500 14px var(--mono);color:var(--green);margin-left:auto}
+.progress{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:13px}
+#clock[hidden]+.progress{margin-left:auto}
+progress{width:128px;height:6px;border:0;border-radius:6px;background:#e6ebe7;accent-color:var(--green)}
+progress::-webkit-progress-bar{border-radius:6px;background:#e6ebe7}
+progress::-webkit-progress-value{border-radius:6px;background:var(--green)}
+#intro{display:grid;place-items:center;min-height:calc(100vh - 65px);padding:32px 18px}
+.welcome{max-width:570px;width:100%;background:white;border:1px solid var(--line);border-radius:18px;padding:36px 38px;box-shadow:var(--shadow)}
+.eyebrow{display:flex;gap:10px;align-items:center;color:var(--green);font-size:13px;font-weight:600;margin-bottom:14px}
+.eyebrow .mono{padding:3px 7px;background:var(--teal);border-radius:5px}
+h1{font-size:29px;margin-bottom:10px;letter-spacing:-.5px}
+#desc{line-height:1.8;color:#364f4b;font-size:15px}
+#introHelp{margin:18px 0 20px;background:#f1f6f3;border-radius:10px;padding:14px 16px;line-height:1.75;color:#38534e}
+#introHelp strong{display:block;color:var(--ink);margin-bottom:3px}
+#form label{font-weight:600;display:block;margin-bottom:7px}
+.beginRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#hint{font-size:13px;color:var(--muted);margin-top:12px}
+#desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(400px,37vw,560px);gap:16px;max-width:1800px;margin:auto;padding:16px 20px;height:calc(100dvh - 65px);min-height:660px}
+.sheet,#inspector{display:flex;flex-direction:column;min-width:0;min-height:0}
+.sheet{border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.tools,.foot,.bar,.rowhead,.approve{display:flex;align-items:center}
+.tools{gap:6px;padding:12px 14px;flex-wrap:wrap}
+#photoId{font-weight:650;font-size:15px}
+#basis{color:var(--muted);margin-right:auto;font-size:13px}
+.tools button{padding:5px 10px;font-size:13px;min-height:32px}
+.tools .zoom{font-size:18px;line-height:1;min-width:32px;padding:0}
+#scale{width:44px;text-align:center}
+#port{flex:1;overflow:auto;min-height:0;min-width:0;background:#dae2df;background-image:radial-gradient(#bdcbc6 0.8px, transparent 0.8px);background-size:15px 15px;overscroll-behavior:contain}
+#mat{min-height:100%;min-width:100%;width:max-content;display:flex;padding:12px}
+#board{position:relative;flex:none;margin:auto;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 3px 12px #0e231e22}
+#photo{display:block;width:100%;height:100%;pointer-events:none}
+.box{position:absolute;border:2px solid var(--hue);background:var(--wash);box-shadow:0 0 0 1px #ffffffa3;pointer-events:none}
+.box.current{z-index:2;outline:1px dashed #fff;outline-offset:-3px}
+.box.current:after,.box.current:before{content:"";position:absolute;width:6px;height:6px;border:1px solid white;background:var(--hue)}
+.box.current:before{left:-5px;top:-5px}
+.box.current:after{right:-5px;bottom:-5px}
+#board.hideBoxes .box{visibility:hidden}
+#board.dragging .box.current{visibility:visible}
+#board .modelBox{border-style:dashed;display:none}
+#board.showModel{cursor:default;touch-action:auto}
+#board.showModel .box{display:none}
+#board.showModel .modelBox{display:block}
+#view{display:flex;padding:10px 14px;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line)}
+#view button{font-size:13px;padding:6px 10px}
+#view [aria-pressed=true]{color:#005b4b;background:var(--teal);border-color:#87c4b5}
+#feedback{padding:10px 14px;background:#fff6e6;color:#77431e;border-top:1px solid #f6e3c4;max-height:108px;overflow:auto;overflow-wrap:anywhere;font-size:14px}
+#feedback h2{font-size:13px;margin-bottom:2px}
+.raw{color:#465b59;font-size:13px;overflow-wrap:anywhere;max-height:60px;overflow:auto;white-space:pre-wrap;flex-shrink:0;user-select:text}
+#causeBar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+#causeBar label{font-weight:600}
+#main_error{background:white;color:var(--ink);border:1px solid #b9c9c4;border-radius:8px;padding:7px 10px;flex:1;min-width:0}
+#editHint{line-height:1.6}
+#inspector{overflow:auto}
+.foot{gap:10px;padding:11px 14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+#activeName{font-weight:700}
+#showLabel{margin-left:auto;display:flex;align-items:center;gap:6px;cursor:pointer}
+.bar{justify-content:space-between;padding:2px 0 10px;gap:8px}
+h2{font-size:17px}
+#tally{font-size:13px;color:var(--muted)}
+#cards{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;flex:1;min-height:537px}
+.card{border:1px solid var(--line);border-radius:12px;background:white;padding:10px 13px;display:flex;flex-direction:column;min-height:0;min-width:0;gap:6px;overflow:auto}
+.card.on{border-color:var(--hue);box-shadow:0 0 0 1px var(--hue)}
+.rowhead{gap:7px}
+.rowhead button{padding:2px 4px;font-size:12px;color:var(--muted);background:transparent;border:0}
+.rowhead .choose{color:var(--ink);font-size:15px;font-weight:650;gap:8px;padding:0 2px 0 0;margin-right:auto}
+.choose i{display:inline-block;height:11px;width:11px;border-radius:3px;background:var(--hue)}
+.on .choose{color:var(--hue)}
+.check{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:550;color:var(--green);cursor:pointer}
+.check:has(input:disabled){color:var(--muted);cursor:default}
+.crop{min-height:30px;flex:1;display:grid;place-items:center;background:#f2f5f3;border-radius:5px;color:var(--muted);font-size:13px;overflow:hidden}
+.crop canvas{display:block;object-fit:contain;width:100%;height:100%;min-height:0;min-width:0}
+.crop:has(canvas){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.card input[type=text]{padding:7px 10px;font-size:15px}
+#sendBar{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#editHint{font-size:12px;color:var(--muted)}
+#alert{position:fixed;z-index:20;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid #ebc2ac;border-radius:10px;box-shadow:0 6px 24px #25372f20;background:#fff7ef;color:#7b2e15}
+#alert button{padding:4px 10px;color:#752c15;background:transparent;border-color:#e7ba9e}
+@media(max-height:760px) and (min-width:881px){
+.top{height:54px}
+#desk{height:calc(100dvh - 55px);min-height:580px;padding:10px 16px;gap:12px}
+.card{padding:8px 10px;gap:5px}
+#cards{gap:8px;min-height:480px}
+.card input[type=text]{padding:5px 8px}
+}
+@media(max-width:880px){
+.top{height:auto;min-height:56px;flex-wrap:wrap;gap:8px 14px;padding:10px 14px}
+.brand{font-size:17px}
+#mode{padding-left:10px;font-size:14px}
+.progress{font-size:12px}
+progress{width:68px}
+#desk{display:flex;height:auto;flex-direction:column;padding:12px;gap:12px}
+.sheet{min-height:420px;height:60dvh}
+#inspector{overflow:visible}
+#cards{min-height:570px;grid-template-rows:repeat(3,minmax(180px,1fr))}
+#view{padding:8px}
+#sendBar{padding-bottom:12px}
+.tools{padding:8px}
+.foot{gap:5px;padding:8px}
+}
+@media(max-width:510px){
+.welcome{padding:24px 20px}
+h1{font-size:24px}
+.beginRow{grid-template-columns:1fr}
+progress{display:none}
+#basis{width:auto}
+#sendBar{flex-wrap:wrap}
+#sendBar .main{width:100%}
+}
+
+.raw{overflow-wrap:anywhere;max-height:4.3em;overflow:auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#006c59"/><path d="M7 12V7h5m4 0h5v5m0 4v5h-5m-4 0H7v-5M11 12h6m-6 4h4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>NutriLoop</div>
+  <div id="mode">营养标签精标复核</div><span id="headStep"></span>
+  <span id="clock" hidden></span>
+  <div class="progress" hidden id="progress"><span id="amount"></span><progress aria-label="已完成任务数" id="total"></progress></div>
+</div></header>
+<main>
+<section id="intro">
+  <div class="welcome">
+    <div class="eyebrow" id="meta" hidden><span id="nextId" class="mono"></span><span id="nextStep"></span></div>
+    <h1 id="title" tabindex="-1">正在核对任务…</h1>
+    <p id="desc"></p>
+    <div id="introHelp" hidden><strong>提交前请逐行核对</strong>请确认行框、行名、读数、单位及右侧百分比。编辑任一行后需重新勾选。完成全部图片后自动导出。</div>
+    <form id="form" hidden>
+      <label for="reviewer">本人的姓名或代号</label>
+      <div class="beginRow">
+        <input id="reviewer" type="text" placeholder="填写自己的姓名或组内代号" maxlength="48" autocomplete="off" required>
+        <button class="main" id="start" type="submit">开始复核</button>
+      </div>
+      <p id="hint"></p>
+    </form>
+    <button type="button" id="retry" hidden>重新读取进度</button>
+  </div>
+</section>
+<section id="desk" hidden>
+  <div class="sheet">
+    <div class="tools">
+      <span id="photoId" class="mono"></span><span id="basis"></span>
+      <button id="minus" class="zoom" aria-label="缩小">−</button><span id="scale" class="mono"></span><button id="plus" class="zoom" aria-label="放大">+</button>
+      <button id="fit">看全图</button><button id="full">适合宽度</button>
+    </div>
+    <div id="view" role="group" aria-label="查看行框">
+      <button id="edited" aria-pressed="true">复核框</button>
+      <button id="original" aria-pressed="false">原始预测框</button>
+      <label id="showLabel"><input type="checkbox" checked id="visible">显示行框</label>
+    </div>
+    <div id="port" tabindex="0" aria-label="图片区域，放大后可滚动">
+      <div id="mat"><div id="board"><img alt="当前任务的脱敏原图" id="photo" draggable="false"></div></div>
+    </div>
+    <div class="foot"><span id="activeName"></span><span id="boxHint"></span></div>
+    <div id="feedback" aria-label="报错记录"></div>
+  </div>
+  <div id="inspector">
+    <div class="bar"><h2>复核稿</h2><span id="tally"></span></div>
+    <div id="cards"></div>
+    <div id="causeBar"><label for="main_error">原预测主要错因</label>
+      <select id="main_error" required autocomplete="off">
+        <option value="">请对照原始预测选择</option>
+        <option>漏框</option><option>框错行</option><option>数字错</option><option>单位错</option>
+        <option>百分比错</option><option>无错误</option><option>未判定</option>
+      </select>
+    </div>
+    <div id="sendBar"><p id="editHint"></p><button class="main" id="send">确认并提交本张</button></div>
+  </div>
+</section>
+</main>
+<div id="alert" role="alert" hidden><span id="error"></span><button type="button" id="close">知道了</button></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const title='营养标签精标复核';
+const help='按原包装核对三行。可修改文字，选中一行后在图上拖动能重新画框。原始模型预测单独保留。';
+const labels = [
+  ['energy_row','能量','#007367','#52bba91a'],
+  ['protein_row','蛋白质','#2259b2','#407ce51a'],
+  ['sodium_row','钠','#a44512','#ec8b341a']
+];
+let task, editing=false, saving=false, modelView=false, started=0, timer=null;
+let cards=[], active=0, drag=null, zoom=1, sizing='fit';
+const port=$('port'), board=$('board'), photo=$('photo');
+function showError(error){
+  $('error').textContent=error.message||String(error);
+  $('alert').hidden=false;
+}
+function dismiss(){$('alert').hidden=true}
+$('close').onclick=dismiss;
+async function api(path,data){
+  const init={cache:'no-store',redirect:'error'};
+  if(data!==undefined){
+    init.method='POST';
+    init.headers={'Content-Type':'application/json'};
+    init.body=JSON.stringify(data);
+  }
+  const response=await fetch(path,init);
+  let body;
+  try{body=await response.json()}catch{throw Error('服务响应异常，请检查本机终端。')}
+  if(!response.ok || body.ok===false || body.error)throw Error(body.error||'操作失败，请检查本机终端。');
+  return body;
+}
+function reset(){
+  clearInterval(timer); editing=false; saving=false; drag=null; cards=[]; started=0; active=0; sizing='fit'; task=null;
+  $('clock').hidden=true; $('desk').hidden=true; $('desk').inert=false; $('intro').hidden=false;
+  for(const id of ['form','meta','introHelp','retry','progress'])$(id).hidden=true;
+  $('mode').textContent='营养标签精标复核'; $('headStep').textContent='';
+  $('title').textContent='正在核对任务…'; $('desc').textContent='';
+  $('reviewer').value=''; $('start').disabled=false; $('start').textContent='开始复核';
+  $('send').textContent='确认并提交本张';
+  $('cards').replaceChildren(); photo.removeAttribute('src'); board.replaceChildren(photo);
+  board.className=''; $('visible').checked=true;modelView=false;
+  $('main_error').value='';$('feedback').replaceChildren();$('send').disabled=true;
+  for(const id of ['basis','photoId','nextId','nextStep','scale','clock','activeName','tally','amount'])$(id).textContent='';
+  dismiss(); window.scrollTo(0,0);
+}
+async function load(){
+  reset();
+  try{
+    const s=await api('state');
+    if(s.stage==='done'){
+      $('title').textContent='复核已提交并导出，可关闭本页。';
+      $('title').focus();return;
+    }
+    if(s.stage!=='review'||!s.key||!s.image_id||!Number.isInteger(s.width)||!Number.isInteger(s.height)||s.width<1||s.height<1)throw Error('任务信息不完整，请核对本机服务。');
+    task=s;
+    const test=s.round==='locked_test';
+    const heading=test?'锁定测试 · 独立标注':(s.round||'')+' 精标复核';
+    $('mode').textContent=$('title').textContent=heading;
+    $('desc').textContent=test?'不提供预测或参考答案。请依次选择三行，拖动鼠标画框，按原图录入行名、数值、单位和百分比。':
+       (s.round==='R1'?'AI 草稿已预填。':'已载入可用的原始预测，缺行请补画。')+help;
+    $('introHelp').textContent='逐行勾选后，点击提交将确认本张用于'+(test?'独立终局评测。':'本轮精标。主要错因沿用首遍判断，多项时按列表顺序预填。请核对原始预测，可修改本次错因。')+'全部完成后自动导出。';
+    $('start').textContent='开始第 '+s.index+' 张';
+    $('original').hidden=test; $('causeBar').hidden=test;
+    $('send').textContent=s.index===s.total?'确认提交并导出':'确认并提交本张';
+    $('headStep').textContent='第 '+s.index+' / '+s.total+' 张';
+    $('amount').textContent='已完成 '+s.overall+' / '+s.count;
+    $('total').max=s.count; $('total').value=s.overall;
+    $('nextId').textContent=s.image_id; $('nextStep').textContent='本阶段第 '+s.index+' 张，共 '+s.total+' 张';
+    $('reviewer').value=s.reviewer||''; $('reviewer').readOnly=!!s.reviewer;
+    $('hint').textContent=(s.interrupted?'上次复核中断，请重新核对三行。':'')+'图片就绪后自动计时，提交前请勿刷新。';
+    for(const id of ['form','meta','introHelp','progress'])$(id).hidden=false;
+    $('title').focus();
+  }catch(e){$('title').textContent='暂时无法读取进度'; $('retry').hidden=false; showError(e)}
+}
+$('retry').onclick=load;
+function node(tag,cls,text){
+  const e=document.createElement(tag); if(cls)e.className=cls;
+  if(text)e.textContent=text;
+  return e;
+}
+function paint(c){
+  const b=c.bbox;
+  c.box.hidden=!b;
+  if(!b){c.crop.textContent='选中本行，在图上拖出矩形';return}
+  const [x,y,x2,y2]=b, w=x2-x,h=y2-y;
+  Object.assign(c.box.style,{left:100*x/task.width+'%',top:100*y/task.height+'%',width:100*w/task.width+'%',height:100*h/task.height+'%'});
+  const canvas=node('canvas');
+  const k=Math.min(1,1500/w,450/h);
+  canvas.width=Math.max(1,Math.round(w*k));canvas.height=Math.max(1,Math.round(h*k));
+  canvas.setAttribute('aria-label',c.name+'选框预览');
+  const ctx=canvas.getContext('2d'); ctx.imageSmoothingQuality='high';
+  ctx.drawImage(photo,x,y,w,h,0,0,canvas.width,canvas.height);
+  c.crop.replaceChildren(canvas);
+}
+function inspectModel(enabled){
+  if(drag)return;
+  modelView=enabled;
+  board.classList.toggle('showModel',enabled);
+  $('edited').setAttribute('aria-pressed',String(!enabled));
+  $('original').setAttribute('aria-pressed',String(enabled));
+  $('visible').checked=true;
+  board.classList.remove('hideBoxes');
+  select(active);
+}
+$('edited').onclick=()=>inspectModel(false);
+$('original').onclick=()=>inspectModel(true);
+function drawModel(rows,events){
+  for(const [key,name,hue,wash] of labels){
+    const matches=rows.filter(r=>r.row_label===key);
+    const card=cards.find(c=>c.label===key);
+    card.raw.textContent='原始预测　'+(matches.map(r=>r.text||'（空白）').join(' ／ ')||'未检出');
+    for(const r of matches){
+      const [x,y,x2,y2]=r.bbox;
+      const box=node('div','box modelBox');
+      box.style.setProperty('--hue',hue);box.style.setProperty('--wash',wash);
+      Object.assign(box.style,{left:100*x/task.width+'%',top:100*y/task.height+'%',width:100*(x2-x)/task.width+'%',height:100*(y2-y)/task.height+'%'});
+      box.setAttribute('aria-label',name+'原始预测框');
+      board.append(box);
+    }
+  }
+  $('original').textContent='原始预测框 · '+rows.length;
+  const panel=$('feedback');
+  panel.replaceChildren(node('h2','','报错记录'));
+  for(const item of events){
+    const name=labels.find(l=>l[0]===item.row_label)?.[1]||'未指定行';
+    const verdict=item.user_verdict==='correct'?'确认无误':item.user_verdict==='label_issue'?'标签疑点':'有误';
+    const msg=[item.automated?'AI 自动比对':'工作台反馈',name,item.reasons?.join('、')||verdict];
+    if(item.correction)msg.push('建议修正 '+item.correction);
+    panel.append(node('p','',msg.join('　')));
+  }
+  panel.hidden=!events.length;
+}
+function select(n){
+  active=n;
+  cards.forEach((c,i)=>{
+    c.card.classList.toggle('on',i===n); c.box.classList.toggle('current',i===n);
+    c.choose.setAttribute('aria-pressed',String(i===n));
+  });
+  $('activeName').textContent=modelView?'原始预测 · 只读':'正在框选 · '+cards[n].name;
+  $('boxHint').textContent=modelView?'虚线为模型原始行框，切回复核框可重画。':'拖动可重新框选，放大后可滚动。';
+  $('activeName').style.color=labels[n][2];
+}
+function complete(c){return !!(c.bbox && c.input.value.trim())}
+function sync(){
+  const done=cards.filter(c=>c.check.checked&&complete(c)).length;
+  $('tally').textContent='已核对 '+done+' / 3';
+  const reason=$('main_error').value;
+  $('send').disabled=saving||!!drag||done!==3||!reason;
+  $('editHint').textContent=done!==3?'请逐行核对框和文字。':!reason?'请选择主要错因。':'本次确认将保存到本机 Label Studio。';
+}
+$('main_error').onchange=sync;
+function changed(c,paintNow=false){
+  c.check.checked=false; c.check.disabled=!complete(c); c.clear.disabled=!c.bbox;
+  if(paintNow)paint(c); sync();
+}
+function makeCard([label,name,hue,wash],n,draft){
+  const bbox=draft?.bbox;
+  if(bbox&&!(Array.isArray(bbox)&&bbox.length===4&&bbox.every(Number.isInteger)&&bbox[0]>=0&&bbox[1]>=0&&bbox[2]<=task.width&&bbox[3]<=task.height&&bbox[0]<bbox[2]&&bbox[1]<bbox[3]))throw Error('预标框坐标异常，请检查任务。');
+  const card=node('section','card'), head=node('div','rowhead'), box=node('div','box');
+  for(const p of [card,box]){p.style.setProperty('--hue',hue);p.style.setProperty('--wash',wash)}
+  const choose=node('button','choose'); choose.append(node('i'),document.createTextNode(name)); choose.title='选择'+name+'行';
+  const clear=node('button','','清框'), restore=node('button','','还原');
+  clear.setAttribute('aria-label','清除'+name+'框'); restore.setAttribute('aria-label','还原'+name+'初稿');
+  restore.hidden=!draft;
+  const checkLabel=node('label','check'),check=node('input'); check.type='checkbox'; check.setAttribute('aria-label',name+'已核对');
+  checkLabel.append(check,document.createTextNode('已核对'));
+  const crop=node('div','crop'),input=node('input');
+  input.type='text';input.maxLength=200;input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label',name+'整行文字'); input.placeholder='行名、数值、单位和百分比';
+  input.value=draft?.text||'';
+  const raw=node('p','raw');
+  const c={label,name,card,box,choose,check,crop,input,clear,raw,bbox:bbox?.slice()||null};
+  head.append(choose,clear,restore,checkLabel);card.append(head,crop,raw,input);
+  $('cards').append(card);board.append(box);
+  card.addEventListener('click',()=>select(n)); card.addEventListener('focusin',()=>select(n));
+  clear.onclick=()=>{inspectModel(false);c.bbox=null;changed(c,true)};
+  restore.onclick=()=>{inspectModel(false);c.bbox=bbox?.slice()||null;input.value=draft?.text||'';changed(c,true)};
+  input.oninput=()=>changed(c);check.onchange=sync;
+  input.onkeydown=e=>{
+    if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){
+      e.preventDefault();
+      if(n+1<cards.length)cards[n+1].input.focus();
+      else input.blur();
+    }
+  };
+  changed(c,true);
+  return c;
+}
+function zoomTo(kind,point){
+  const w=task.width,h=task.height;
+  const fw=Math.max(10,port.clientWidth-25)/w,fh=Math.max(10,port.clientHeight-25)/h;
+  const fit=Math.min(fw,fh), before=board.getBoundingClientRect(), frame=port.getBoundingClientRect();
+  const cx=point?.clientX??(frame.left+port.clientWidth/2), cy=point?.clientY??(frame.top+port.clientHeight/2);
+  const rx=(cx-before.left)/before.width, ry=(cy-before.top)/before.height;
+  sizing=kind; zoom=kind==='fit'?fit:kind==='width'?fw:Math.max(Math.min(fit,1),Math.min(Math.max(5,fw*2),kind));
+  board.style.width=w*zoom+'px';board.style.height=h*zoom+'px';
+  $('scale').textContent=Math.round(zoom*100)+'%';
+  const after=board.getBoundingClientRect();
+  if(kind==='fit'){port.scrollTo(0,0)}
+  else{
+    if(Number.isFinite(rx))port.scrollLeft+=after.left+rx*after.width-cx;
+    if(Number.isFinite(ry))port.scrollTop+=after.top+ry*after.height-cy;
+  }
+}
+$('fit').onclick=()=>zoomTo('fit');$('full').onclick=()=>zoomTo('width');
+$('plus').onclick=()=>zoomTo(zoom*1.35);$('minus').onclick=()=>zoomTo(zoom/1.35);
+port.addEventListener('wheel',e=>{
+  if(editing&&(e.ctrlKey||e.metaKey)){e.preventDefault();zoomTo(zoom*Math.exp(-e.deltaY*.008),e)}
+},{passive:false});
+new ResizeObserver(()=>{if(editing&&typeof sizing==='string')zoomTo(sizing)}).observe(port);
+$('visible').onchange=()=>board.classList.toggle('hideBoxes',!$('visible').checked);
+function position(event){
+  const rect=board.getBoundingClientRect();
+  const px=(value,length)=>Math.round(Math.max(0,Math.min(1,value))*length);
+  return [px((event.clientX-rect.left)/rect.width,task.width),px((event.clientY-rect.top)/rect.height,task.height)];
+}
+board.onpointerdown=e=>{
+  if(!editing||saving||drag||modelView||e.button!==0||!e.isPrimary)return;
+  const c=cards[active];
+  board.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,from:position(e),c,before:c.bbox};
+  board.classList.add('dragging'); sync();
+};
+function moved(e){
+  const [x,y]=position(e),[a,b]=drag.from;
+  return [Math.min(x,a),Math.min(y,b),Math.max(x,a),Math.max(y,b)];
+}
+board.onpointermove=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const b=moved(e);
+  if(b[2]>b[0]&&b[3]>b[1]){drag.c.bbox=b;paint(drag.c)}
+};
+function endDrag(e,accept){
+  if(!drag||e.pointerId!==drag.id)return;
+  const {c,before}=drag;
+  const b=accept?moved(e):null;
+  drag=null; board.classList.remove('dragging');
+  if(b&&b[2]-b[0]>1&&b[3]-b[1]>1){
+    c.bbox=b;changed(c,true); $('visible').checked=true; board.classList.remove('hideBoxes');
+    c.input.focus({preventScroll:true});
+  }else{c.bbox=before;paint(c);sync()}
+}
+board.onpointerup=e=>endDrag(e,true);
+board.onpointercancel=board.onlostpointercapture=e=>endDrag(e,false);
+function tick(){
+  const t=Math.floor((performance.now()-started)/1000);
+  $('clock').textContent=(task.interrupted?'重新计时　':'复核用时　')+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+}
+$('form').onsubmit=async event=>{
+  event.preventDefault();
+  if($('start').disabled||!task)return;
+  const reviewer=$('reviewer').value.trim();
+  if(!reviewer){showError('请填写本人复核代号。');return}
+  dismiss(); $('start').disabled=true; $('start').textContent='正在加载…';
+  try{
+    const key=task.key,reply=await api('begin',{key,reviewer});
+    const url=new URL(reply.url,location.href);
+    if(!reply.url||url.origin!==location.origin||!url.pathname.startsWith(new URL('.',location.href).pathname))throw Error('图片地址不属于本机工作区。');
+    photo.src=url.href;await photo.decode();
+    if(photo.naturalWidth!==task.width||photo.naturalHeight!==task.height)throw Error('图片尺寸与任务不符。');
+    $('photoId').textContent=task.image_id;
+    $('basis').textContent=({'100g':'每 100 克','100mL':'每 100 毫升',serving:'每份'})[task.basis]||task.basis||'';
+    const initial=reply.rows;
+    cards=[]; $('cards').replaceChildren(); board.replaceChildren(photo);
+    for(const [i,f] of labels.entries())cards.push(makeCard(f,i,initial.find(r=>r.row_label===f[0])));
+    drawModel(reply.model_rows,reply.feedback);
+    $('main_error').value=reply.cause||'';
+    if(task.round==='locked_test'){
+      cards.forEach(c=>c.raw.hidden=true);
+      $('original').hidden=true;
+    }else if(reply.first){
+      const panel=$('feedback');
+      panel.hidden=false;
+      panel.replaceChildren(node('h2','','首遍判断'),node('p','',reply.first));
+      if(reply.note)panel.append(node('p','',reply.note));
+    }
+    inspectModel(false);sync();
+    const result=await api('ready',{key});
+    if(!result.ok)throw Error('尚未收到图片就绪确认。');
+    $('intro').hidden=true;$('desk').hidden=false;zoomTo('fit');
+    window.scrollTo(0,0);editing=true;started=performance.now();
+    $('clock').hidden=false;tick();timer=setInterval(tick,300);
+  }catch(e){
+    showError(e); $('form').hidden=true;$('retry').hidden=false;
+    $('desc').textContent='图片尚未就绪。请检查终端提示，然后重新读取本张任务。';
+  }
+};
+$('send').onclick=async()=>{
+  if(!editing||saving||drag)return;
+  dismiss();
+  const rows=cards.filter(complete).map(c=>({row_label:c.label,bbox:c.bbox.slice(),text:c.input.value.trim()}));
+  const checked=cards.filter(c=>c.check.checked).map(c=>c.label);
+  if(rows.length!==3||checked.length!==3){showError('请先核对每行的框和文字。');return}
+  const main_error=$('main_error').value;
+  if(!main_error){showError('请先选择主要错因。');return}
+  const elapsed=(performance.now()-started)/1000;
+  saving=true;clearInterval(timer);$('desk').inert=true;$('send').disabled=true;$('send').textContent='正在保存…';
+  try{
+    const saved=await api('submit',{key:task.key,rows,elapsed,confirmed:true,main_error,checked});
+    if(!saved.ok)throw Error('未收到提交确认，请检查终端。');
+  }catch(e){
+    $('desk').inert=false;saving=false;$('send').textContent='确认并提交本张';sync();
+    timer=setInterval(tick,300);
+    showError(e);return;
+  }
+  await load();
+};
+window.addEventListener('beforeunload',e=>{if(editing){e.preventDefault();e.returnValue=''}});
+load();
+</script>
+</body>
+</html>

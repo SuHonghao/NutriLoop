@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# No browser authentication, credential copy, training, or automatic submission.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+mode="$1"
+case "$mode" in
+  local|cloud) ;;
+  *) echo '请用 bash tools/start_handoff.sh local 或 bash tools/start_handoff.sh cloud' >&2; exit 2 ;;
+esac
+pin=35597ee727a8d4f9c8b42d99889b2c9c5bce4f83
+git cat-file -e "$pin^{commit}" || { echo '代码历史不全。请用完整的 main 克隆或交接 bundle。' >&2; exit 1; }
+for part in initial baseline R0 R1; do
+  test -f "../nl-assets/NL-$part.zip" || { echo "缺少 ../nl-assets/NL-$part.zip" >&2; exit 1; }
+done
+if [[ ! -e ../nl-app ]]; then
+  git worktree add --detach ../nl-app "$pin"
+fi
+test -f ../nl-app/configs/training.json || { echo '请保留原目录，在空的父目录中重新开始。' >&2; exit 1; }
+if [[ ! -x .venv/bin/python ]]; then
+  interpreter="$(command -v python3.12 || command -v python3.11 || command -v python3.10 || command -v python3)"
+  "$interpreter" -c 'import sys; assert (3,10) <= sys.version_info[:2] <= (3,12), "需要 Python 3.10 至 3.12"'
+  "$interpreter" -m venv .venv
+fi
+py=.venv/bin/python
+if ! "$py" -c 'import PIL,numpy,yaml,requests,fastapi,uvicorn,httpx,pytest,multipart' 2>/dev/null; then
+  "$py" -m pip install -r requirements.txt
+fi
+if [[ -f ../nl-app/registry/model_registry.json ]] && "$py" -B tools/handoff.py verify --root ../nl-app; then
+  echo '沿用已有正式目录。'
+else
+  "$py" -B tools/handoff.py restore --root ../nl-app --assets ../nl-assets
+  "$py" -B tools/handoff.py verify --root ../nl-app
+fi
+if [[ "$mode" = local ]]; then
+  if [[ ! -x ../nl-ls/bin/python ]]; then
+    "$py" -m venv ../nl-ls
+  fi
+  if ! ../nl-ls/bin/python -c 'import importlib.metadata as m; assert m.version("label-studio")=="1.23.2"' 2>/dev/null; then
+    ../nl-ls/bin/python -m pip install label-studio==1.23.2
+  fi
+  if [[ ! -f ../nl-app/data_assets/selections/R1_labor.json ]]; then
+    "$py" -B tools/review_round.py --root ../nl-app --round R1 --review-dir ../nl-review-R1 --label-studio ../nl-ls/bin/label-studio --check
+    echo '核验结束。请按 docs/handoff.md 启动或继续精标，同一目录保留进度。'
+  fi
+else
+  echo '资料已恢复。GPU 环境准备与分支训练见 docs/continue.md。'
+fi
