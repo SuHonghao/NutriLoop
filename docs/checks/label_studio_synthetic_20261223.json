@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-23T10:37:56.378488+00:00",
+  "status": "passed",
+  "service": "Label Studio",
+  "version": "1.23.2",
+  "transport": "HTTP loopback",
+  "fixture": "tests/fixtures/example.png",
+  "image_sha256": "6143326d860bd5459b2a64bc2afbd01e7a0703a62b6ac3f20d89cb4b22f93ced",
+  "size_px": [
+    1080,
+    850
+  ],
+  "synthetic_only": true,
+  "training": false,
+  "imported_tasks": 1,
+  "send_attempts": 2,
+  "unique_tasks_after_retry": 1,
+  "exported_tasks": 1,
+  "predictions_preserved": true,
+  "image_roundtrip": true,
+  "rows_checked": 3,
+  "geometry_roundtrip": true,
+  "simulated_correction": {
+    "before": "钠 880毫克 34%",
+    "after": "钠 680毫克 34%"
+  },
+  "no_human_annotation": true,
+  "empty_projects": 8,
+  "repeated_ids_consistent": true,
+  "temporary_services_stopped": true,
+  "isolated_directory_removed": true
+}

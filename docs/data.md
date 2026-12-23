@@ -40,7 +40,7 @@ python -m scripts.ingest_and_split --csv data_assets/raw_incoming/photos.csv --p
 
 遮罩由人工登记。脚本会归正 EXIF、遮盖指定范围、用 RGB 像素重建 PNG 并复核像素与元数据。程序能核查条码、分区和相同文件，包装相似程度及公开图是否为同款仍需看实物判定。不要复用一张图或用人工变换充数。
 
-全量完成后先预检，再冻结。正式冻结要求 50 款、150 图同时齐备。若样本规模变化，须在 R1 前记录新设计并同步修改分区、选样、快照和评测的数量校验。
+以下命令仅适用于原方案的 50 款、150 图。OFF 扩充版请在[新版规程](off_matched.md)中完成 198 张预检与冻结，之后从本页第 2 节继续。若样本规模变化，须在 R1 前记录新设计并同步修改分区、选样、快照和评测的数量校验。
 
 ```bash
 python -m scripts.ingest_and_split --csv data_assets/raw_incoming/photos.csv
@@ -55,7 +55,9 @@ python -m scripts.ingest_and_split --csv data_assets/raw_incoming/photos.csv --f
 python -m scripts.annotation_study --study scratch/study
 ```
 
-程序按商品分配 A、B 两批，每批抽取四款，张数为 3、3、2、2。两人均先 A 后 B，标注员 1 先手工后纠错，标注员 2 顺序相反。按两个 `worker_*.csv` 的顺序，使用相互隔离的首稿任务。纯手工项目关闭预标注，预标注项目保留原始预测。首稿在双方提交前互不可见，计时项目与最终裁定项目独立。任务数据保留 `data.image_id`，首稿另填 `data.study=true`、`data.worker` 和 `data.mode`。
+**OFF 扩充版**从 24 款单图中按种子 20261222 选取 20 款，分成 A、B 两批，每批 10 款各一张。另 4 张仅参加正式标注。仅在原版的 8 款多图设计中，每批才抽取四款各 3、3、2、2 张。
+
+两人均先 A 后 B，标注员 1 先手工后纠错，标注员 2 顺序相反。按两个 `worker_*.csv` 的顺序，使用相互隔离的首稿任务。纯手工项目关闭预标注，预标注项目保留原始预测。首稿在双方提交前互不可见，计时项目与最终裁定项目独立。任务数据保留 `data.image_id`，首稿另填 `data.study=true`、`data.worker` 和 `data.mode`。
 
 - 图片加载就绪开始计时，首次点击提交即停止。填入 `elapsed_seconds`，预标注等待单独填 `wait_seconds`，纯手工等待填 0。
 - 记录任务和首次人工标注编号 `task_id`、`annotation_id`，立刻保存原始 JSON。共同复核时在独立任务里裁定，保留原始首稿。

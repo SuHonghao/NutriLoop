@@ -178,7 +178,7 @@
     $('a-inventory-box').innerHTML = `
       <table class="clean-table">
         <tbody>
-          <tr><th style="width:180px;">锁定测试集状态</th><td>${repoStatus.partitions_locked ? '<span class="pill GREEN">已封存 (locked_test_lock.json)</span>' : '<span class="pill YELLOW">未冻结（待 150 图齐备后执行 ingest_and_split --freeze）</span>'}</td></tr>
+          <tr><th style="width:180px;">锁定测试集状态</th><td>${repoStatus.partitions_locked ? '<span class="pill GREEN">已封存 (locked_test_lock.json)</span>' : '<span class="pill YELLOW">当前目录未找到测试集锁，请按所用方案完成全量验收和冻结</span>'}</td></tr>
           <tr><th>已导出数据快照</th><td>${repoStatus.snapshots.length ? repoStatus.snapshots.map((s) => `<code>${esc(s)}</code>`).join(' ') : '暂无（位于 <code>data_assets/snapshots/</code>）'}</td></tr>
           <tr><th>已通过门禁模型</th><td>${repoStatus.approvals.length ? repoStatus.approvals.map((s) => `<code>${esc(s)}</code>`).join(' ') : '暂无（位于 <code>registry/approvals/</code>）'}</td></tr>
         </tbody>

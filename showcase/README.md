@@ -2,6 +2,8 @@
 
 为 `NutriLoop` 仓库提供的极简一屏多入口 Web 前端。无需安装任何前端或第三方 Web 框架依赖，直连本仓库 `core/`（`desensitizer.py`、`nrv_validator.py`、`nutrition_explainer.py`）与 `backend/store.py`（SQLite 队列）。
 
+当前实验进度见[项目状态与验收清单](../docs/status.md)。工作台的采集助手和 150 张模板供原方案复跑。正式扩充版请使用[198 行登记表及配套工具](../docs/off_matched.md)。
+
 ## 启动方式
 
 双击 [`启动展示页.command`](启动展示页.command)，或在仓库根目录执行：
