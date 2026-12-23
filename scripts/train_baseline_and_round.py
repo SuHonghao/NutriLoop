@@ -201,6 +201,15 @@ def _fit_det(root, cfg, pairs, target, log):
     return step
 
 
+def _enable_ctc_backbone(net):
+    # PP-OCRv4 双头基线有 NRTR 为骨干提供梯度。本项目只保留 CTC，
+    # 因而要关闭 SVTR 的 stop_gradient，避免仅训练识别头。
+    svtr = net.ctc_encoder.encoder
+    if not hasattr(svtr, "use_guide"):
+        raise RuntimeError("PP-OCRv4 编码器与固定版本不符")
+    svtr.use_guide = False
+
+
 def _fit_rec(root, cfg, lines, chars, target, log):
     require_gpu(train=True)
     import numpy as np
@@ -211,6 +220,7 @@ def _fit_rec(root, cfg, lines, chars, target, log):
     indexes = {ch: i for i, ch in enumerate(chars)}
     net = make_rec(root, checked(root, cfg["initial"]["architecture"]), len(chars),
                    checked(root, cfg["initial"]["rec"]), initial=True)
+    _enable_ctc_backbone(net)
     net.train()
     optimizer = paddle.optimizer.AdamW(learning_rate=opts["lr"], parameters=net.parameters(),
                                        grad_clip=paddle.nn.ClipGradByGlobalNorm(10.),
@@ -234,6 +244,8 @@ def _fit_rec(root, cfg, lines, chars, target, log):
                     paddle.to_tensor(lens, dtype="int64"), blank=0, reduction="mean")
         _record(log, "rec", step, loss.item())
         loss.backward()
+        if step == 1 and not any(p.grad is not None for p in net.backbone.parameters()):
+            raise RuntimeError("识别器骨干无梯度，未更新参数")
         optimizer.step()
     paddle.save(net.state_dict(), str(target))
     return step

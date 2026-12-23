@@ -30,6 +30,10 @@ def test_collection_csv_contract():
     checks = r"""
 const assert=require("node:assert/strict");
 assert.equal(template().length,150);
+const pending={...template()[24],condition:"",source:"public",license:"CC BY-SA 3.0",source_url:"https://example.org/photo.jpg"};
+assert.equal(mergeCSV(template(),csvText([pending]))[24].condition,"");
+assert.match(issue(pending,template()),/拍摄条件/);
+assert.throws(()=>mergeCSV(template(),csvText([{...pending,verified:"yes"}])));
 assert.equal(numbers("1-3,P14,20").size,5);
 assert.throws(()=>numbers("52"));
 assert.throws(()=>numbers("4-1"));

@@ -148,3 +148,22 @@ def test_timeout_and_disconnection(monkeypatch):
     card = explain(verified, "100g", None, 50, cloud=slow)
     assert card["source"] == "local" and card["timed_out"] and card["attempted"]
     assert card["values"]["sodium_row"]["percent"] == 17
+
+
+@pytest.mark.parametrize("samples,expected", [
+    (("能量 2124千焦(kJ) 25%", "蛋白质 6.2克（g） 10%", "钠 376毫克(mg) 19%"), ("2124", "6.2", "376")),
+    (("能量 2217千焦（kJ）26%", "蛋白质 11.8克(g)20%", "钠 9毫克 (mg) 0%"), ("2217", "11.8", "9")),
+    (("能量 840 kJ (千焦) 10%", "蛋白质 6 g（克）10%", "钠 680 mg (毫克) 34%"), ("840", "6", "680")),
+])
+def test_same_unit_bilingual_labels(samples, expected):
+    result = check(rows(*samples))
+    for label, text, value in zip(LABELS, samples, expected):
+        assert result[label]["status"] == "GREEN"
+        assert result[label]["text"] == text
+        assert result[label]["value"] == value
+
+
+def test_conflicting_repetitions_are_not_aliases():
+    for text in ("钠 680 毫克(g) 34%", "钠 680 mg (680 mg) 34%", "钠 680 毫克(毫升) 34%"):
+        assert sodium(text, confirmed=True)["status"] == "RED"
+    assert "sodium_g" in sodium("钠 0.680 克(g) 34%")["codes"]

@@ -2,7 +2,23 @@
 
 以下所有命令都在课程的 **CloudStudio GPU 工作空间** 中、从项目根目录执行。实验机时按平台实际扣费核对。默认不启动任何训练。此交付未连接 GPU 实测，依赖组合、初始权重、耗时与精度都需在课程实例中验证。
 
-## 1. 先检查环境与初始文件
+## 0. 本次课程启动入口
+
+从项目根目录运行。先切到课程的 GPU 实例，选带 Python 3.10 的 Linux x86_64 镜像。把与这份项目代码配套的 `NutriLoop_SEED.zip` 放在项目目录外的上一级，无须解压。已有项目仓库应保留 Git 元数据。直接上传解压版时，在录入首批数据前用仅含项目源文件的干净目录建立本地 Git 提交，避免误收入权重、照片与身份信息。准备步骤本身无需提交。
+
+```bash
+python3.10 -m scripts.cloud_bootstrap
+python3.10 -m scripts.cloud_bootstrap --prepare --bundle ../NutriLoop_SEED.zip
+source runtime/cloud310/bin/activate
+```
+
+第一条用标准库检查平台预置标识、Python、驱动、显卡、glibc 和磁盘，省略 `--prepare` 不安装任何包。第二条在本项目 `runtime/cloud310` 创建隔离环境，使用 [PyTorch 官方 CUDA 11.8 源](https://pytorch.org/get-started/previous-versions/) 和 [Paddle CUDA 11.8 轮包](https://www.paddlepaddle.org.cn/packages/stable/cu118/paddlepaddle-gpu/) 安装固定版本，检查 pip 依赖、两套框架的 GPU 可见性及 [ONNX Runtime](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html) 的实际会话。随后验证并恢复初始材料、写版本锁，用两张纯色输入分别进行一次检测与识别前向检查。全程不调用优化器，也不接触训练、验证或测试照片。通过后在 `reports/cloud/` 生成时间戳记录。
+
+材料包解决了代码、字典与权重来源问题。首次安装 Python 依赖仍需联网。重试同一命令会复用已有虚拟环境和摘要一致的材料，原锁不匹配时停止。若已完成安装仅需重测，激活环境后执行 `python -m scripts.cloud_prepare check` 和 `python -m scripts.cloud_prepare probe`。有完整网络且未携带材料包时，省略 `--bundle ../NutriLoop_SEED.zip` 可从上游取回材料。自动入口已经完成下方第 1 节的初始化，无需再创建第二套环境。
+
+源码固定到 [PaddleOCR 2172c14](https://github.com/PaddlePaddle/PaddleOCR/tree/2172c14bf65ceacf37a839ebbe61117a6339a865)。在线模式校验上游 Git 提交，携带模式按 `configs/cloud_assets.json` 校验相同提交的 291 个源文件、字典和配置。权重保留官方原始字节。摘要和许可见材料包内的 `ORIGINS.json`、`ULTRALYTICS_LICENSE` 和 `vendor/PaddleOCR/LICENSE`。源码与模型请在课程团队内按上游授权使用。
+
+## 1. 手动安装与检查环境
 
 参考组合为 Linux x86_64、glibc ≥ 2.28、Python 3.10、CUDA 11.8 和 cuDNN 8。先核实驱动、容器内 CUDA 运行库和显存。
 
@@ -23,7 +39,7 @@ python -m scripts.cloud_prepare fetch
 
 - 启动检查读取 [CloudStudio 预置空间变量](https://cloud.tencent.com/document/product/1039/131933) 和两套 GPU 框架报告的设备。官方示例中 `X_IDE_SPACE_HOST` 为裸域名 `cloudstudio.club`，区域变量 `X_IDE_SPACE_REGION` 与空间标识 `X_IDE_SPACE_KEY` 分开提供。遇到本机、标识缺失、无 CUDA 或训练开关关闭会停止。不要手工填造平台变量。该检查旨在防止误启动，无法提供硬件身份认证。
 - 下载阶段从 [Ultralytics 官方发布页](https://github.com/ultralytics/assets/releases/tag/v8.3.0) 获取 YOLOv8n，从 [PaddleOCR 官方列表](https://github.com/PaddlePaddle/PaddleOCR/blob/release/2.8/doc/doc_ch/models_list.md) 获取中文 PP-OCRv4 训练参数，并检出 [PaddleOCR 2.8 源码](https://github.com/PaddlePaddle/PaddleOCR/tree/release/2.8)。从 `ch_PP-OCRv4_rec_train.tar` 提取 [学生模型 student.pdparams](https://github.com/PaddlePaddle/PaddleOCR/discussions/12419)。只提取该文件，找不到唯一匹配项就停止。网络受限时可在云端按 `configs/training.json` 的路径备好对应官方材料。
-- 首次下载时检查来源、权重文件、字典与控制台摘要，保留上游 Git 提交。只加载可信模型。随后执行下方锁定命令。首次登记的 SHA-256 只用于检查后续文件是否变化。锁定后保留 `vendor/PaddleOCR` 的原 Git 版本，禁止后续分支自行更换权重或字典。
+- 首次下载时检查来源、权重文件、字典与控制台摘要，保留上游 Git 提交。只加载可信模型。随后执行下方锁定命令。首次登记的 SHA-256 只用于检查后续文件是否变化。锁定后保留 `vendor/PaddleOCR` 的已核实版本，禁止后续分支自行更换权重或字典。
 
 ```bash
 python -m scripts.cloud_prepare lock
@@ -31,7 +47,7 @@ git status --short
 git rev-parse HEAD
 ```
 
-项目须有可追溯的 Git 提交。若通过 ZIP 导入，请先在云端为源码建立本地 Git 仓库并提交代码。检查忽略规则覆盖 `.venv/`、`pretrained/`、`vendor/`、`data_assets/`、`registry/`、`artifacts/` 和 `reports/`。提交前确认未包含密钥、照片或模型文件。训练时项目与上游 PaddleOCR 的工作树都需干净。
+项目须有可追溯的 Git 提交。若通过 ZIP 导入，请先在云端为源码建立本地 Git 仓库并提交代码。检查忽略规则覆盖 `.venv/`、`pretrained/`、`vendor/`、`data_assets/`、`registry/`、`artifacts/` 和 `reports/`。提交前确认未包含密钥、照片或模型文件。训练时项目工作树须干净，上游 PaddleOCR 须通过提交或逐文件摘要核验。
 
 ## 2. R0
 
@@ -41,7 +57,7 @@ git rev-parse HEAD
 python -m scripts.train_baseline_and_round --round R0 --check-only
 ```
 
-在 R0 前写定 `configs/training.json` 的预算。初始配置给 YOLO 和 OCR 各 300 次更新，批量分别为 4、8。这是建议超参数，未根据实测效果调优。两套训练都使用恒定学习率的 AdamW、独立固定随机种子和小幅透视及亮度扰动，不做翻转。检测按三类重新建头并迁移形状兼容的参数。识别使用 [PP-OCRv4 结构](https://github.com/PaddlePaddle/PaddleOCR/blob/release/2.8/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml) 的骨干、CTC 编码器与 CTC 识别头，训练和部署共用这一路径。初始权重要逐项匹配 [骨干网络](https://github.com/PaddlePaddle/PaddleOCR/blob/release/2.8/ppocr/modeling/architectures/base_model.py) 的 `backbone.*` 与 [多头模块](https://github.com/PaddlePaddle/PaddleOCR/blob/release/2.8/ppocr/modeling/heads/rec_multi_head.py) 的 `head.ctc_encoder.*`、`head.ctc_head.*`。参数名或维度不匹配时在前向检查阶段停止。辅助 NRTR 头不参与训练或推理。每个批次恰做一次优化器更新。每个分支均重新加载官方初始权重。
+在 R0 前写定 `configs/training.json` 的预算。初始配置给 YOLO 和 OCR 各 300 次更新，批量分别为 4、8。这是建议超参数，未根据实测效果调优。两套训练都使用恒定学习率的 AdamW、独立固定随机种子和小幅透视及亮度扰动，不做翻转。检测按三类重新建头并迁移形状兼容的参数。识别使用 [PP-OCRv4 结构](https://github.com/PaddlePaddle/PaddleOCR/blob/release/2.8/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml) 的骨干、CTC 编码器与 CTC 识别头，训练和部署共用这一路径。初始权重要逐项匹配 [骨干网络](https://github.com/PaddlePaddle/PaddleOCR/blob/release/2.8/ppocr/modeling/architectures/base_model.py) 的 `backbone.*` 与 [多头模块](https://github.com/PaddlePaddle/PaddleOCR/blob/release/2.8/ppocr/modeling/heads/rec_multi_head.py) 的 `head.ctc_encoder.*`、`head.ctc_head.*`。参数名或维度不匹配时在前向检查阶段停止。辅助 NRTR 头不参与训练或推理。[上游 SVTR 的 use_guide](https://github.com/PaddlePaddle/PaddleOCR/blob/2172c14bf65ceacf37a839ebbe61117a6339a865/ppocr/modeling/necks/rnn.py#L215-L224) 会截断 CTC 路径到骨干的梯度，因此单头训练统一关闭该开关，并在第一次反传后核对骨干确有梯度。每个批次恰做一次优化器更新。每个分支均重新加载官方初始权重。
 
 在首次验证前，根据产品需求约定 P95 上限，单位为毫秒。下列 `P95_LIMIT_MS` 是环境变量，先填写约定上限。训练许可仅在单条命令的进程内生效。
 

@@ -54,6 +54,13 @@ def _parse(text, label):
         prefix = re.match(r"^[\u4e00-\u9fffA-Za-z]{1,16}(?=[\s:,|]*[0-9])", s)
         if prefix:
             named, s = prefix[0], s[prefix.end():].strip(_SEP)
+    # 真实包装常在中文单位后重复其英文缩写。只折叠同一量纲、同一倍率的别名。
+    # 保留原始 text；第二组含数字或单位相互冲突时不猜测。
+    suffix = re.fullmatch(r"(.+?)\s*\(([^()]+)\)", s)
+    if suffix and (first := _AMOUNT_UNIT.fullmatch(suffix[1])):
+        units = {_compact(first[2]), _compact(suffix[2])}
+        if any(units == family for family in (_KJ, _KCAL, _G, _MG)):
+            s = suffix[1]
     pair = _AMOUNT_UNIT.fullmatch(s)
     if pair:
         amount, unit = pair[1], pair[2]

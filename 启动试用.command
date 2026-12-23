@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1
 unset NUTRILOOP_ALLOW_TRAIN
-for cmd in python3.12 python3.11 python3.10 python3 /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.11 /opt/homebrew/bin/python3.10; do
+for cmd in python3.12 python3.11 python3.10 python3 "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3"; do
   if "$cmd" -c 'import sys; assert (3,10)<=sys.version_info[:2]<=(3,12)' >/dev/null 2>&1; then
     python_bin=$cmd
     break

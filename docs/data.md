@@ -96,12 +96,24 @@ python -m scripts.export_snapshot publish --version R1_random --tasks scratch/R0
 
 ## 5. 可选公开补充源
 
-在环境变量 `OFF_CONTACT` 填入项目联系邮箱，作为 API 的 User-Agent 联系方式。下例只生成候选清单，不下载图片。
+已取得候选图和验证集草稿时，可直接在采集助手“合并 CSV”中打开草稿的 `photos.csv`，选择 P09–P14 与同目录六张图。已有采集记录时先另存副本，核对同款与编号冲突。打开来源清单时将条码列按文本导入。
+
+独立采集新一批照片时先安装 `requirements-trial.txt`。使用新目录，避免覆盖已保存照片。只查清单用 `--download 0`，小批核验可使用 `--mode selected --download 3`，批量下载使用以下命令。可加 `--contact "$OFF_CONTACT"` 传入项目联系邮箱。
 
 ```bash
-python -m scripts.fetch_openfoodfacts_cn --contact "$OFF_CONTACT" --out scratch/off-list --pages 2
+python -m scripts.fetch_openfoodfacts_cn --out scratch/off --pages 10 --download 60 --mode aws --min-side 450 --skip-water
+python -m scripts.screen_off scratch/off
+python -m scripts.build_off_review scratch/off
 ```
 
-可换新输出目录并加 `--download 3` 串行试取最多三张。按[官方接口说明](https://openfoodfacts.github.io/openfoodfacts-server/api/)限制查询频率，按[图片字段说明](https://openfoodfacts.github.io/openfoodfacts-server/api/how-to-download-images/)优先读取中文营养表。销售地和语言线索不能确认内容，候选均须人工复核。保留署名、条码、商品页、图片地址、许可及抓取状态，使用时查阅[来源许可说明](https://openfoodfacts.github.io/openfoodfacts-server/api/tutorials/license-be-on-the-legal-side/)。
+也可用 `python -m scripts.fetch_off_cn_hd` 直接下载至当前目录下的 `off_cn_nutrition_hd`。不要把图片目录提交到 Git。首次使用前查看 [OFF API 说明](https://openfoodfacts.github.io/openfoodfacts-server/api/)并按官方要求登记用途。遇到限流时保留已完成的清单，等待后再试。重跑查询时商品排序和版本可能变化。
 
-按小组方案保留 v2 查询接口。使用前先阅读 [Open Food Facts 的使用说明和限制](https://openfoodfacts.github.io/openfoodfacts-server/api/)，按站点要求登记用途。公开来源为可选补充，当前交付包没有抓取的公开照片。
+双击生成的 `打开查看.html`，可查阅原图、来源并导出标记。图集的标记和备注不会直接改写采集表。初筛仅供排序，提交审核前仍需逐张核对。若存在 `off_visual.csv`，程序校验照片摘要，再将对应的 AI 看图提示与 OCR 结果汇总。自行下载的新批次默认只有 OCR 提示。
+
+按自选条码顺序生成全新草稿，示例使用本批次前两款。若切换批次，需替换条码。
+
+```bash
+python -m scripts.prepare_off_val scratch/off --out scratch/val-draft --barcodes 6907992507095 6921351120305
+```
+
+更多细节见 [实施指南 Stage 1](NutriLoop_实施指南与全流程方案.md)。务必保留图片来源与署名。已提前试读的公开图不能再用于盲审或终局测试。

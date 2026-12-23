@@ -1,17 +1,16 @@
 """云端环境与只读证据校验。所有优化器调用均须通过此门禁。"""
 from __future__ import annotations
 
-import hashlib
 from importlib import metadata
 import json
 import os
 from pathlib import Path
 import platform
-import re
 import subprocess
 import tempfile
 
 from core.inference import checked, sha256
+from scripts.cloud_identity import require_cloud
 
 
 def read(path):
@@ -37,22 +36,6 @@ def save(path, data, *, replace=False):
 
 def ref(root, path):
     return {"path": str(Path(path).resolve().relative_to(Path(root).resolve())), "sha256": sha256(path)}
-
-
-def require_cloud(*, train=False):
-    """核对 CloudStudio 预置域名与空间标识。缺任何一项立即终止，不引入框架。"""
-    host = os.environ.get("X_IDE_SPACE_HOST", "").lower()
-    region = os.environ.get("X_IDE_SPACE_REGION", "")
-    key = os.environ.get("X_IDE_SPACE_KEY", "")
-    if platform.system() != "Linux":
-        raise RuntimeError("只允许在 CloudStudio Linux 工作空间运行，已拒绝本机执行")
-    if not re.fullmatch(r"(?:[a-z0-9-]+\.)*cloudstudio\.(?:club|net)", host) or not (
-            re.fullmatch(r"[a-zA-Z0-9_-]{8,128}", key) and re.fullmatch(r"[a-z0-9-]+", region)):
-        raise RuntimeError("未识别到 CloudStudio 预置 X_IDE_SPACE_KEY / REGION / HOST，已停止")
-    if train and os.environ.get("NUTRILOOP_ALLOW_TRAIN") != "cloudstudio":
-        raise RuntimeError("未在云端显式开启本次训练 NUTRILOOP_ALLOW_TRAIN=cloudstudio")
-    return {"region": region, "host": host,
-            "workspace_sha256": hashlib.sha256(key.encode()).hexdigest()}
 
 
 def require_gpu(*, train=False):
@@ -113,7 +96,18 @@ def initial_files(root, cfg):
     # 配置为项目相对路径。锁文件同时记录上游仓库版本与全部初始文件。
     root = Path(root)
     refs = {k: ref(root, root / p) for k, p in cfg["inputs"].items()}
-    return {"initial": refs, "paddleocr_commit": git_commit(root / "vendor/PaddleOCR")}
+    from scripts.cloud_assets import pins, verified_source
+    source = root / "vendor/PaddleOCR"
+    commit = git_commit(source) if (source / ".git").exists() else verified_source(source)
+    expected = pins()
+    if commit != expected["commit"]:
+        raise ValueError("PaddleOCR 上游版本不符")
+    for role in ("det", "rec"):
+        actual = refs[role]
+        expected_hash = expected["weights"].get(actual["path"])
+        if not expected_hash or actual["sha256"] != expected_hash:
+            raise ValueError(f"{role} 初始权重与登记的官方文件不符")
+    return {"initial": refs, "paddleocr_commit": commit}
 
 
 def checked_config(root, entry):

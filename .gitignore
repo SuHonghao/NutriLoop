@@ -21,3 +21,5 @@ runtime/
 *.zip
 scratch/
 .venv-trial/
+off_cn_nutrition_hd/
+NutriLoop_验证集草稿/

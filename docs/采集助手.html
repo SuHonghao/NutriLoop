@@ -70,7 +70,7 @@ h1{font-size:26px;letter-spacing:-1px}h2{font-size:16px}.status{justify-content:
 <label>备注<input id="note" placeholder="如有问题，请写明重拍原因"></label>
 <label>来源<select id="source"><option value="self">自采实拍</option><option value="public">公开补充</option></select></label>
 <label>图片来源网址<input id="source_url"></label><label>使用许可<input id="license"></label></details>
-<div class="box"><label class="check"><input type="checkbox" id="verified">我已核对实物、拍摄条件、单列对应、表头和三行读数，并确认隐私处理范围。</label></div>
+<div class="box"><label class="check"><input type="checkbox" id="verified">我已核对商品、拍摄条件、单列对应、表头和三行读数，并确认隐私处理范围。</label></div>
 <small id="err" class="warn" role="alert"></small>
 <button class="primary" id="advance">保存并查看下一张</button>
 </div>
@@ -149,6 +149,7 @@ function parseCSV(s){
 }
 const norm=s=>s.normalize("NFC").toLowerCase();
 function issue(r,rows){
+  if(!Object.hasOwn(CONDITIONS,r.condition))return "请根据原图核实拍摄条件。";
   if(!r.file || /[\\/]/.test(r.file) || !/\.(jpg|jpeg|webp|png)$/i.test(r.file))return "请填同目录 JPG、PNG 或 WebP 图片名。";
   if(!r.material || !r.lighting)return "请填写包装材质和实际光照。";
   if(!["100g","100mL","serving"].includes(r.basis))return "请选择表头的计量基准。";
@@ -178,7 +179,8 @@ function mergeCSV(current,s){
     const base=REF.get(r.image_id);
     if(!base||r.product_id!==base.product_id||r.round!==base.round || seen.has(r.image_id))throw Error("编号无效、分区被改动或重复登记 "+r.image_id);
     seen.add(r.image_id);
-    if(!Object.hasOwn(CONDITIONS,r.condition)||!["self","public"].includes(r.source)||!["yes","no"].includes(r.verified))throw Error(r.image_id+" 条件、来源或核实状态无效。");
+    const pendingPublic=r.source==="public"&&r.verified==="no"&&r.condition===""&&r.round==="val_fixed";
+    if((!pendingPublic&&!Object.hasOwn(CONDITIONS,r.condition))||!["self","public"].includes(r.source)||!["yes","no"].includes(r.verified))throw Error(r.image_id+" 条件、来源或核实状态无效。");
     if(!touched(r))continue;
     const idx=next.findIndex(x=>x.image_id===r.image_id);
     if(idx<0 || touched(next[idx]) && !equal(r,next[idx]))conflicts.push(r.image_id);
@@ -215,6 +217,7 @@ function pair(rows, visible, files, attached){
 "use strict";
 const $=id=>document.getElementById(id), files=new Map(),fields=FIELDS.slice(3).filter(k=>k!=="verified");
 let rows=template(),visible=rows.slice(),current=rows[0],url="",dirty=false;
+const waiting=new Option("待核实","");waiting.disabled=true;$("condition").add(waiting);
 for(const [key,name] of Object.entries(CONDITIONS))$("condition").add(new Option(name,key));
 function info(text,bad=false){$("msg").textContent=text;$("msg").classList.toggle("warn",bad)}
 function run(fn){try{fn()}catch(e){info(e.message,true);$("err").textContent=e.message}}
@@ -225,7 +228,7 @@ function stats(){
   $("complete").textContent=(50-new Set(rows.filter(r=>r.verified!=="yes").map(r=>r.product_id)).size)+" 款完成";
   $("num").textContent=visible.filter(r=>r.verified==="yes").length+" / "+visible.length+" 张";
   $("badge").textContent=current.verified==="yes"?"已核实":"待核实";
-  $("title").textContent=current.image_id+" · "+CONDITIONS[current.condition];
+  $("title").textContent=current.image_id+" · "+(CONDITIONS[current.condition]||"待核实");
   $("partition").textContent=NAMES[current.round];
   $("verified").checked=current.verified==="yes";
   const frag=document.createDocumentFragment();
@@ -234,7 +237,7 @@ function stats(){
     b.className="item"+(r===current?" active":"");
     const state=r.verified==="yes"?"good":files.has(r.image_id)||touched(r)?"pending":"";
     const dot=document.createElement("i");dot.className="dot "+state;b.append(dot);
-    for(const s of [r.image_id,CONDITIONS[r.condition]]){const span=document.createElement("span");span.textContent=s;b.append(span)}
+    for(const s of [r.image_id,CONDITIONS[r.condition]||"待核实"]){const span=document.createElement("span");span.textContent=s;b.append(span)}
     const caption=document.createElement("small");caption.textContent=state==="good"?"已核实":state?"待核实":"待拍";b.append(caption);
     b.onclick=()=>show(r);frag.append(b);
   });
