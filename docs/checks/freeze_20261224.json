@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-24",
+  "source_revision": "10ff957",
+  "freeze": {
+    "frozen": true,
+    "preflight_verified": 198,
+    "sanitized_files_hash_and_read_only_verified": 198,
+    "unique_product_ids": 162,
+    "round_counts": {
+      "R0": 24,
+      "val_fixed": 6,
+      "R2": 40,
+      "R3": 40,
+      "R1": 40,
+      "locked_test": 48
+    },
+    "split_counts": {
+      "R0_train": 24,
+      "val_fixed": 6,
+      "candidates_R1_R3": 120,
+      "locked_test": 48
+    },
+    "pairs_per_round": 20,
+    "locked_product_count": 12,
+    "locked_image_count": 48,
+    "photographer_count": 1,
+    "study_image_checks": 30,
+    "study_assignment_checks": 40,
+    "annotation_ground_truth_created": false,
+    "candidates_or_test_ocr": false,
+    "training": false
+  },
+  "label_studio": {
+    "version": "1.23.2",
+    "local_only": true,
+    "transport": [
+      "Django in-process",
+      "HTTP loopback"
+    ],
+    "account_project_lists_verified": true,
+    "roles": 3,
+    "projects": 5,
+    "unique_images": 26,
+    "tasks": 46,
+    "signed_images_verified": 46,
+    "predicted_tasks": 20,
+    "submitted": 0,
+    "tcp_listener_running": false,
+    "repeat_check_passed": true,
+    "loopback_launchers_verified": 3,
+    "login_pages_verified": 3,
+    "asset_services_verified": 3,
+    "clean_exits": 3,
+    "timers_started": false
+  },
+  "regression": {
+    "passed": 185,
+    "warnings": 1
+  }
+}
