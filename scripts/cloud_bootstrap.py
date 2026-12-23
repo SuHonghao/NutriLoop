@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,42 @@ VENV = ROOT / "runtime/cloud310"
 TORCH = "https://download.pytorch.org/whl/cu118"
 PADDLE = ("https://paddle-whl.cdn.bcebos.com/stable/cu118/paddlepaddle-gpu/"
           "paddlepaddle_gpu-2.6.2-cp310-cp310-linux_x86_64.whl")
+
+
+def gpu_library_path(venv, existing=""):
+    """兼容 Paddle 动态查找的无版本库名，仅在本项目 runtime 内建相对软链接。"""
+    runtime = ROOT / "runtime"
+    venv = Path(venv).resolve()
+    if venv != runtime / "cloud310" or runtime.is_symlink():
+        raise ValueError("虚拟环境路径不符，请核对项目根目录")
+    site = venv / "lib/python3.10/site-packages"
+    links = runtime / "gpu-libs"
+    if links.is_symlink() or site.resolve() != site:
+        raise ValueError("项目 GPU 目录不能通过软链接指向别处")
+    dirs = sorted(path for path in site.glob("nvidia/*/lib") if path.is_dir())
+    libs = {}
+    for path in dirs:
+        if not path.resolve().is_relative_to(site):
+            raise ValueError("NVIDIA 库目录越界")
+        for file in path.glob("lib*.so.*"):
+            match = re.fullmatch(r"(lib.+?\.so)\.(\d+(?:\.\d+)*)", file.name)
+            if match and file.is_file() and file.resolve().is_relative_to(site):
+                name, version = match.groups()
+                libs.setdefault(name, {})[tuple(map(int, version.split(".")))] = file
+    links.mkdir(exist_ok=True)
+    for name, versions in libs.items():
+        if len({v[0] for v in versions}) != 1:
+            raise ValueError(f"发现不兼容的动态库版本 {name}，请核对环境")
+        src = versions[max(versions)]
+        dest = links / name
+        if dest.is_symlink() and dest.resolve() == src.resolve():
+            continue
+        if dest.exists() or dest.is_symlink():
+            raise ValueError(f"已有不同的文件或链接，未覆盖 {dest}")
+        dest.symlink_to(os.path.relpath(src, links))
+    paths = [str(p) for p in (links, *dirs, site / "torch/lib")]
+    paths.extend(p for p in existing.split(os.pathsep) if p)
+    return os.pathsep.join(dict.fromkeys(paths))
 
 
 def inspect_host(root):
@@ -86,9 +123,8 @@ def main():
     run(*install, *gpu_packages, "paddlepaddle-gpu==2.6.2", *deps)
     run("-c", origin, PADDLE)
     run("-m", "pip", "check")
-    # 仅当前子进程优先使用虚拟环境中的配套运行库，不修改课程镜像。
-    libdir = VENV / "lib/python3.10/site-packages/torch/lib"
-    env["LD_LIBRARY_PATH"] = os.pathsep.join(filter(None, [str(libdir), env.get("LD_LIBRARY_PATH")]))
+    # 与交互终端的激活脚本共用配置，首次 GPU 检查前即加入 cuDNN。
+    env["LD_LIBRARY_PATH"] = gpu_library_path(VENV, env.get("LD_LIBRARY_PATH", ""))
     run("-m", "scripts.cloud_prepare", "check")
     if args.bundle:
         run("-m", "scripts.cloud_prepare", "restore", "--bundle", str(args.bundle.resolve()))

@@ -2,21 +2,64 @@
 
 > **配套 OFF 扩充版**请先读[新版分组与操作规程](off_matched.md)。采用数据包中的 198 行登记表，24 款单图冷启动，固定验证 6 张，三轮各 40 款同基准两两分组，每组每分支选一张，每支累计 24、44、64、84 张。锁定测试 12 款各 4 张。旧版 150 行采集表、同款三选一和每轮加 8 张仅供原方案使用。候选图不可提前试读。
 
-以下命令都在课程的 **CloudStudio GPU 工作空间** 中、从项目根目录执行。实验机时按平台实际扣费核对。默认不启动任何训练。已在 SwanLab 章节读到 Tesla T4、15,360 MiB、glibc 2.39、系统 CUDA 12.2 和 Python 3.11.1，并在独立目录建立 Python 3.10.19 环境。首次尝试仅使用 CUDA 索引安装时缺少 flit_core。现将专用轮包与通用依赖分开安装，并在当前虚拟环境优先查找 torch 的配套动态库。修订后的完整安装、GPU 前向、训练与精度仍待验证。课程默认终端是 zsh，下文含 read -p 的命令请在 bash 中执行。
+## 0. 课程 T4 上的实际进度
 
-## 0. 本次课程启动入口
+**2026 年 12 月 23 日已在课程 CloudStudio 的同一台 T4 上完成两次合成单步验证。** [首份回执](checks/cloud_smoke_20261223.json)对应应用提交 `0fbda8c3130cb6082bb5ef4fffa208ad701f5e6b`，由当时的独立脚本 `../smoke.py` 生成。首次完成于上海时间 20:13:48，第二次于 20:20:12 在新 Bash 进程中复验。原空间中两份回执均保存在 `app/reports/cloud/`，第二份为 `smoke_0751786b7050436aab1a955bc6064205.json`。仓库保留首份已核对的回执，SHA-256 为 `8d58ec77c5f9438dea94b731dd6eb44014862c2c9ebcc98d41520351b0aa77f8`。
 
-从项目根目录运行。先切到课程的 GPU 实例，选带 Python 3.10 的 Linux x86_64 镜像。把与这份项目代码配套的 `NutriLoop_SEED.zip` 放在项目目录外的上一级，无须解压。已有项目仓库应保留 Git 元数据。直接上传解压版时，在录入首批数据前用仅含项目源文件的干净目录建立本地 Git 提交，避免误收入权重、照片与身份信息。准备步骤本身无需提交。
+| 检查 | YOLOv8n 检测 | PP-OCRv4 识别 |
+|---|---:|---:|
+| 合成批量 / 更新步数 | 4 / 1 | 8 / 1 |
+| 单步损失 | 14.761522 | 1.095479 |
+| 抽查骨干权重最大绝对变化 | 0.000500083 | 0.0000500083 |
+| 重载后前向输出形状 | 1 × 7 × 8400 | 1 × 40 × 6625 |
+
+- 当时的环境为 Tesla T4 15,360 MiB、Python 3.10.19、PyTorch 2.3.1+cu118、torchvision 0.18.1+cu118、PaddlePaddle GPU 2.6.2、PaddleOCR 2.8.1、ONNX Runtime GPU 1.18.0。已通过依赖检查、CUDA 会话、初始材料校验和双模型前向。
+- 单步验证调用项目训练函数，在合成输入上各执行一次 AdamW 更新，检查损失和权重变化，再从临时权重推理及解码。只保留回执，不登记模型。正式图片未参与本次验证。真实 R0、三轮对照、连续训练稳定性和准确率仍待实测。
+- **版本差异**。本次整合将单步验证移入 `scripts/cloud_smoke.py`，并让仓库的自动安装与激活脚本共用动态库处理逻辑。原云端回执只证明上表中的实测版本。整合版已做离线测试，尚未在全新 GPU 实例上复跑。
+
+### 0.1 优先使用现有课程空间
+
+从[课程主页](https://cloudstudio.net/courses/36835559150264320)进入「模型训练可视化 · SwanLab」应用，启动 GPU 后在 Bash 终端执行。原空间的虚拟环境位于 `off20/runtime310`，项目同级的 `gpu-libs` 中已配置无版本后缀的 cuDNN 库别名。
+
+```bash
+cd /workspace/NutriLoop-prep1223/off20/app
+source ../activate.sh
+git rev-parse HEAD
+python -m pip check
+python -m scripts.cloud_prepare check
+python -m scripts.cloud_prepare probe
+```
+
+这些命令不启动训练。如确需复验原部署的合成单步，在上面的目录与已激活的终端单独执行下列命令。原空间的 `../verify.sh` 也会启动单步训练。
+
+```bash
+NUTRILOOP_ALLOW_TRAIN=cloudstudio python -u ../smoke.py
+```
+
+### 0.2 新空间使用当前仓库重建
+
+仅在课程 CloudStudio 的 Linux x86_64 GPU 工作空间执行。使用带 Python 3.10 的镜像或准备独立解释器。从干净 Git 仓库根目录运行，保留 Git 元数据。若已持有 `NutriLoop_SEED.zip`，先将其放在仓库的上一级。没有材料包时，省略 `--bundle ../NutriLoop_SEED.zip`，脚本将从上游联网获取初始材料。两种方式首次安装 Python 依赖都需要联网。
 
 ```bash
 python3.10 -m scripts.cloud_bootstrap
 python3.10 -m scripts.cloud_bootstrap --prepare --bundle ../NutriLoop_SEED.zip
 source scripts/activate_cloud.sh
+git rev-parse HEAD
 ```
 
-第一条用标准库检查平台预置标识、Python、驱动、显卡、glibc 和磁盘，省略 `--prepare` 不安装任何包。第二条在本项目 `runtime/cloud310` 创建隔离环境，使用 [PyTorch 官方 CUDA 11.8 源](https://pytorch.org/get-started/previous-versions/) 和 [Paddle CUDA 11.8 轮包](https://www.paddlepaddle.org.cn/packages/stable/cu118/paddlepaddle-gpu/) 安装固定版本，检查 pip 依赖、两套框架的 GPU 可见性及 [ONNX Runtime](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html) 的实际会话。随后验证并恢复初始材料、写版本锁，用两张纯色输入分别进行一次检测与识别前向检查。全程不调用优化器，也不接触训练、验证或测试照片。通过后在 `reports/cloud/` 生成时间戳记录。
+第一条检查预置空间标识、Python、驱动、显卡、glibc 和磁盘。第二条创建项目独立环境 `runtime/cloud310`，分开安装 CUDA 轮包与普通依赖，检查 pip、两套框架及 ONNX Runtime 的实际 CUDA 会话，校验材料并执行双模型前向。成功后生成 `reports/cloud/prepared_*.json`。已完成自动准备时跳过第 1 节的手动安装。
 
-材料包解决了代码、字典与权重来源问题。首次安装 Python 依赖仍需联网。重试同一命令会复用已有虚拟环境和摘要一致的材料，原锁不匹配时停止。若已完成安装仅需重测，激活环境后执行 `python -m scripts.cloud_prepare check` 和 `python -m scripts.cloud_prepare probe`。有完整网络且未携带材料包时，省略 `--bundle ../NutriLoop_SEED.zip` 可从上游取回材料。自动入口已经完成下方第 1 节的初始化，无需再创建第二套环境。
+Paddle 曾因只有 `libcudnn.so.8` 而无法加载 `libcudnn.so`。本版在首次 GPU 检查前以及每次激活时，在仓库内 `runtime/gpu-libs/` 为 NVIDIA 轮包生成相对软链接，当前进程优先使用该目录和虚拟环境内的配套库。不会修改系统 CUDA。若已有不同链接或不兼容的主版本，换用空目录建立干净环境。后续打开终端只需回到仓库根目录并执行 `source scripts/activate_cloud.sh`。
+
+### 0.3 可选的合成单步验证（当前仓库）
+
+在新环境完成第 0.2 节后，如需验证权重更新与回读，单独授权本次命令。禁止在本机运行训练或伪造云端标识。
+
+```bash
+NUTRILOOP_ALLOW_TRAIN=cloudstudio python -m scripts.cloud_smoke
+```
+
+仅当两个模型的损失有限、抽查权重均改变且重载后前向与解码成功时，才写入 `reports/cloud/smoke_*.json`，状态为 `SYNTHETIC_GPU_STEP_OK`。合成验证不需要正式图片或 R0 快照。完成后留存实际提交号、回执和机时记录，停止闲置算力。正式实验按第 2 节的前置条件单独启动。
 
 源码固定到 [PaddleOCR 2172c14](https://github.com/PaddlePaddle/PaddleOCR/tree/2172c14bf65ceacf37a839ebbe61117a6339a865)。在线模式校验上游 Git 提交，携带模式按 `configs/cloud_assets.json` 校验相同提交的 291 个源文件、字典和配置。权重保留官方原始字节。摘要和许可见材料包内的 `ORIGINS.json`、`ULTRALYTICS_LICENSE` 和 `vendor/PaddleOCR/LICENSE`。源码与模型请在课程团队内按上游授权使用。
 
@@ -29,12 +72,13 @@ source scripts/activate_cloud.sh
 ```bash
 nvidia-smi
 getconf GNU_LIBC_VERSION
-python3.10 -m venv .venv
-source .venv/bin/activate
+python3.10 -m venv runtime/cloud310
+source runtime/cloud310/bin/activate
+python -m pip install "pip>=24,<26" "setuptools<81" wheel
 python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cu118 torch==2.3.1+cu118 torchvision==0.18.1+cu118
 python -m pip install --no-deps https://paddle-whl.cdn.bcebos.com/stable/cu118/paddlepaddle-gpu/paddlepaddle_gpu-2.6.2-cp310-cp310-linux_x86_64.whl
 python -m pip install torch==2.3.1+cu118 torchvision==0.18.1+cu118 paddlepaddle-gpu==2.6.2 -r requirements.txt -r requirements-cloud.txt
-export LD_LIBRARY_PATH="$VIRTUAL_ENV/lib/python3.10/site-packages/torch/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+source scripts/activate_cloud.sh
 python -m pip check
 python -m scripts.cloud_prepare check
 python -m scripts.cloud_prepare fetch
@@ -46,11 +90,12 @@ python -m scripts.cloud_prepare fetch
 
 ```bash
 python -m scripts.cloud_prepare lock
+python -m scripts.cloud_prepare probe
 git status --short
 git rev-parse HEAD
 ```
 
-项目须有可追溯的 Git 提交。若通过 ZIP 导入，请先在云端为源码建立本地 Git 仓库并提交代码。检查忽略规则覆盖 `.venv/`、`pretrained/`、`vendor/`、`data_assets/`、`registry/`、`artifacts/` 和 `reports/`。提交前确认未包含密钥、照片或模型文件。训练时项目工作树须干净，上游 PaddleOCR 须通过提交或逐文件摘要核验。
+项目须有可追溯的 Git 提交。若通过 ZIP 导入，请先在云端为源码建立本地 Git 仓库并提交代码。检查忽略规则覆盖 `runtime/`、`pretrained/`、`vendor/`、`data_assets/`、`registry/`、`artifacts/` 和 `reports/`。提交前确认未包含密钥、照片或模型文件。训练时项目工作树须干净，上游 PaddleOCR 须通过提交或逐文件摘要核验。
 
 ## 2. R0
 

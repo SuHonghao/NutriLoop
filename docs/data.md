@@ -51,6 +51,8 @@ python -m scripts.ingest_and_split --csv data_assets/raw_incoming/photos.csv --f
 
 ## 2. 两人独立完成 20 图交叉计时
 
+本批 21 列登记表保留名单拟定后的 R0 预标注轨迹。正式计时只用独立首稿及指定的通用 OCR 后端，事后修订的 AI 参考不能导入计时项目。两人完成全部计时、验证独立首稿并保存导出和摘要后，再按[标注手册](ls.md)使用组内对照材料。
+
 ```bash
 python -m scripts.annotation_study --study scratch/study
 ```

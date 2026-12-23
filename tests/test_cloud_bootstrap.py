@@ -91,3 +91,44 @@ def test_single_head_keeps_gradient_path():
     del encoder.use_guide
     with pytest.raises(RuntimeError):
         _enable_ctc_backbone(model)
+
+
+def test_gpu_lib_aliases_are_local_and_idempotent(tmp_path, monkeypatch):
+    import os
+    root = tmp_path.resolve()
+    monkeypatch.setattr(cloud_bootstrap, "ROOT", root)
+    venv = root / "runtime/cloud310"
+    site = venv / "lib/python3.10/site-packages"
+    lib = site / "nvidia/cudnn/lib"
+    lib.mkdir(parents=True)
+    src = lib / "libcudnn.so.8"
+    src.write_bytes(b"placeholder")
+    paths = cloud_bootstrap.gpu_library_path(venv, "/system/lib")
+    links = root / "runtime/gpu-libs"
+    assert paths.split(os.pathsep) == [str(links), str(lib), str(site / "torch/lib"), "/system/lib"]
+    assert (links / "libcudnn.so").resolve() == src
+    assert not (lib / "libcudnn.so").exists()
+    assert cloud_bootstrap.gpu_library_path(venv, paths) == paths
+    (lib / "libcudnn.so.9").write_bytes(b"other")
+    with pytest.raises(ValueError, match="不兼容"):
+        cloud_bootstrap.gpu_library_path(venv)
+
+
+def test_gpu_lib_aliases_refuse_overwrite_or_escape(tmp_path, monkeypatch):
+    root = tmp_path.resolve()
+    monkeypatch.setattr(cloud_bootstrap, "ROOT", root)
+    venv = root / "runtime/cloud310"
+    lib = venv / "lib/python3.10/site-packages/nvidia/cudnn/lib"
+    lib.mkdir(parents=True)
+    (lib / "libcudnn.so.8").write_bytes(b"placeholder")
+    links = root / "runtime/gpu-libs"
+    links.symlink_to(root, target_is_directory=True)
+    with pytest.raises(ValueError, match="软链接"):
+        cloud_bootstrap.gpu_library_path(venv)
+    links.unlink()
+    links.mkdir()
+    old = links / "libcudnn.so"
+    old.write_bytes(b"existing")
+    with pytest.raises(ValueError, match="未覆盖"):
+        cloud_bootstrap.gpu_library_path(venv)
+    assert old.read_bytes() == b"existing"

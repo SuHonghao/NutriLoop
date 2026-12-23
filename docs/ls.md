@@ -86,7 +86,7 @@ python -m scripts.ls_api_client status --file scratch/A1-in.json
 python -m scripts.ls_api_client export --out scratch/A1-first.json
 ```
 
-纠错项目和 R0 正式项目还会写出同名 `.timing.json` 文件，逐图记录通用 OCR 预计算耗时。首次调用可能包含模型初始化。标注员表格中的 `wait_seconds` 只记录操作时真实等待预标注的时间，已提前算好的任务可以填 0，离线计算时间另报。
+用 `ls_api_client prepare` 生成纠错项目和 R0 正式项目时还会写出同名 `.timing.json` 文件，逐图记录通用 OCR 预计算耗时。首次调用可能包含模型初始化。标注员表格中的 `wait_seconds` 只记录操作时真实等待预标注的时间，已提前算好的任务可以填 0，离线计算时间另报。
 
 | 批次 | 标注员 | 模式 | 是否包含预测 |
 |---|---|---|---|
@@ -95,7 +95,7 @@ python -m scripts.ls_api_client export --out scratch/A1-first.json
 | B | 1 | assisted | 是 |
 | B | 2 | manual | 否 |
 
-`export` 在首次提交完成后执行，留存四份独立 JSON，供 `scripts.annotation_study --drafts` 汇总。纯手工项目和评测项目不挂载 ML Backend。两个标注员均完成后，切到独立 R0 裁定项目，以下步骤写出 24 张正式标注任务。
+`export` 在首次提交完成后执行，留存四份独立 JSON，供 `scripts.annotation_study --drafts` 汇总。纯手工项目和评测项目不挂载 ML Backend。两个标注员均完成后，切到独立、空白的 R0 裁定项目。以下命令用通用 OCR 生成 24 张正式任务。如有隔离预标注包，可改用第 3.1 节的生成与导入命令，两种方式只选一种。
 
 ```bash
 python -m scripts.ls_api_client prepare --split R0_train --out scratch/R0-in.json
@@ -109,6 +109,18 @@ python -m scripts.ls_api_client status --file scratch/R0-in.json
 python -m scripts.ls_api_client export --out scratch/R0.json
 ```
 
+### 3.1 用隔离预标注辅助 R0 裁定
+
+四个计时项目都不得查看隔离预标注。辅助组只用计时流程自带的通用 OCR。两人完成 20 张图共 40 份首稿后，保留 `scratch/study/plan.json`、`scratch/{A1,A2,B1,B2}-first.json` 及各自的 `.sha256`。本批 R0 和验证参考同包保管，请也先按第 4 节独立导出验证首稿。完成后再解压到仓库外。下例的 `../private/r0` 指向包内 `R0_隔离预标注` 目录，可换成实际路径。将只读图片服务切回 `R0_train`，沿用图片服务的 `LS_ASSET_BASE` 和 `LS_ASSET_KEY`，将 `LS_PROJECT_ID` 切到独立裁定项目。
+
+```bash
+python -m scripts.prefill_r0 --reference-dir ../private/r0
+python -m scripts.ls_api_client import --file scratch/R0-prefill.json
+python -m scripts.ls_api_client status --file scratch/R0-prefill.json
+```
+
+第一条命令先校验四组首稿，再核对来源、`r0_prelabel` 和图片摘要，仅在本地生成预测任务。可在该命令末尾加 `--edited ../private/edited.json` 使用复核页导出的修订草稿。换图或遮罩影响行框时，按提示人工补全。已在正式项目导入过任务时不要重复建单。逐图裁定、提交后按上节导出 `scratch/R0.json`。R0 快照发布后，工具停止生成任务。
+
 ## 4. 独立评测与后续回流
 
 - 验证集与测试集各切换独立项目、独立导入输出文件。停止先前的图片服务，用 `--mode assets --split val_fixed` 或 `--mode assets --split locked_test` 重启。相应的 `prepare --split` 也换成同名分区。此时任务无预标注，人工独立核对完成后按[数据说明](data.md)冻结。冻结文件一经生成，图片服务拒绝继续读取对应分区。停止临时服务，并限制标注项目与导出文件访问权限。
@@ -117,6 +129,17 @@ python -m scripts.ls_api_client export --out scratch/R0.json
 - 批量导入超时后先用 `status` 查询，再用原始文件重跑 `import`。已写入 `registry/ls_attempts/` 的请求只对账，不自动重投。若明确确认外部导入失败且没有遗留任务，先备份对应失败条目的尝试记录和摘要，再将它们移出该目录，仅补交未创建的任务。线上队列的补偿由服务端负责。
 
 停止标注容器可用 `docker compose -f configs/label_studio.compose.yml stop`，项目数据保留在专用卷。容器配置参考[官方安装说明](https://labelstud.io/guide/install)。
+
+### 固定验证集独立提交后的差异对照
+
+验证项目不得载入预测。先独立提交 6 张图，执行第一条导出并保留同名摘要。确认四个计时项目也已导出首稿后，再打开组内对照包，在验证真值冻结前执行第二条。`../private/validation` 指向包内 `验证集_独立首稿后对照` 目录，`--photos` 使用冻结分区时的正式登记表。
+
+```bash
+python -m scripts.ls_api_client export --out scratch/val-first.json
+python -m scripts.compare_val --reference-dir ../private/validation --tasks scratch/val-first.json --photos ../dataset/ready.csv --out scratch/val-diff.csv
+```
+
+对照表仅用于定位转录、计量基准和行框差异。人工回看原图裁定后另存正式导出，再按数据说明冻结。工具不回写标注，不计模型分数，不处理测试集，冻结后拒绝运行。私有目录、标注导出和对照表均不得提交到 Git。
 
 ### 按首次联调和当轮并集筛选
 
