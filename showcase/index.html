@@ -114,10 +114,10 @@
           <div class="entry-card-top">
             <span class="entry-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="3"/></svg></span>
             <h2>采集与预检</h2>
-            <span class="entry-tag">原方案</span>
+            <span class="entry-tag" id="tag-collect">198 张</span>
             <span class="entry-arrow">→</span>
           </div>
-          <p>采集助手与 CSV 校验</p>
+          <p>OFF 扩充配对表与 CSV 预检</p>
         </button>
 
         <button type="button" class="entry-card" data-open="blind">
@@ -315,38 +315,40 @@
       <div class="tool-pane" id="pane-collect" hidden>
         <div class="panel">
           <div class="panel-head">
-            <h3>实拍数据采集与登记工具（原方案）</h3>
+            <h3>198 张 OFF 扩充版登记表与预检工具</h3>
           </div>
-          <p>本次 OFF 扩充版使用 198 行登记表。请先阅读<a href="/docs/off_matched.md" target="_blank" rel="noopener">新版操作规程</a>，下方工具仅供原方案使用。</p>
           <div class="link-box-grid" style="margin-bottom:18px;">
             <div class="mini-box">
               <div>
-                <strong>离线采集助手（原方案）</strong>
-                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">批量选图配对编号、标注遮罩坐标、两人合并导出 UTF-8 BOM <code>photos.csv</code>。</p>
+                <strong>198 张扩充版登记表（当前采用）</strong>
+                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">公开图 150 张（R0 24 / 验证 6 / R1–R3 各 40）+ 实拍测试 48 张（12 款×4 条件），共 162 款商品。</p>
               </div>
-              <a href="/docs/采集助手.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm">新窗口打开采集助手 ↗</a>
+              <a href="/configs/off_matched/photos.csv" download="off_matched_photos.csv" class="btn btn-primary btn-sm">下载 198 张 photos.csv</a>
             </div>
             <div class="mini-box">
               <div>
-                <strong>150 张空白采集模板（原方案）</strong>
-                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">预置 P01–P50 四分区配额（R0 24张 / 验证 6张 / 候选 72张 / 测试 48张）。</p>
+                <strong>公开图风险复核与实拍查重页</strong>
+                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">核对单列含量、隐私遮罩坐标与实拍 EAN-13 条码防撞款。</p>
               </div>
-              <a href="/configs/collection_template.csv" download="collection_template.csv" class="btn btn-sm">下载 collection_template.csv</a>
+              <div class="inline-bar">
+                <a href="/configs/off_matched/01_按风险复核.html" target="_blank" rel="noopener" class="btn btn-sm">公开图复核 ↗</a>
+                <a href="/configs/off_matched/02_测试实拍.html" target="_blank" rel="noopener" class="btn btn-sm">实拍查重 ↗</a>
+              </div>
             </div>
             <div class="mini-box">
               <div>
-                <strong>正式分区脱敏冻结命令</strong>
-                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">将导出的 <code>photos.csv</code> 与原图放入 <code>data_assets/raw_incoming/</code> 后执行：</p>
+                <strong>分区脱敏冻结命令</strong>
+                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">198 张已于 12-24 冻结通过，独立目录复跑时执行：</p>
               </div>
-              <pre class="cmd-line">python -m scripts.ingest_and_split --csv data_assets/raw_incoming/photos.csv --freeze</pre>
+              <pre class="cmd-line">python -m scripts.ingest_and_split --csv ../dataset/ready.csv --freeze</pre>
             </div>
           </div>
 
           <div style="padding-top:14px;border-top:1px solid var(--line);">
             <div class="inline-bar" style="justify-content:space-between;">
               <div>
-                <strong style="font-size:14px;">在线预检 photos.csv 表格合法性</strong>
-                <p style="font-size:12.5px;color:var(--ink-soft);">自动检查必填列、商品跨区污染、重复文件名与计量基准完整性：</p>
+                <strong style="font-size:14px;">在线预检 photos.csv 表格合法性（兼容 21 列 OFF 扩充版）</strong>
+                <p style="font-size:12.5px;color:var(--ink-soft);">自动检查同款隔离、同基准两两配对 (selection_group)、防提前试读 (pre_read) 与计量基准：</p>
               </div>
               <input type="file" id="c-csv-file" accept=".csv,text/csv">
             </div>
@@ -359,28 +361,29 @@
       <div class="tool-pane" id="pane-blind" hidden>
         <div class="panel">
           <div class="panel-head">
-            <h3>候选池两遍盲审与选样（R1 – R3）</h3>
-            <a href="http://127.0.0.1:8091/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">打开本机盲审服务 (:8091) ↗</a>
+            <h3>三轮配对盲审与 R1 精标交接（R1 – R3）</h3>
+            <div class="inline-bar">
+              <a href="http://127.0.0.1:18766/review/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">打开精标复核页 (:18766) ↗</a>
+              <a href="http://127.0.0.1:8091/" target="_blank" rel="noopener" class="btn btn-sm">打开盲审页 (:8091) ↗</a>
+            </div>
           </div>
-          <p style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;">
-            盲审使用独立进程端口 <code>8091</code>，第一遍隐藏置信度与规则提醒记录初判耗时，第二遍展示 <code>NRV%</code> 校验结果。
-          </p>
+          <div id="b-selections-status" style="margin-bottom:14px;font-size:13px;"></div>
           <div class="link-box-grid">
             <div class="mini-box">
-              <strong>1. 封存随机名单并推理</strong>
-              <pre class="cmd-line">python -m scripts.select_round --round R1 --mode prepare</pre>
+              <strong>1. R1 并集 27 张本机人工精标复核（当前下一步）</strong>
+              <pre class="cmd-line">.venv/bin/python -B tools/review_round.py --root ../nl-app --round R1 --review-dir ../nl-review-R1 --label-studio ../nl-ls/bin/label-studio --serve</pre>
             </div>
             <div class="mini-box">
-              <strong>2. 启动独立盲审页面</strong>
-              <pre class="cmd-line">python -m frontend.blind --round R1</pre>
+              <strong>2. 核验并发布 R1 双分支快照（各 44 张 / 132 行）</strong>
+              <pre class="cmd-line">.venv/bin/python -B tools/publish_round.py --root ../nl-app --round R1 --review-dir ../nl-review-R1 --publish-to ../nl-ready-R1
+.venv/bin/python -B tools/handoff.py merge --root ../nl-app --source ../nl-ready-R1</pre>
             </div>
             <div class="mini-box">
-              <strong>3. 冻结反馈名单并补单</strong>
-              <pre class="cmd-line">python -m scripts.select_round --round R1 --mode freeze
-python -m scripts.queue_ops union --round R1</pre>
+              <strong>3. R2 / R3 纯人工两遍盲审（勿咨询外部 AI）</strong>
+              <pre class="cmd-line">.venv/bin/python -m frontend.blind --root ../nl-app --round R2 --host 127.0.0.1 --port 8091
+.venv/bin/python -m scripts.select_round --root ../nl-app --round R2 --mode freeze</pre>
             </div>
           </div>
-          <div id="b-selections-status" style="margin-top:14px;font-size:13px;color:var(--ink-soft);"></div>
         </div>
       </div>
 

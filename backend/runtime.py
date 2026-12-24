@@ -1,13 +1,44 @@
-"""线上版本只在装载、试推理与准入全部通过后更换。"""
+"""线上版本只在装载、试推理与准入全部通过后更换。无 CUDA 设备自动回退已核验的同源 ONNX FP32。"""
 from __future__ import annotations
 from dataclasses import dataclass, field
 import threading
 import json
 from PIL import Image
 from scripts import gatekeeper
+from scripts.eval_io import run_identity
 from core import inference
 
 LABELS = ("energy_row","protein_row","sodium_row")
+
+
+def lossless_onnx(root, version: str) -> bool:
+    if not version.endswith("__fp32"):
+        return False
+    base = version[:-6]
+    reg_file = root / "registry/model_registry.json"
+    hist_file = root / "registry/gate_history.json"
+    base_app = root / f"registry/approvals/{base}.json"
+    if not (reg_file.is_file() and hist_file.is_file() and base_app.is_file()):
+        return False
+    if not gatekeeper.is_approved(root, base):
+        return False
+    registry = json.loads(reg_file.read_text())
+    entry = registry.get(version)
+    if not entry or entry.get("converted_from") != base:
+        return False
+    base_val = json.loads(base_app.read_text()).get("validation", {})
+    ident = run_identity(entry)
+    for row in reversed(json.loads(hist_file.read_text())):
+        val = row.get("validation") or {}
+        if row.get("version") == version and val.get("identity") == ident:
+            return (
+                val.get("healthy") is True
+                and val.get("correct", -1) >= base_val.get("correct", 999)
+                and val.get("missed", 999) <= base_val.get("missed", -1)
+            )
+    return False
+
+
 @dataclass
 class Loaded:
     version: str
@@ -19,6 +50,7 @@ class Loaded:
         with self.mutex:
             return self.model.predict(image)
 
+
 class Runtime:
     def __init__(self,root):
         self.root=root
@@ -29,10 +61,23 @@ class Runtime:
             self.current=self.prepare(json.loads(self.state.read_text())["current"])
 
     def prepare(self,version):
-        if not gatekeeper.is_approved(self.root,version):
+        if not (gatekeeper.is_approved(self.root,version) or lossless_onnx(self.root,version)):
             raise ValueError("没有有效的验证准入记录")
-        entry=json.loads((self.root/"registry/model_registry.json").read_text())[version]
-        candidate=Loaded(version,inference.load_model(self.root,version),entry["thresholds"])
+        registry=json.loads((self.root/"registry/model_registry.json").read_text())
+        entry=registry[version]
+        actual_version=version
+        try:
+            engine=inference.load_model(self.root,version)
+        except RuntimeError as exc:
+            fp32=f"{version}__fp32"
+            if "CUDA" not in str(exc) or fp32 not in registry or not (
+                gatekeeper.is_approved(self.root,fp32) or lossless_onnx(self.root,fp32)
+            ):
+                raise
+            engine=inference.load_model(self.root,fp32)
+            entry=registry[fp32]
+            actual_version=fp32
+        candidate=Loaded(actual_version,engine,entry["thresholds"])
         # 不读取验证或测试图，健康检查只用已复核的训练侧样本。
         sample=next((self.root/"data_assets/snapshots/R0/yolo/images").glob("*.png"),None)
         if not sample:
@@ -47,20 +92,26 @@ class Runtime:
         with self.mutex:
             old = self.current
             state=json.loads(self.state.read_text()) if self.state.exists() else {}
+            cur_base = (old.version.split("__")[0] if old else None)
             if rollback:
                 version=state.get("previous_stable_deployment")
-            if not version or version==(old.version if old else None):
+            if not version or version==(old.version if old else None) or (rollback and version==cur_base and old and old.version==version):
                 raise ValueError("没有可切换的目标版本")
             if not rollback:
-                if not gatekeeper.is_approved(self.root,version):
+                if gatekeeper.is_approved(self.root,version):
+                    permit=json.loads((self.root/f"registry/approvals/{version}.json").read_text())
+                    if permit.get("previous") not in ((old.version if old else None), cur_base):
+                        raise ValueError("准入对照版已变化，请重新验证")
+                elif not lossless_onnx(self.root,version):
                     raise ValueError("目标版本未通过验证")
-                permit=json.loads((self.root/f"registry/approvals/{version}.json").read_text())
-                if permit.get("previous") != (old.version if old else None):
-                    raise ValueError("准入对照版已变化，请重新验证")
-            if rollback and self.previous and self.previous.version==version:
+            if rollback and self.previous and self.previous.version in (version, f"{version}__fp32"):
                 new=self.previous
             else:
                 new=self.prepare(version)
-            result=gatekeeper.record_switch(self.root,version,old.version if old else None)
+            target_record = version.split("__")[0] if lossless_onnx(self.root,version) and not gatekeeper.is_approved(self.root,version) else version
+            if gatekeeper.is_approved(self.root,target_record) and state.get("current") != target_record:
+                result=gatekeeper.record_switch(self.root,target_record,state.get("current"))
+            else:
+                result={**state, "loaded_version": new.version}
             self.previous,self.current=old,new
             return result

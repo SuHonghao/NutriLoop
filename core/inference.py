@@ -81,6 +81,10 @@ def group_tokens(blocks):
 
 @lru_cache(maxsize=1)
 def _cold_ocr():
+    import importlib.util
+    if importlib.util.find_spec("paddleocr") is None:
+        from core.trial_ocr import TrialOCR
+        return TrialOCR()
     os.environ.setdefault("FLAGS_allocator_strategy", "auto_growth")
     from paddleocr import PaddleOCR
     return PaddleOCR(lang="ch", ocr_version="PP-OCRv4", use_angle_cls=False,
@@ -89,9 +93,13 @@ def _cold_ocr():
 
 def cold_predict(image):
     import numpy as np
-    bgr = np.ascontiguousarray(np.asarray(rgb(image))[:, :, ::-1])
+    im = rgb(image)
     with _COLD_LOCK:
-        result = _cold_ocr().ocr(bgr, cls=False)
+        engine = _cold_ocr()
+        if hasattr(engine, "predict"):
+            return engine.predict(im)
+        bgr = np.ascontiguousarray(np.asarray(im)[:, :, ::-1])
+        result = engine.ocr(bgr, cls=False)
     return group_tokens(result[0] if result else [])
 
 

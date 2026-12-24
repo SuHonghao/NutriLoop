@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
-mode="$1"
+mode="${1:-}"
 case "$mode" in
   local|cloud) ;;
   *) echo '请用 bash tools/start_handoff.sh local 或 bash tools/start_handoff.sh cloud' >&2; exit 2 ;;
@@ -17,9 +17,29 @@ if [[ ! -e ../nl-app ]]; then
   git worktree add --detach ../nl-app "$pin"
 fi
 test -f ../nl-app/configs/training.json || { echo '请保留原目录，在空的父目录中重新开始。' >&2; exit 1; }
+
+pick_py310_312() {
+  for cand in \
+    "$(command -v python3.12 2>/dev/null || true)" \
+    "$(command -v python3.11 2>/dev/null || true)" \
+    "$(command -v python3.10 2>/dev/null || true)" \
+    /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.11 /opt/homebrew/bin/python3.10 \
+    /usr/local/bin/python3.12 /usr/local/bin/python3.11 /usr/local/bin/python3.10 \
+    /Library/Frameworks/Python.framework/Versions/3.12/bin/python3 \
+    /Library/Frameworks/Python.framework/Versions/3.11/bin/python3 \
+    /Library/Frameworks/Python.framework/Versions/3.10/bin/python3 \
+    "$(command -v python3 2>/dev/null || true)"; do
+    if [[ -n "$cand" && -x "$cand" ]] && "$cand" -c 'import sys; raise SystemExit(0 if (3,10) <= sys.version_info[:2] <= (3,12) else 1)' 2>/dev/null; then
+      echo "$cand"
+      return 0
+    fi
+  done
+  return 1
+}
+
 if [[ ! -x .venv/bin/python ]]; then
-  interpreter="$(command -v python3.12 || command -v python3.11 || command -v python3.10 || command -v python3)"
-  "$interpreter" -c 'import sys; assert (3,10) <= sys.version_info[:2] <= (3,12), "需要 Python 3.10 至 3.12"'
+  interpreter="$(pick_py310_312 || command -v python3)"
+  "$interpreter" -c 'import sys; assert (3,10) <= sys.version_info[:2] <= (3,13), "需要 Python 3.10 至 3.13"'
   "$interpreter" -m venv .venv
 fi
 py=.venv/bin/python
@@ -33,8 +53,10 @@ else
   "$py" -B tools/handoff.py verify --root ../nl-app
 fi
 if [[ "$mode" = local ]]; then
-  if [[ ! -x ../nl-ls/bin/python ]]; then
-    "$py" -m venv ../nl-ls
+  if [[ ! -x ../nl-ls/bin/python ]] || ! ../nl-ls/bin/python -c 'import sys; raise SystemExit(0 if (3,10) <= sys.version_info[:2] <= (3,12) else 1)' 2>/dev/null; then
+    ls_py="$(pick_py310_312)" || { echo 'Label Studio 1.23.2 需要本机安装 Python 3.10–3.12' >&2; exit 1; }
+    rm -rf ../nl-ls
+    "$ls_py" -m venv ../nl-ls
   fi
   if ! ../nl-ls/bin/python -c 'import importlib.metadata as m; assert m.version("label-studio")=="1.23.2"' 2>/dev/null; then
     ../nl-ls/bin/python -m pip install label-studio==1.23.2

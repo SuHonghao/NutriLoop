@@ -106,8 +106,19 @@
       $('cnt-sync').textContent = repoStatus.pending_sync;
       $('tag-verify').textContent = repoStatus.trial_ocr_ready ? 'OCR' : '核心';
       $('tag-queue').textContent = `${repoStatus.prediction_count} 条`;
-      $('tag-assets').textContent = repoStatus.snapshots.length ? `${repoStatus.snapshots.length} 套` : '模板';
-      $('tag-report').textContent = repoStatus.has_final_ledger ? '已生成' : '待导入';
+      const ck = repoStatus.checks || {};
+      if ($('tag-collect') && ck.freeze?.freeze?.frozen) {
+        $('tag-collect').textContent = `${ck.freeze.freeze.preflight_verified} 已冻`;
+      }
+      if ($('tag-blind') && ck.r1) {
+        $('tag-blind').textContent = `R1 · ${ck.r1.union} 待审`;
+      }
+      $('tag-assets').textContent = repoStatus.snapshots.length
+        ? `${repoStatus.snapshots.length} 套`
+        : (ck.r0 ? 'R0 已训' : '模板');
+      $('tag-report').textContent = repoStatus.has_final_ledger
+        ? '终局完成'
+        : (ck.r0 ? 'R0 66.7%' : '待导入');
       renderQueueAndAssets();
     } catch (_) {
       serverOnline = false;
@@ -168,19 +179,36 @@
       </table>
     ` : '<p style="font-size:13px;color:var(--ink-soft);">暂无报错回流任务（提交「有误」反馈后自动按同图同版本归并建单）。</p>';
 
-    // Blind selections status
+    // Blind selections & R1 handoff status
     const sels = repoStatus.selections || [];
-    $('b-selections-status').innerHTML = sels.length
-      ? `已检测到选样记录：<code>${sels.map(esc).join('</code>, <code>')}</code>`
-      : '当前仓库 <code>data_assets/selections/</code> 尚无已封存选样文件（待 R0 联调完成后执行上方命令生成）。';
+    const ck = repoStatus.checks || {};
+    if (ck.r1) {
+      const r1 = ck.r1;
+      $('b-selections-status').innerHTML = `
+        <div class="result-box" style="margin-top:0;">
+          <strong>✓ R1 两遍盲审与配对选样已完成（等待人工精标签收 ${r1.human_signed_at_handoff}/${r1.union} 张）</strong><br>
+          候选池 <b>${r1.candidates}</b> 张（20 对同基准商品）· 两遍筛查耗时 <b>${(r1.screening_seconds / 60).toFixed(1)} 分钟</b> ·
+          反馈组入选 <b>${r1.feedback}</b> 张 · 随机组入选 <b>${r1.random}</b> 张 · 两组重合 <b>${r1.overlap}</b> 张 → 去重并集 <b>${r1.union} 张（${r1.ai_draft_rows} 行草稿）</b>。<br>
+          <span style="font-size:12px;color:var(--ink-soft);">签收发布后双分支各累计 ${r1.planned_images_each} 张（${r1.planned_rows_each} 行），训练代码固定于 <code>${esc(r1.frozen_baseline.slice(0, 7))}</code>。</span>
+        </div>
+      `;
+    } else {
+      $('b-selections-status').innerHTML = sels.length
+        ? `已检测到选样记录：<code>${sels.map(esc).join('</code>, <code>')}</code>`
+        : '当前仓库 <code>data_assets/selections/</code> 尚无已封存选样文件。';
+    }
 
     // Assets inventory
+    const fz = ck.freeze?.freeze;
+    const r0 = ck.r0;
+    const lp = ck.r0_loop;
     $('a-inventory-box').innerHTML = `
       <table class="clean-table">
         <tbody>
-          <tr><th style="width:180px;">锁定测试集状态</th><td>${repoStatus.partitions_locked ? '<span class="pill GREEN">已封存 (locked_test_lock.json)</span>' : '<span class="pill YELLOW">当前目录未找到测试集锁，请按所用方案完成全量验收和冻结</span>'}</td></tr>
-          <tr><th>已导出数据快照</th><td>${repoStatus.snapshots.length ? repoStatus.snapshots.map((s) => `<code>${esc(s)}</code>`).join(' ') : '暂无（位于 <code>data_assets/snapshots/</code>）'}</td></tr>
-          <tr><th>已通过门禁模型</th><td>${repoStatus.approvals.length ? repoStatus.approvals.map((s) => `<code>${esc(s)}</code>`).join(' ') : '暂无（位于 <code>registry/approvals/</code>）'}</td></tr>
+          <tr><th style="width:180px;">198 张四区冻结</th><td>${repoStatus.partitions_locked || fz?.frozen ? `<span class="pill GREEN">已冻结 (${fz ? `${fz.preflight_verified} 张 / ${fz.unique_product_ids} 款商品` : 'locked_test_lock.json'})</span>` : '<span class="pill YELLOW">当前工作目录未挂载私有数据区</span>'}</td></tr>
+          <tr><th>R0 基线与部署</th><td>${r0 ? `<span class="pill GREEN">已部署 (${esc(r0['云端GPU'])} · 端到端 ${esc(r0['验证']['端到端'])} · P95 ${r0['验证']['P95毫秒'].toFixed(1)} ms)</span>` : (repoStatus.approvals.length ? repoStatus.approvals.map((s) => `<code>${esc(s)}</code>`).join(' ') : '暂无')}</td></tr>
+          <tr><th>R0 首次回流联调</th><td>${lp?.first_loop_accepted ? `<span class="pill GREEN">已验收通过 (去重合并 · 人工更正「${esc(lp.operator_amendment)}」· 5 文件核验)</span>` : '待联调'}</td></tr>
+          <tr><th>本机数据快照目录</th><td>${repoStatus.snapshots.length ? repoStatus.snapshots.map((s) => `<code>${esc(s)}</code>`).join(' ') : '私有快照存放于独立训练树 <code>../nl-app/data_assets/snapshots/</code>'}</td></tr>
         </tbody>
       </table>
     `;
@@ -538,16 +566,57 @@
     `;
   }
 
+  function renderR0BaselineFallback() {
+    const ck = repoStatus?.checks || {};
+    const r0 = ck.r0;
+    const r1 = ck.r1;
+    if (!r0) {
+      $('r-body').innerHTML = '当前仓库尚未生成 <code>reports/final/ledger.json</code>，可点击右上角手动选择 JSON 文件预览。';
+      return;
+    }
+    const v = r0['验证'];
+    const errs = Object.entries(v['主错因'] || {}).map(([k, n]) => `${k} ${n}`).join(' · ');
+    $('r-body').innerHTML = `
+      <div class="result-box" style="margin-top:0;margin-bottom:14px;">
+        <strong>当前阶段：R0 正式基线已通过固定验证并上线，R1 选样完成（${r1 ? `${r1.union} 张待精标` : '推进中'}）</strong><br>
+        终局 48 张实拍测试集将在 R1–R3 双分支全部封存后一次性开封评测；下方为已核验的 R0 固定验证实测基线（<code>docs/checks/r0_20261224.json</code>）：
+      </div>
+      <table class="clean-table" style="margin-bottom:14px;">
+        <thead>
+          <tr><th>版本</th><th>训练规模</th><th>检测 mAP@0.5</th><th>真值框 OCR</th><th>整图端到端</th><th>P95 时延</th><th>双模型体积</th><th>主错因分布</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>R0 (Tesla T4)</strong></td>
+            <td>24 图 / 72 行 (各 300 步)</td>
+            <td>${v['检测mAP50百分比']}%</td>
+            <td>${esc(v['真值裁图OCR'])}</td>
+            <td><strong>${esc(v['端到端'])}</strong></td>
+            <td>${v['P95毫秒'].toFixed(1)} ms (&le;500)</td>
+            <td>${v['双模型MB'].toFixed(2)} MB</td>
+            <td>${esc(errs)}</td>
+          </tr>
+        </tbody>
+      </table>
+      ${ck.has_r0_loss_svg ? `<img src="/docs/checks/r0_loss_20261224.svg" alt="R0 双模型 300 步损失曲线" style="width:100%;max-width:760px;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;">` : ''}
+    `;
+  }
+
   async function checkRepoLedger() {
-    if (!serverOnline) return;
+    if (!serverOnline) {
+      renderR0BaselineFallback();
+      return;
+    }
     try {
       const res = await api('final-ledger');
       if (res.exists && res.ledger) {
         renderLedgerTable(res.ledger);
       } else {
-        $('r-body').innerHTML = '当前仓库尚未生成 <code>reports/final/ledger.json</code>（需完成训练与 <code>final_eval_and_reproduce --mode final_eval</code>），也可点击右上角手动选择 JSON 文件预览。';
+        renderR0BaselineFallback();
       }
-    } catch (_) {}
+    } catch (_) {
+      renderR0BaselineFallback();
+    }
   }
 
   /* =========================================================================

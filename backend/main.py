@@ -18,7 +18,7 @@ from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend import store
-from backend.runtime import LABELS, Loaded, Runtime
+from backend.runtime import LABELS, Loaded, Runtime, lossless_onnx
 from core.desensitizer import sanitize, MAX_BYTES
 from core.nrv_validator import validate
 from core.nutrition_explainer import explain
@@ -93,7 +93,7 @@ def image_file(root,p):
         raise ValueError("快照图缺失或已变动")
     return path
 
-def create_app(root=None, *, demo=False, trial_ocr=False, runtime=None, client=None, cloud=None):
+def create_app(root=None, *, demo=False, trial_ocr=False, connect_ls=False, runtime=None, client=None, cloud=None):
     root=Path(root or CODE).resolve()
     store.init_db(root)
     runtime=runtime or Runtime(root)
@@ -102,7 +102,7 @@ def create_app(root=None, *, demo=False, trial_ocr=False, runtime=None, client=N
             raise ValueError("试读 OCR 只可用于独立演示库")
         from core.trial_ocr import TrialOCR
         runtime.current=Loaded("通用 OCR", TrialOCR(), {"det":0.0, "rec":0.7})
-    if client is None and not demo:
+    if client is None and (not demo or connect_ls):
         client=LSClient.from_env()
     base=os.environ.get("NUTRILOOP_PUBLIC_URL","http://127.0.0.1:8080")
     sync=store.Synchronizer(root,client,base)
@@ -261,7 +261,13 @@ def create_app(root=None, *, demo=False, trial_ocr=False, runtime=None, client=N
 
     @app.get("/api/models")
     def models():
-        return {"versions":[x.stem for x in sorted((root/"registry/approvals").glob("*.json"))]}
+        approved={x.stem for x in (root/"registry/approvals").glob("*.json")}
+        reg_file=root/"registry/model_registry.json"
+        if reg_file.is_file():
+            for v in json.loads(reg_file.read_text()):
+                if lossless_onnx(root,v):
+                    approved.add(v)
+        return {"versions":sorted(approved)}
 
     def change(version=None,rollback=False):
         try:
@@ -283,8 +289,9 @@ def main():
     import uvicorn
     p=argparse.ArgumentParser()
     p.add_argument("--root",type=Path,default=CODE)
-    p.add_argument("--demo",action="store_true",help="隔离演示库，不加载正式数据与外部标注端")
+    p.add_argument("--demo",action="store_true",help="隔离演示库，默认不加载外部标注端")
     p.add_argument("--trial-ocr",action="store_true",help="只在演示模式启用现成中文 OCR 做本地试读")
+    p.add_argument("--connect-ls",action="store_true",help="演示模式下显式连接已配置的 Label Studio 回流项目")
     p.add_argument("--port",type=int,default=8080)
     p.add_argument("--host",default="127.0.0.1")
     p.add_argument("--open",action="store_true",help="独立演示库就绪后在本机浏览器打开")
@@ -292,7 +299,7 @@ def main():
     if args.trial_ocr and not args.demo:
         p.error("--trial-ocr 仅适用于 --demo")
     root=args.root/"runtime/demo" if args.demo else args.root
-    application=create_app(root,demo=args.demo,trial_ocr=args.trial_ocr)
+    application=create_app(root,demo=args.demo,trial_ocr=args.trial_ocr,connect_ls=args.connect_ls)
     if args.open and args.demo and args.host=="127.0.0.1":
         from contextlib import asynccontextmanager
         import webbrowser,threading

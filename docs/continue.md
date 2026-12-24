@@ -224,7 +224,7 @@ RD=R2
 .venv/bin/python -m frontend.blind --root ../nl-app --round "$RD" --host 127.0.0.1 --port 8091
 ```
 
-打开[本机盲审页](http://127.0.0.1:8091/)。单人依次完成 40 张初判和 40 张规则复看。首遍看原图与预测，按实际表头选择计量基准，逐行登记主要错误。提交后初判锁定。第二遍只确认规则。计时从图片就绪开始，刷新或中断不消除已用时间。保留实际协助记录。看到“本轮盲审完成”后在终端按 Ctrl+C。
+打开[本机盲审页](http://127.0.0.1:8091/)。单人依次完成 40 张初判和 40 张规则复看（**R2、R3 请全程纯人工独立盲审，勿再咨询外部 AI，以免影响人工反馈归因说服力**）。首遍看原图与预测，按实际表头选择计量基准，逐行登记主要错误。提交后初判锁定。第二遍只确认规则。计时从图片就绪开始，刷新或中断不消除已用时间。看到“本轮盲审完成”后在终端按 Ctrl+C。
 
 ```bash
 .venv/bin/python -m scripts.select_round --root ../nl-app --round "$RD" --mode freeze
@@ -321,7 +321,7 @@ read -r -p '输入本机真值包 SHA-256 ' TEST_SHA
 
 ## 7　收尾与交付
 
-1. 以 `reports/final/ledger.json` 和逐版本文件为准。用 `metrics.csv` 汇总检测 mAP、给定真值框的 OCR、整图端到端、主错因和 NRV% 消融。用 `comparisons.csv` 与 `groups.csv` 逐轮报告反馈减随机的行数、百分点及拍摄条件。结合 `product_sensitivity.csv` 说明对单个商品的敏感性。用 `lightweight.csv` 对比稳定组合和 ONNX 的体积、P95 与正确行数。没有增益也如实写。
+1. 以 `reports/final/ledger.json` 和逐版本文件为准。在 `NutriLoop` 根目录额外执行 `.venv/bin/python -m scripts.eval_report --root ../nl-app`，补充生成 `reports/final_supplement/tradeoff.svg`（精度—时延—体积权衡图）与 `source_audit.csv`（每轮物理来源与回流通道审计表）。用 `metrics.csv` 汇总检测 mAP、给定真值框的 OCR、整图端到端、主错因和 NRV% 消融。用 `comparisons.csv` 与 `groups.csv` 逐轮报告反馈减随机的行数、百分点及拍摄条件。结合 `product_sensitivity.csv` 说明对单个商品的敏感性。用 `lightweight.csv` 对比稳定组合和 ONNX 的体积、P95 与正确行数。没有增益也如实写。
 2. 汇总 `data_assets/selections/R*_labor.json` 的 `screening_s` 和 `union_s`。两支分别列出各自耗时，总工时按并集去重。保留原 R0 单人计时对照、R1 首遍 7 张咨询记录和表头差异说明。若换人，注明各阶段操作人与日期。
 3. 在私有空间备份固定提交、官方初始材料、各轮分区与快照、标注与选样锁、全部权重与日志、部署与验证记录、终局账本、图表、机时、历史重放回执。保留本机 `nl-review-*` 和各轮增量。先核验备份可读取，再停用 GPU。勿把令牌、实例数据库或测试图加入源码。
 4. 参照[证据与 AI 协作清单](evidence.md)完成方法、替代方案、实验、讨论、真实贡献与参考文献。以当前课程通知核对答题纸、学号、至少 2,000 字中文正文、最多 20 页、独立电子首页、完整电子和纸质报告、注释源码及可现场重放的私有材料。演示使用内置示例或独立练习图。

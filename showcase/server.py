@@ -84,6 +84,10 @@ def _read_prediction(pid: str) -> dict:
         return _display_prediction(db, pid)
 
 
+def _load_json_if_exists(path: Path):
+    return json.loads(path.read_text("utf-8")) if path.is_file() else None
+
+
 def _repo_inventory() -> dict:
     snapshots_dir = REPO_ROOT / "data_assets/snapshots"
     snapshots = sorted([d.name for d in snapshots_dir.glob("*") if d.is_dir()]) if snapshots_dir.exists() else []
@@ -93,6 +97,15 @@ def _repo_inventory() -> dict:
     selections = sorted([f.name for f in selections_dir.glob("*.json")]) if selections_dir.exists() else []
     final_ledger = REPO_ROOT / "reports/final/ledger.json"
     partitions_locked = (REPO_ROOT / "registry/locked_test_lock.json").exists()
+    checks_dir = REPO_ROOT / "docs/checks"
+    checks = {
+        "freeze": _load_json_if_exists(checks_dir / "freeze_20261224.json"),
+        "r0": _load_json_if_exists(checks_dir / "r0_20261224.json"),
+        "r0_service": _load_json_if_exists(checks_dir / "r0_service_20261224.json"),
+        "r0_loop": _load_json_if_exists(checks_dir / "r0_loop_20261224.json"),
+        "r1": _load_json_if_exists(checks_dir / "r1_20261224.json"),
+        "has_r0_loss_svg": (checks_dir / "r0_loss_20261224.svg").is_file(),
+    }
 
     with store.database(DEMO_ROOT) as db:
         pred_count = db.execute("SELECT COUNT(*) FROM predictions").fetchone()[0]
@@ -120,6 +133,7 @@ def _repo_inventory() -> dict:
         "selections": selections,
         "partitions_locked": partitions_locked,
         "has_final_ledger": final_ledger.is_file(),
+        "checks": checks,
     }
 
 
@@ -137,17 +151,31 @@ def _check_csv_content(text: str) -> dict:
     seen_files = set()
     product_rounds = {}
 
+    is_off_matched = "selection_group" in fields
+    pair_bases = {}
+
     for idx, r in enumerate(rows, start=2):
         pid = (r.get("product_id") or "").strip()
         rd = (r.get("round") or "").strip()
         fn = (r.get("file") or "").strip()
         ver = (r.get("verified") or "").strip().lower() == "yes"
         basis = (r.get("basis") or "").strip()
+        grp = (r.get("selection_group") or "").strip()
+        pre_read = (r.get("pre_read") or "").strip()
 
         if pid and rd:
             if pid in product_rounds and product_rounds[pid] != rd:
                 issues.append(f"第 {idx} 行：商品 {pid} 同时出现在 {product_rounds[pid]} 与 {rd}（违反同款隔离）")
             product_rounds[pid] = rd
+
+        if is_off_matched:
+            if rd in ("R1", "R2", "R3"):
+                if not grp:
+                    issues.append(f"第 {idx} 行（{r.get('image_id')}）：候选轮 {rd} 缺少 selection_group")
+                else:
+                    pair_bases.setdefault(grp, []).append(basis)
+            if rd in ("R1", "R2", "R3", "locked_test") and pre_read == "yes":
+                issues.append(f"第 {idx} 行（{r.get('image_id')}）：{rd} 禁止使用已提前试读 (pre_read=yes) 的图片")
 
         if ver:
             if not fn:
@@ -160,6 +188,10 @@ def _check_csv_content(text: str) -> dict:
                 issues.append(f"第 {idx} 行（{r.get('image_id')}）：计量基准须为 100g / 100mL / serving")
             if basis == "serving" and not (r.get("serving_size") or "").strip():
                 issues.append(f"第 {idx} 行（{r.get('image_id')}）：按份标示须填写 serving_size")
+
+    for grp, bases in pair_bases.items():
+        if len(bases) != 2 or len(set(bases)) != 1:
+            issues.append(f"配对组 {grp}：须恰好 2 款同计量基准商品（当前 {bases}）")
 
     by_round = {}
     for r in verified_rows:
