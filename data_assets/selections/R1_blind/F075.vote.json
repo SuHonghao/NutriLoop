@@ -1,0 +1,14 @@
+{
+  "basis": "100g",
+  "created_at": "2026-12-23T20:42:15.726396+00:00",
+  "elapsed_seconds": 44.528019333,
+  "image_id": "F075",
+  "prediction_sha256": "7a2ddb1c145019f1c99b7346be961af467bc47f0ea39de94b65aa9c299d36751",
+  "recovered_timer": false,
+  "started_at": "2026-12-23T20:41:31.197445+00:00",
+  "verdicts": {
+    "energy_row": "无误",
+    "protein_row": "框错行",
+    "sodium_row": "无误"
+  }
+}

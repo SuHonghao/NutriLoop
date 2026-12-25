@@ -1,0 +1,3938 @@
+[
+  {
+    "angle_deg": "8",
+    "annotation_id": "1",
+    "annotation_sha256": "3ae510e829571396876d0135033927265ef960fc9572c5736a9967702d136353",
+    "barcode": "6917878008691",
+    "basis": "100g",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P39_1",
+    "image_sha256": "dff1c4d86713ff0115495a9cb4980bb294aa380685c79cfef6a4bb501eaf4311",
+    "license": "",
+    "lighting": "盒面较亮，底缘和表格右下角有反光",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P39_1.png",
+    "pre_read": "no",
+    "product_id": "P39",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731017+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          642,
+          845,
+          988,
+          888
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1527千焦 18%",
+        "yolo": [
+          0.63671875,
+          0.507913247362251,
+          0.2703125,
+          0.02520515826494723
+        ]
+      },
+      {
+        "bbox": [
+          642,
+          885,
+          988,
+          928
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 19.9克 33%",
+        "yolo": [
+          0.63671875,
+          0.5313599062133646,
+          0.2703125,
+          0.02520515826494723
+        ]
+      },
+      {
+        "bbox": [
+          645,
+          1018,
+          995,
+          1064
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 461毫克 23%",
+        "yolo": [
+          0.640625,
+          0.6101992966002344,
+          0.2734375,
+          0.026963657678780777
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "dff1c4d86713ff0115495a9cb4980bb294aa380685c79cfef6a4bb501eaf4311",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "1",
+    "width": 1280
+  },
+  {
+    "angle_deg": "44",
+    "annotation_id": "2",
+    "annotation_sha256": "1869a58db4bb4d7fe4af934012a08d06e8ea0d32ecd5d582cff3c1bde25ae514",
+    "barcode": "6917878008691",
+    "basis": "100g",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P39_2",
+    "image_sha256": "dfb81de7631f219f8ebdb86ff35ec7bb0b66a781ae8dc15f647c85ebdbc40230",
+    "license": "",
+    "lighting": "盒面亮度较均匀，近端侧面偏暗",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P39_2.png",
+    "pre_read": "no",
+    "product_id": "P39",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731421+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          658,
+          880,
+          1022,
+          916
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1527千焦 18%",
+        "yolo": [
+          0.65625,
+          0.5263774912075029,
+          0.284375,
+          0.021101992966002285
+        ]
+      },
+      {
+        "bbox": [
+          662,
+          912,
+          1032,
+          952
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 19.9克 33%",
+        "yolo": [
+          0.66171875,
+          0.5463071512309496,
+          0.2890625,
+          0.02344665885111368
+        ]
+      },
+      {
+        "bbox": [
+          672,
+          1032,
+          1068,
+          1082
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 461毫克 23%",
+        "yolo": [
+          0.6796875,
+          0.6195779601406799,
+          0.309375,
+          0.029308323563892173
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "dfb81de7631f219f8ebdb86ff35ec7bb0b66a781ae8dc15f647c85ebdbc40230",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "2",
+    "width": 1280
+  },
+  {
+    "angle_deg": "10",
+    "annotation_id": "3",
+    "annotation_sha256": "5fb447dfbf6a5b41653a1b09b534dd380fd08729b4e1260e2d629e8a33e57ed0",
+    "barcode": "6917878008691",
+    "basis": "100g",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P39_3",
+    "image_sha256": "199e081e628edae4fd1ef08f8f2af217da696b5b5e811afa533514de9079d440",
+    "license": "",
+    "lighting": "盒面中部和右侧有明显反光",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P39_3.png",
+    "pre_read": "no",
+    "product_id": "P39",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731466+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          618,
+          962,
+          1018,
+          1008
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1527千焦 18%",
+        "yolo": [
+          0.6390625,
+          0.5773739742086752,
+          0.3125,
+          0.026963657678780777
+        ]
+      },
+      {
+        "bbox": [
+          618,
+          1008,
+          1022,
+          1056
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 19.9克 33%",
+        "yolo": [
+          0.640625,
+          0.6049237983587339,
+          0.315625,
+          0.028135990621336475
+        ]
+      },
+      {
+        "bbox": [
+          624,
+          1172,
+          1026,
+          1222
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 461毫克 23%",
+        "yolo": [
+          0.64453125,
+          0.7016412661195779,
+          0.3140625,
+          0.029308323563892173
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "199e081e628edae4fd1ef08f8f2af217da696b5b5e811afa533514de9079d440",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "3",
+    "width": 1280
+  },
+  {
+    "angle_deg": "17",
+    "annotation_id": "4",
+    "annotation_sha256": "b6dd9be4a76624600cf9b1516bbf06ade50850442693986086ae5fb7929a1215",
+    "barcode": "6917878008691",
+    "basis": "100g",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P39_4",
+    "image_sha256": "2382a83d1b17331a1164e7b21287e9a9930682294b1bf013eb0ffd9b5198d6d7",
+    "license": "",
+    "lighting": "背景明亮，盒面整体偏暗",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P39_4.png",
+    "pre_read": "no",
+    "product_id": "P39",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731501+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          635,
+          1205,
+          995,
+          1248
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1527千焦 18%",
+        "yolo": [
+          0.63671875,
+          0.7189331770222743,
+          0.28125,
+          0.02520515826494716
+        ]
+      },
+      {
+        "bbox": [
+          635,
+          1252,
+          995,
+          1295
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 19.9克 33%",
+        "yolo": [
+          0.63671875,
+          0.746483001172333,
+          0.28125,
+          0.025205158264947302
+        ]
+      },
+      {
+        "bbox": [
+          635,
+          1396,
+          998,
+          1442
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 461毫克 23%",
+        "yolo": [
+          0.637890625,
+          0.8317702227432591,
+          0.28359375,
+          0.026963657678780777
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "2382a83d1b17331a1164e7b21287e9a9930682294b1bf013eb0ffd9b5198d6d7",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "4",
+    "width": 1280
+  },
+  {
+    "angle_deg": "27",
+    "annotation_id": "5",
+    "annotation_sha256": "5f2fca34a534d5a4bd70cc02cca3ed9c28c1e106043f42235b25d1bca4326e1e",
+    "barcode": "6942806985997",
+    "basis": "100g",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P40_1",
+    "image_sha256": "f277fc4628975ee108524d9580306e5fa365925545c3ff2fed3dfaabf51dd471",
+    "license": "",
+    "lighting": "左侧较暗，标签右下部有条状反光",
+    "main_error": "未判定",
+    "material": "玻璃瓶（环绕标签）",
+    "path": "data_assets/desensitized/P40_1.png",
+    "pre_read": "no",
+    "product_id": "P40",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731532+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          680,
+          702,
+          1042,
+          755
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1875千焦 22%",
+        "yolo": [
+          0.67265625,
+          0.4270222743259086,
+          0.2828125,
+          0.03106682297772572
+        ]
+      },
+      {
+        "bbox": [
+          680,
+          745,
+          1042,
+          795
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 6.9克 12%",
+        "yolo": [
+          0.67265625,
+          0.451348182883939,
+          0.2828125,
+          0.029308323563892173
+        ]
+      },
+      {
+        "bbox": [
+          680,
+          945,
+          1042,
+          992
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 1750毫克 88%",
+        "yolo": [
+          0.67265625,
+          0.5677022274325908,
+          0.2828125,
+          0.027549824150058626
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "f277fc4628975ee108524d9580306e5fa365925545c3ff2fed3dfaabf51dd471",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "5",
+    "width": 1280
+  },
+  {
+    "angle_deg": "42",
+    "annotation_id": "6",
+    "annotation_sha256": "eb90aaaa114beb7c9854986f9ded05112abf2774c51a2f83a9609463372808c3",
+    "barcode": "6942806985997",
+    "basis": "100g",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P40_2",
+    "image_sha256": "e76b462ae164a3108ac7fb08917eb73110aed52b91caa780d04679378b127a5b",
+    "license": "",
+    "lighting": "标签中部较亮，瓶底有局部高光",
+    "main_error": "未判定",
+    "material": "玻璃瓶（环绕标签）",
+    "path": "data_assets/desensitized/P40_2.png",
+    "pre_read": "no",
+    "product_id": "P40",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731565+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          672,
+          700,
+          998,
+          756
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1875千焦 22%",
+        "yolo": [
+          0.65234375,
+          0.42672919109026963,
+          0.2546875,
+          0.03282532239155927
+        ]
+      },
+      {
+        "bbox": [
+          672,
+          726,
+          1002,
+          782
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 6.9克 12%",
+        "yolo": [
+          0.65390625,
+          0.4419695193434936,
+          0.2578125,
+          0.0328253223915592
+        ]
+      },
+      {
+        "bbox": [
+          675,
+          845,
+          1014,
+          908
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 1750毫克 88%",
+        "yolo": [
+          0.659765625,
+          0.5137749120750292,
+          0.26484375,
+          0.036928487690504073
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "e76b462ae164a3108ac7fb08917eb73110aed52b91caa780d04679378b127a5b",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "6",
+    "width": 1280
+  },
+  {
+    "angle_deg": "8",
+    "annotation_id": "7",
+    "annotation_sha256": "0a20d86ec7a1aca43c4651477c7888722eb0d3e014f9e83a5906a54ef4c017c4",
+    "barcode": "6942806985997",
+    "basis": "100g",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P40_3",
+    "image_sha256": "d69a712e51e1a05c2b57c450e9a760906b2d58f21511ce10fa0178d9ddd81eb5",
+    "license": "",
+    "lighting": "瓶肩及标签上半部有亮斑，表格处偏暗",
+    "main_error": "未判定",
+    "material": "玻璃瓶（环绕标签）",
+    "path": "data_assets/desensitized/P40_3.png",
+    "pre_read": "no",
+    "product_id": "P40",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731592+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          465,
+          855,
+          912,
+          912
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1875千焦 22%",
+        "yolo": [
+          0.537890625,
+          0.5178780773739742,
+          0.34921875,
+          0.03341148886283705
+        ]
+      },
+      {
+        "bbox": [
+          465,
+          898,
+          912,
+          954
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 6.9克 12%",
+        "yolo": [
+          0.537890625,
+          0.5427901524032825,
+          0.34921875,
+          0.0328253223915592
+        ]
+      },
+      {
+        "bbox": [
+          465,
+          1138,
+          912,
+          1194
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 1750毫克 88%",
+        "yolo": [
+          0.537890625,
+          0.6834701055099649,
+          0.34921875,
+          0.03282532239155927
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "d69a712e51e1a05c2b57c450e9a760906b2d58f21511ce10fa0178d9ddd81eb5",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "7",
+    "width": 1280
+  },
+  {
+    "angle_deg": "7",
+    "annotation_id": "8",
+    "annotation_sha256": "7c1e028c8886793808994876ca504dc06252613dce80a6e5f80e4a19875853a4",
+    "barcode": "6942806985997",
+    "basis": "100g",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P40_4",
+    "image_sha256": "1587d73552e63235c87770735cee1d5ee928ac0058e3c05db6c90845ae5a1fef",
+    "license": "",
+    "lighting": "背景较亮，瓶身偏暗，标签底部有反光",
+    "main_error": "未判定",
+    "material": "玻璃瓶（环绕标签）",
+    "path": "data_assets/desensitized/P40_4.png",
+    "pre_read": "no",
+    "product_id": "P40",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731621+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          632,
+          804,
+          978,
+          845
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1875千焦 22%",
+        "yolo": [
+          0.62890625,
+          0.48329425556858147,
+          0.2703125,
+          0.024032825322391604
+        ]
+      },
+      {
+        "bbox": [
+          632,
+          836,
+          978,
+          878
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 6.9克 12%",
+        "yolo": [
+          0.62890625,
+          0.5023446658851114,
+          0.2703125,
+          0.024618991793669453
+        ]
+      },
+      {
+        "bbox": [
+          632,
+          1008,
+          978,
+          1052
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 1750毫克 88%",
+        "yolo": [
+          0.62890625,
+          0.6037514654161782,
+          0.2703125,
+          0.02579132473622515
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "1587d73552e63235c87770735cee1d5ee928ac0058e3c05db6c90845ae5a1fef",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "8",
+    "width": 1280
+  },
+  {
+    "angle_deg": "10",
+    "annotation_id": "9",
+    "annotation_sha256": "6d8139432499f51521077ab2954abec4bd02af6c09b490d77d3ae861acfedd15",
+    "barcode": "6904417011526",
+    "basis": "100g",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P41_1",
+    "image_sha256": "1e4948ca64d77edba227db53ff4319ea66a46b9c8c21b818f9c9881e60edd7b7",
+    "license": "",
+    "lighting": "袋面较亮，两侧褶皱有零散反光",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P41_1.png",
+    "pre_read": "no",
+    "product_id": "P41",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731647+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          320,
+          912,
+          738,
+          952
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1988kJ 24%",
+        "yolo": [
+          0.41328125,
+          0.5463071512309496,
+          0.3265625,
+          0.02344665885111368
+        ]
+      },
+      {
+        "bbox": [
+          320,
+          948,
+          738,
+          986
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 10.7g 18%",
+        "yolo": [
+          0.41328125,
+          0.5668229777256741,
+          0.3265625,
+          0.022274325908557983
+        ]
+      },
+      {
+        "bbox": [
+          320,
+          1072,
+          748,
+          1114
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 2300mg 115%",
+        "yolo": [
+          0.4171875,
+          0.6406799531066824,
+          0.334375,
+          0.02461899179366938
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "1e4948ca64d77edba227db53ff4319ea66a46b9c8c21b818f9c9881e60edd7b7",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "9",
+    "width": 1280
+  },
+  {
+    "angle_deg": "45",
+    "annotation_id": "10",
+    "annotation_sha256": "8f9d2acf00bfce75d98fa1c4c1a7a139f6c3b866001afb86d641a545c25e5f10",
+    "barcode": "6904417011526",
+    "basis": "100g",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P41_2",
+    "image_sha256": "10cf603aa964d03e778e341d1ade7533f9bd2e8acc8e55b6a8197bcc7cf9afe2",
+    "license": "",
+    "lighting": "表格处受光均匀，封边有少量反光",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P41_2.png",
+    "pre_read": "no",
+    "product_id": "P41",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731682+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          370,
+          920,
+          745,
+          952
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1988kJ 24%",
+        "yolo": [
+          0.435546875,
+          0.548651817116061,
+          0.29296875,
+          0.01875732708089096
+        ]
+      },
+      {
+        "bbox": [
+          370,
+          945,
+          745,
+          976
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 10.7g 18%",
+        "yolo": [
+          0.435546875,
+          0.5630128956623681,
+          0.29296875,
+          0.018171160609613112
+        ]
+      },
+      {
+        "bbox": [
+          375,
+          1056,
+          762,
+          1092
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 2300mg 115%",
+        "yolo": [
+          0.444140625,
+          0.6295427901524033,
+          0.30234375,
+          0.021101992966002358
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "10cf603aa964d03e778e341d1ade7533f9bd2e8acc8e55b6a8197bcc7cf9afe2",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "10",
+    "width": 1280
+  },
+  {
+    "angle_deg": "14",
+    "annotation_id": "11",
+    "annotation_sha256": "8d00a9387172eb7ab25e7fc12d010d5ca3efb41746f66f3dfbac17be3653c2fe",
+    "barcode": "6904417011526",
+    "basis": "100g",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P41_3",
+    "image_sha256": "a6bdba72a3dedf9def4ea504414f547d8fefe373de85e7c99bffb2a20abf8f69",
+    "license": "",
+    "lighting": "袋面有多处强反光，斜亮带穿过表格上部",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P41_3.png",
+    "pre_read": "no",
+    "product_id": "P41",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731711+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          355,
+          992,
+          765,
+          1034
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1988kJ 24%",
+        "yolo": [
+          0.4375,
+          0.5937866354044549,
+          0.3203125,
+          0.02461899179366938
+        ]
+      },
+      {
+        "bbox": [
+          355,
+          1024,
+          765,
+          1064
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 10.7g 18%",
+        "yolo": [
+          0.4375,
+          0.611957796014068,
+          0.3203125,
+          0.02344665885111368
+        ]
+      },
+      {
+        "bbox": [
+          365,
+          1172,
+          782,
+          1212
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 2300mg 115%",
+        "yolo": [
+          0.448046875,
+          0.6987104337631888,
+          0.32578125,
+          0.023446658851113824
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "a6bdba72a3dedf9def4ea504414f547d8fefe373de85e7c99bffb2a20abf8f69",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "11",
+    "width": 1280
+  },
+  {
+    "angle_deg": "23",
+    "annotation_id": "12",
+    "annotation_sha256": "845817e9c72404656c6f6f368f2983ab442a10fa7e01cf1c94031616571cea5a",
+    "barcode": "6904417011526",
+    "basis": "100g",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P41_4",
+    "image_sha256": "5e71c2e57ab157910f075589506cb51642a69317dc1d6b203488771629cd494d",
+    "license": "",
+    "lighting": "上部阴暗，下沿较亮，表格下方有反光",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P41_4.png",
+    "pre_read": "no",
+    "product_id": "P41",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731738+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          190,
+          994,
+          708,
+          1034
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1988kJ 24%",
+        "yolo": [
+          0.35078125,
+          0.5943728018757327,
+          0.4046875,
+          0.02344665885111368
+        ]
+      },
+      {
+        "bbox": [
+          190,
+          1028,
+          708,
+          1066
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 10.7g 18%",
+        "yolo": [
+          0.35078125,
+          0.6137162954279015,
+          0.4046875,
+          0.022274325908557983
+        ]
+      },
+      {
+        "bbox": [
+          190,
+          1180,
+          725,
+          1218
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 2300mg 115%",
+        "yolo": [
+          0.357421875,
+          0.7028135990621337,
+          0.41796875,
+          0.022274325908557983
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "5e71c2e57ab157910f075589506cb51642a69317dc1d6b203488771629cd494d",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "12",
+    "width": 1280
+  },
+  {
+    "angle_deg": "9",
+    "annotation_id": "13",
+    "annotation_sha256": "499b1aeb24d4b338e63749f35fe503672b72bb4c1eabd1852e3e30c6698ddc36",
+    "barcode": "6970070878370",
+    "basis": "100g",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P42_1",
+    "image_sha256": "eca7b0c754cc3076c48c6cf8bc12f2622f8c390c12a74afd6c49c07b1fcb28eb",
+    "license": "",
+    "lighting": "袋面受光较均匀，封边和右侧有少量反光",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P42_1.png",
+    "pre_read": "no",
+    "product_id": "P42",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731764+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          562,
+          478,
+          1016,
+          536
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1904千焦 23%",
+        "yolo": [
+          0.61640625,
+          0.29718640093786636,
+          0.3546875,
+          0.0339976553341149
+        ]
+      },
+      {
+        "bbox": [
+          562,
+          520,
+          1016,
+          576
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 8.3克 14%",
+        "yolo": [
+          0.61640625,
+          0.32121922626025795,
+          0.3546875,
+          0.032825322391559164
+        ]
+      },
+      {
+        "bbox": [
+          565,
+          666,
+          1020,
+          718
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 1155毫克 58%",
+        "yolo": [
+          0.619140625,
+          0.4056271981242673,
+          0.35546875,
+          0.03048065650644787
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "eca7b0c754cc3076c48c6cf8bc12f2622f8c390c12a74afd6c49c07b1fcb28eb",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "13",
+    "width": 1280
+  },
+  {
+    "angle_deg": "39",
+    "annotation_id": "14",
+    "annotation_sha256": "a1946e4362aa9f6df5bcfc8662ce3b5c4200a4fb3d8cf10254dbcf0b35bd7634",
+    "barcode": "6970070878370",
+    "basis": "100g",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P42_2",
+    "image_sha256": "39dd03465dc2dce2d9375e12c286009ee6aee92eeb64abdca31ee7f3500c1e31",
+    "license": "",
+    "lighting": "表格处光线均匀，封边有少量高光",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P42_2.png",
+    "pre_read": "no",
+    "product_id": "P42",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731791+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          555,
+          822,
+          1008,
+          868
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1904千焦 23%",
+        "yolo": [
+          0.610546875,
+          0.49531066822977726,
+          0.35390625,
+          0.026963657678780777
+        ]
+      },
+      {
+        "bbox": [
+          550,
+          855,
+          1008,
+          900
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 8.3克 14%",
+        "yolo": [
+          0.60859375,
+          0.5143610785463072,
+          0.3578125,
+          0.026377491207502927
+        ]
+      },
+      {
+        "bbox": [
+          528,
+          964,
+          1012,
+          1008
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 1155毫克 58%",
+        "yolo": [
+          0.6015625,
+          0.577960140679953,
+          0.378125,
+          0.02579132473622508
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "39dd03465dc2dce2d9375e12c286009ee6aee92eeb64abdca31ee7f3500c1e31",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "14",
+    "width": 1280
+  },
+  {
+    "angle_deg": "14",
+    "annotation_id": "15",
+    "annotation_sha256": "253c47a95dbf52dcd3e607b89dc18e8dceff2a5c1afaaded96d979afa1b60e13",
+    "barcode": "6970070878370",
+    "basis": "100g",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P42_3",
+    "image_sha256": "a405bd9b7f7f54240fe8fc4c173299dea68367f1f7cbcc585344d5f251942157",
+    "license": "",
+    "lighting": "袋面左侧及封边反光明显，表格处较均匀",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P42_3.png",
+    "pre_read": "no",
+    "product_id": "P42",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731817+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          652,
+          418,
+          1078,
+          468
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1904千焦 23%",
+        "yolo": [
+          0.67578125,
+          0.2596717467760844,
+          0.3328125,
+          0.029308323563892173
+        ]
+      },
+      {
+        "bbox": [
+          652,
+          456,
+          1080,
+          505
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 8.3克 14%",
+        "yolo": [
+          0.6765625,
+          0.2816529894490035,
+          0.334375,
+          0.02872215709261429
+        ]
+      },
+      {
+        "bbox": [
+          652,
+          582,
+          1088,
+          636
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 1155毫克 58%",
+        "yolo": [
+          0.6796875,
+          0.35697538100820636,
+          0.340625,
+          0.0316529894490035
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "a405bd9b7f7f54240fe8fc4c173299dea68367f1f7cbcc585344d5f251942157",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "15",
+    "width": 1280
+  },
+  {
+    "angle_deg": "6",
+    "annotation_id": "16",
+    "annotation_sha256": "073a3f4e333ee5eafcb3c8d11eeab3691e95aa9ab46181b8aef9f3e758040bf6",
+    "barcode": "6970070878370",
+    "basis": "100g",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P42_4",
+    "image_sha256": "184af2d368241ad3b4ea4f973451b688aaf202b6e30b40f6efe3f695e558be06",
+    "license": "",
+    "lighting": "整体偏暗，左侧较亮，右侧阴影明显",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P42_4.png",
+    "pre_read": "no",
+    "product_id": "P42",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731844+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          275,
+          452,
+          858,
+          506
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1904千焦 23%",
+        "yolo": [
+          0.442578125,
+          0.28077373974208675,
+          0.45546875,
+          0.0316529894490035
+        ]
+      },
+      {
+        "bbox": [
+          275,
+          508,
+          858,
+          565
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 8.3克 14%",
+        "yolo": [
+          0.442578125,
+          0.3144783118405627,
+          0.45546875,
+          0.03341148886283701
+        ]
+      },
+      {
+        "bbox": [
+          275,
+          705,
+          862,
+          755
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 1155毫克 58%",
+        "yolo": [
+          0.444140625,
+          0.42790152403282533,
+          0.45859375,
+          0.029308323563892173
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "184af2d368241ad3b4ea4f973451b688aaf202b6e30b40f6efe3f695e558be06",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "16",
+    "width": 1280
+  },
+  {
+    "angle_deg": "6",
+    "annotation_id": "17",
+    "annotation_sha256": "ca4202e17df00d87ba978a1d4426e314f1e6fa06d753811883f2e2fa94255747",
+    "barcode": "6937962102159",
+    "basis": "100g",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P43_1",
+    "image_sha256": "221aa3c9cfa4cc4478b11baa37fc6bf627b42005b79865945d1a78e57bc42b30",
+    "license": "",
+    "lighting": "袋面偏暗，封边和表格右侧有窄条反光",
+    "main_error": "未判定",
+    "material": "软袋",
+    "path": "data_assets/desensitized/P43_1.png",
+    "pre_read": "no",
+    "product_id": "P43",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731869+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          412,
+          742,
+          848,
+          786
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2001千焦 24%",
+        "yolo": [
+          0.4921875,
+          0.447831184056272,
+          0.340625,
+          0.02579132473622508
+        ]
+      },
+      {
+        "bbox": [
+          412,
+          780,
+          848,
+          822
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 8.5克 14%",
+        "yolo": [
+          0.4921875,
+          0.4695193434935521,
+          0.340625,
+          0.024618991793669453
+        ]
+      },
+      {
+        "bbox": [
+          412,
+          962,
+          850,
+          1010
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 2210毫克 111%",
+        "yolo": [
+          0.49296875,
+          0.577960140679953,
+          0.3421875,
+          0.028135990621336475
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "221aa3c9cfa4cc4478b11baa37fc6bf627b42005b79865945d1a78e57bc42b30",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "17",
+    "width": 1280
+  },
+  {
+    "angle_deg": "35",
+    "annotation_id": "18",
+    "annotation_sha256": "7856ab2be2fee2337e63ca3f13e84a5ffb97f935da71799ecbff6109c26483db",
+    "barcode": "6937962102159",
+    "basis": "100g",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P43_2",
+    "image_sha256": "7402dd9129b713827833d84613a297c97bbc2a8b5459bf473662dfac36cb81b4",
+    "license": "",
+    "lighting": "表格受光较均匀，封边有强反光",
+    "main_error": "未判定",
+    "material": "软袋",
+    "path": "data_assets/desensitized/P43_2.png",
+    "pre_read": "no",
+    "product_id": "P43",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731895+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          536,
+          735,
+          898,
+          772
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2001千焦 24%",
+        "yolo": [
+          0.56015625,
+          0.4416764361078546,
+          0.2828125,
+          0.021688159437280207
+        ]
+      },
+      {
+        "bbox": [
+          536,
+          764,
+          898,
+          800
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 8.5克 14%",
+        "yolo": [
+          0.56015625,
+          0.4583821805392732,
+          0.2828125,
+          0.021101992966002358
+        ]
+      },
+      {
+        "bbox": [
+          532,
+          875,
+          905,
+          912
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 2210毫克 111%",
+        "yolo": [
+          0.561328125,
+          0.5237397420867527,
+          0.29140625,
+          0.021688159437280207
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "7402dd9129b713827833d84613a297c97bbc2a8b5459bf473662dfac36cb81b4",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "18",
+    "width": 1280
+  },
+  {
+    "angle_deg": "8",
+    "annotation_id": "19",
+    "annotation_sha256": "0d7f878d956ecca1b168e52e47623c644d0e18b06d1d9ccfd8d8cf8401a6ae8a",
+    "barcode": "6937962102159",
+    "basis": "100g",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P43_3",
+    "image_sha256": "ac67c0dc3536f7a9165f1dd3ea02e40429bd662a187788bd1410888edb250e07",
+    "license": "",
+    "lighting": "整体较亮，表格中央有弧形反光",
+    "main_error": "未判定",
+    "material": "软袋",
+    "path": "data_assets/desensitized/P43_3.png",
+    "pre_read": "no",
+    "product_id": "P43",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731922+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          512,
+          830,
+          922,
+          872
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2001千焦 24%",
+        "yolo": [
+          0.56015625,
+          0.4988276670574443,
+          0.3203125,
+          0.02461899179366938
+        ]
+      },
+      {
+        "bbox": [
+          512,
+          862,
+          922,
+          902
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 8.5克 14%",
+        "yolo": [
+          0.56015625,
+          0.5169988276670574,
+          0.3203125,
+          0.023446658851113755
+        ]
+      },
+      {
+        "bbox": [
+          510,
+          1020,
+          925,
+          1062
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 2210毫克 111%",
+        "yolo": [
+          0.560546875,
+          0.6101992966002345,
+          0.32421875,
+          0.024618991793669453
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "ac67c0dc3536f7a9165f1dd3ea02e40429bd662a187788bd1410888edb250e07",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "19",
+    "width": 1280
+  },
+  {
+    "angle_deg": "6",
+    "annotation_id": "20",
+    "annotation_sha256": "1f7d77bdfbb7ccc79de3c7e48fb961b5e6a803f8a6c6f0a5a7c9f03ee99f8fa5",
+    "barcode": "6937962102159",
+    "basis": "100g",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P43_4",
+    "image_sha256": "5508e75eadfd29047bbdfbc443d2b7c470ea2f5ef7726a416fd59c197ec658dd",
+    "license": "",
+    "lighting": "左侧较亮，右半部阴影明显",
+    "main_error": "未判定",
+    "material": "软袋",
+    "path": "data_assets/desensitized/P43_4.png",
+    "pre_read": "no",
+    "product_id": "P43",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731948+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          448,
+          882,
+          858,
+          924
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2001千焦 24%",
+        "yolo": [
+          0.51015625,
+          0.5293083235638921,
+          0.3203125,
+          0.024618991793669453
+        ]
+      },
+      {
+        "bbox": [
+          448,
+          915,
+          858,
+          956
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 8.5克 14%",
+        "yolo": [
+          0.51015625,
+          0.548358733880422,
+          0.3203125,
+          0.02403282532239153
+        ]
+      },
+      {
+        "bbox": [
+          442,
+          1078,
+          858,
+          1122
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 2210毫克 111%",
+        "yolo": [
+          0.5078125,
+          0.6447831184056273,
+          0.325,
+          0.02579132473622515
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "5508e75eadfd29047bbdfbc443d2b7c470ea2f5ef7726a416fd59c197ec658dd",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "20",
+    "width": 1280
+  },
+  {
+    "angle_deg": "9",
+    "annotation_id": "21",
+    "annotation_sha256": "928ea47a85da68cbab518fb78f0f12aa363540f78c767e0f9cde2c5cc6c4154f",
+    "barcode": "6907992440156",
+    "basis": "100g",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P44_1",
+    "image_sha256": "f4c08a6318c4ef70cefda53ea9dc1613e2c12995d1c86ca9d13b74c176c51e38",
+    "license": "",
+    "lighting": "表格受光较均匀，左上角有强反光",
+    "main_error": "未判定",
+    "material": "软袋",
+    "path": "data_assets/desensitized/P44_1.png",
+    "pre_read": "no",
+    "product_id": "P44",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.731976+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          245,
+          438,
+          1042,
+          494
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1840kJ 22%",
+        "yolo": [
+          0.502734375,
+          0.2731535756154748,
+          0.62265625,
+          0.0328253223915592
+        ]
+      },
+      {
+        "bbox": [
+          245,
+          490,
+          1042,
+          542
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 18.0g 30%",
+        "yolo": [
+          0.502734375,
+          0.30246189917936694,
+          0.62265625,
+          0.030480656506447837
+        ]
+      },
+      {
+        "bbox": [
+          245,
+          642,
+          1042,
+          688
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 395mg 20%",
+        "yolo": [
+          0.502734375,
+          0.3898007033997656,
+          0.62265625,
+          0.026963657678780777
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "f4c08a6318c4ef70cefda53ea9dc1613e2c12995d1c86ca9d13b74c176c51e38",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "21",
+    "width": 1280
+  },
+  {
+    "angle_deg": "18",
+    "annotation_id": "22",
+    "annotation_sha256": "db277606a781df5004dca4feb05dda4c86748c625becdd86aea743ac501d784a",
+    "barcode": "6907992440156",
+    "basis": "100g",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P44_2",
+    "image_sha256": "f848a9c3631d4c5025589e81547e39877c561b1e11906c91f085718bfedeb8ef",
+    "license": "",
+    "lighting": "上缘反光明显，表格中部和右侧有阴影",
+    "main_error": "未判定",
+    "material": "软袋",
+    "path": "data_assets/desensitized/P44_2.png",
+    "pre_read": "no",
+    "product_id": "P44",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732002+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          165,
+          316,
+          912,
+          362
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1840kJ 22%",
+        "yolo": [
+          0.420703125,
+          0.19871043376318873,
+          0.58359375,
+          0.026963657678780777
+        ]
+      },
+      {
+        "bbox": [
+          165,
+          358,
+          912,
+          405
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 18.0g 30%",
+        "yolo": [
+          0.420703125,
+          0.22362250879249707,
+          0.58359375,
+          0.027549824150058626
+        ]
+      },
+      {
+        "bbox": [
+          165,
+          488,
+          912,
+          536
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 395mg 20%",
+        "yolo": [
+          0.420703125,
+          0.30011723329425555,
+          0.58359375,
+          0.028135990621336475
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "f848a9c3631d4c5025589e81547e39877c561b1e11906c91f085718bfedeb8ef",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "22",
+    "width": 1280
+  },
+  {
+    "angle_deg": "6",
+    "annotation_id": "23",
+    "annotation_sha256": "995b94f2cc9c678fea1639e1d8b265f9006fe84bcfbfd6a0a683eb4c3ff8f298",
+    "barcode": "6907992440156",
+    "basis": "100g",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P44_3",
+    "image_sha256": "67b71a3646fcbdab52a2f340012294e69d73c98028c4da09949979f495729aa6",
+    "license": "",
+    "lighting": "左侧和表头边缘反光较强，表格主体偏暗",
+    "main_error": "未判定",
+    "material": "软袋",
+    "path": "data_assets/desensitized/P44_3.png",
+    "pre_read": "no",
+    "product_id": "P44",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732028+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          475,
+          598,
+          1185,
+          648
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1840kJ 22%",
+        "yolo": [
+          0.6484375,
+          0.36518171160609614,
+          0.5546875,
+          0.029308323563892173
+        ]
+      },
+      {
+        "bbox": [
+          475,
+          645,
+          1185,
+          694
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 18.0g 30%",
+        "yolo": [
+          0.6484375,
+          0.39243845252051585,
+          0.5546875,
+          0.028722157092614324
+        ]
+      },
+      {
+        "bbox": [
+          475,
+          775,
+          1185,
+          824
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 395mg 20%",
+        "yolo": [
+          0.6484375,
+          0.4686400937866354,
+          0.5546875,
+          0.028722157092614324
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "67b71a3646fcbdab52a2f340012294e69d73c98028c4da09949979f495729aa6",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "23",
+    "width": 1280
+  },
+  {
+    "angle_deg": "5",
+    "annotation_id": "24",
+    "annotation_sha256": "a1fbe541b806f48d83e39d55da087d9897415f55218b3d8390b0ab49ea6e6355",
+    "barcode": "6907992440156",
+    "basis": "100g",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P44_4",
+    "image_sha256": "d496e4b6e6aeea30edfa6ddebf151292382704e66ec80b5434840d9745229bb5",
+    "license": "",
+    "lighting": "整体昏暗，左下方较亮，表格下部局部反光",
+    "main_error": "未判定",
+    "material": "软袋",
+    "path": "data_assets/desensitized/P44_4.png",
+    "pre_read": "no",
+    "product_id": "P44",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732052+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          320,
+          600,
+          1035,
+          646
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1840kJ 22%",
+        "yolo": [
+          0.529296875,
+          0.36518171160609614,
+          0.55859375,
+          0.026963657678780777
+        ]
+      },
+      {
+        "bbox": [
+          320,
+          642,
+          1035,
+          688
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 18.0g 30%",
+        "yolo": [
+          0.529296875,
+          0.3898007033997656,
+          0.55859375,
+          0.026963657678780777
+        ]
+      },
+      {
+        "bbox": [
+          320,
+          770,
+          1035,
+          815
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 395mg 20%",
+        "yolo": [
+          0.529296875,
+          0.4645369284876905,
+          0.55859375,
+          0.026377491207502927
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "d496e4b6e6aeea30edfa6ddebf151292382704e66ec80b5434840d9745229bb5",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "24",
+    "width": 1280
+  },
+  {
+    "angle_deg": "4",
+    "annotation_id": "25",
+    "annotation_sha256": "2a09c536ba70226cad15fd17d2cec29b3b82f4a083775a3d03d0cb938dc9dbde",
+    "barcode": "6907992526669",
+    "basis": "100mL",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P45_1",
+    "image_sha256": "32b906f5e4943b14342a12a534f604469b7e61ed48ad9aadc6dd20d50c78fbf0",
+    "license": "",
+    "lighting": "盒面受光均匀，表格无明显强反光",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P45_1.png",
+    "pre_read": "no",
+    "product_id": "P45",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732079+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          732,
+          982,
+          1122,
+          1020
+        ],
+        "row_label": "energy_row",
+        "text": "能量 154kJ 2%",
+        "yolo": [
+          0.72421875,
+          0.5867526377491208,
+          0.3046875,
+          0.022274325908557983
+        ]
+      },
+      {
+        "bbox": [
+          732,
+          1016,
+          1122,
+          1054
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 0.6g 1%",
+        "yolo": [
+          0.72421875,
+          0.6066822977725674,
+          0.3046875,
+          0.022274325908557983
+        ]
+      },
+      {
+        "bbox": [
+          732,
+          1185,
+          1122,
+          1226
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 75mg 4%",
+        "yolo": [
+          0.72421875,
+          0.7066236811254396,
+          0.3046875,
+          0.024032825322391604
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "32b906f5e4943b14342a12a534f604469b7e61ed48ad9aadc6dd20d50c78fbf0",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "25",
+    "width": 1280
+  },
+  {
+    "angle_deg": "30",
+    "annotation_id": "26",
+    "annotation_sha256": "ab28dab32d9c7fca7e32e95b7907a97583de12a3ec155b72c1eb23ff12b65c1f",
+    "barcode": "6907992526669",
+    "basis": "100mL",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P45_2",
+    "image_sha256": "0872a56470fad00187019d6f7e1b1386c33196f50e9ebcb3db219c42ad73c36f",
+    "license": "",
+    "lighting": "左上部强反光，表头右侧有亮斑",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P45_2.png",
+    "pre_read": "no",
+    "product_id": "P45",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732104+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          300,
+          835,
+          985,
+          890
+        ],
+        "row_label": "energy_row",
+        "text": "能量 154kJ 2%",
+        "yolo": [
+          0.501953125,
+          0.5055685814771396,
+          0.53515625,
+          0.03223915592028135
+        ]
+      },
+      {
+        "bbox": [
+          300,
+          882,
+          995,
+          938
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 0.6g 1%",
+        "yolo": [
+          0.505859375,
+          0.5334114888628371,
+          0.54296875,
+          0.03282532239155927
+        ]
+      },
+      {
+        "bbox": [
+          285,
+          1180,
+          1038,
+          1246
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 75mg 4%",
+        "yolo": [
+          0.516796875,
+          0.7110199296600235,
+          0.58828125,
+          0.03868698710433762
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "0872a56470fad00187019d6f7e1b1386c33196f50e9ebcb3db219c42ad73c36f",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "26",
+    "width": 1280
+  },
+  {
+    "angle_deg": "11",
+    "annotation_id": "27",
+    "annotation_sha256": "a3b489157b86d43d20bd5a3c6e21bf0aa843e02c3e55c7c5272cdeb33ed45b72",
+    "barcode": "6907992526669",
+    "basis": "100mL",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P45_3",
+    "image_sha256": "0b59ed9c93a63066640beb11b58a8cca92615c57c0d16d7a2df387955dcb9f18",
+    "license": "",
+    "lighting": "整体明亮，盒面左下方有带状反光",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P45_3.png",
+    "pre_read": "no",
+    "product_id": "P45",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732130+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          558,
+          986,
+          1025,
+          1034
+        ],
+        "row_label": "energy_row",
+        "text": "能量 154kJ 2%",
+        "yolo": [
+          0.618359375,
+          0.5920281359906213,
+          0.36484375,
+          0.028135990621336475
+        ]
+      },
+      {
+        "bbox": [
+          558,
+          1026,
+          1025,
+          1072
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 0.6g 1%",
+        "yolo": [
+          0.618359375,
+          0.6148886283704572,
+          0.36484375,
+          0.026963657678780777
+        ]
+      },
+      {
+        "bbox": [
+          558,
+          1225,
+          1025,
+          1278
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 75mg 4%",
+        "yolo": [
+          0.618359375,
+          0.7335873388042206,
+          0.36484375,
+          0.03106682297772565
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "0b59ed9c93a63066640beb11b58a8cca92615c57c0d16d7a2df387955dcb9f18",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "27",
+    "width": 1280
+  },
+  {
+    "angle_deg": "7",
+    "annotation_id": "28",
+    "annotation_sha256": "6f2ae4024571a4c59c11aa5c0e5f8c5db0d1437e2a63691f21b45376e165d609",
+    "barcode": "6907992526669",
+    "basis": "100mL",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P45_4",
+    "image_sha256": "f9dbc85127eff05862fb6c43ed42346ffe3583144210aa62d4a96fd443b4e4e7",
+    "license": "",
+    "lighting": "左侧有带状亮斑，表格区域偏暗",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P45_4.png",
+    "pre_read": "no",
+    "product_id": "P45",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732154+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          358,
+          1004,
+          998,
+          1062
+        ],
+        "row_label": "energy_row",
+        "text": "能量 154kJ 2%",
+        "yolo": [
+          0.5296875,
+          0.6055099648300117,
+          0.5,
+          0.0339976553341149
+        ]
+      },
+      {
+        "bbox": [
+          358,
+          1054,
+          998,
+          1110
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 0.6g 1%",
+        "yolo": [
+          0.5296875,
+          0.634232121922626,
+          0.5,
+          0.0328253223915592
+        ]
+      },
+      {
+        "bbox": [
+          358,
+          1320,
+          1002,
+          1384
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 75mg 4%",
+        "yolo": [
+          0.53125,
+          0.7924970691676435,
+          0.503125,
+          0.03751465416178192
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "f9dbc85127eff05862fb6c43ed42346ffe3583144210aa62d4a96fd443b4e4e7",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "28",
+    "width": 1280
+  },
+  {
+    "angle_deg": "8",
+    "annotation_id": "29",
+    "annotation_sha256": "a8449d6a54f12d25dc61ddbb592ee30220c250e3b5e99a4bb4de98b9e5a3e514",
+    "barcode": "6978910183356",
+    "basis": "100g",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P46_1",
+    "image_sha256": "2d1bc1a9102f25e66e8b061db9a048c6be383aedc42a1ed04f5413f5f173cbdb",
+    "license": "",
+    "lighting": "上部较亮，中下部有柔和阴影",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P46_1.png",
+    "pre_read": "no",
+    "product_id": "P46",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732181+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          228,
+          1038,
+          682,
+          1080
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2314千焦 28%",
+        "yolo": [
+          0.35546875,
+          0.6207502930832356,
+          0.3546875,
+          0.02461899179366938
+        ]
+      },
+      {
+        "bbox": [
+          228,
+          1072,
+          682,
+          1114
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 7.2克 12%",
+        "yolo": [
+          0.35546875,
+          0.6406799531066824,
+          0.3546875,
+          0.02461899179366938
+        ]
+      },
+      {
+        "bbox": [
+          225,
+          1310,
+          685,
+          1352
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 247毫克 12%",
+        "yolo": [
+          0.35546875,
+          0.7801875732708089,
+          0.359375,
+          0.024618991793669522
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "2d1bc1a9102f25e66e8b061db9a048c6be383aedc42a1ed04f5413f5f173cbdb",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "29",
+    "width": 1280
+  },
+  {
+    "angle_deg": "50",
+    "annotation_id": "30",
+    "annotation_sha256": "5f51b67bc4708cb7f32003c97a9eadbf92bf277a6c7e0a4ba1ddf34adff28f38",
+    "barcode": "6978910183356",
+    "basis": "100g",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P46_2",
+    "image_sha256": "bd319c82d9416929e956cb139ff0cb162445f17f6c39b0a61131f54c7c86249e",
+    "license": "",
+    "lighting": "表格处光线柔和，远端略暗",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P46_2.png",
+    "pre_read": "no",
+    "product_id": "P46",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732208+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          188,
+          788,
+          678,
+          828
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2314千焦 28%",
+        "yolo": [
+          0.33828125,
+          0.47362250879249707,
+          0.3828125,
+          0.02344665885111368
+        ]
+      },
+      {
+        "bbox": [
+          182,
+          816,
+          682,
+          856
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 7.2克 12%",
+        "yolo": [
+          0.3375,
+          0.4900351699882766,
+          0.390625,
+          0.023446658851113755
+        ]
+      },
+      {
+        "bbox": [
+          148,
+          1004,
+          698,
+          1046
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 247毫克 12%",
+        "yolo": [
+          0.33046875,
+          0.6008206330597889,
+          0.4296875,
+          0.02461899179366938
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "bd319c82d9416929e956cb139ff0cb162445f17f6c39b0a61131f54c7c86249e",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "30",
+    "width": 1280
+  },
+  {
+    "angle_deg": "25",
+    "annotation_id": "31",
+    "annotation_sha256": "63c1f4070ff299c140456bd669e93a8267822d20b86aa671cc34aa7fad4689aa",
+    "barcode": "6978910183356",
+    "basis": "100g",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P46_3",
+    "image_sha256": "32095f729f45a8051fdd1718c1758145da7bcccb3fe261660a0d406feee94982",
+    "license": "",
+    "lighting": "上部偏暗，表格受光较均匀",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P46_3.png",
+    "pre_read": "no",
+    "product_id": "P46",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732234+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          358,
+          768,
+          788,
+          816
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2314千焦 28%",
+        "yolo": [
+          0.44765625,
+          0.46424384525205153,
+          0.3359375,
+          0.028135990621336475
+        ]
+      },
+      {
+        "bbox": [
+          355,
+          800,
+          788,
+          846
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 7.2克 12%",
+        "yolo": [
+          0.446484375,
+          0.48241500586166475,
+          0.33828125,
+          0.026963657678780777
+        ]
+      },
+      {
+        "bbox": [
+          338,
+          1026,
+          788,
+          1072
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 247毫克 12%",
+        "yolo": [
+          0.43984375,
+          0.6148886283704572,
+          0.3515625,
+          0.026963657678780777
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "32095f729f45a8051fdd1718c1758145da7bcccb3fe261660a0d406feee94982",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "31",
+    "width": 1280
+  },
+  {
+    "angle_deg": "6",
+    "annotation_id": "32",
+    "annotation_sha256": "573ebafd5cdda2892c07bb4e3c282b9fbbf53f10a6b5e1410bea555a0780c365",
+    "barcode": "6978910183356",
+    "basis": "100g",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P46_4",
+    "image_sha256": "e6b927e07f560798db0aa67d016e622257d29b4110377adf32b910b0b6e74796",
+    "license": "",
+    "lighting": "整体偏暗，右侧阴影较重，左下角有亮区",
+    "main_error": "未判定",
+    "material": "纸盒",
+    "path": "data_assets/desensitized/P46_4.png",
+    "pre_read": "no",
+    "product_id": "P46",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732259+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          215,
+          888,
+          692,
+          936
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2314千焦 28%",
+        "yolo": [
+          0.354296875,
+          0.5345838218053928,
+          0.37265625,
+          0.028135990621336475
+        ]
+      },
+      {
+        "bbox": [
+          212,
+          934,
+          692,
+          978
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 7.2克 12%",
+        "yolo": [
+          0.353125,
+          0.5603751465416178,
+          0.375,
+          0.02579132473622508
+        ]
+      },
+      {
+        "bbox": [
+          205,
+          1194,
+          692,
+          1236
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 247毫克 12%",
+        "yolo": [
+          0.350390625,
+          0.7121922626025793,
+          0.38046875,
+          0.02461899179366938
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "e6b927e07f560798db0aa67d016e622257d29b4110377adf32b910b0b6e74796",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "32",
+    "width": 1280
+  },
+  {
+    "angle_deg": "10",
+    "annotation_id": "33",
+    "annotation_sha256": "01930f7062564076d53aa4d5effa3f44be4a55cfa85d07a981e5fa121685fccf",
+    "barcode": "6921718086282",
+    "basis": "100g",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P47_1",
+    "image_sha256": "476bcf9d836ed8f047de8dfe059a664bf97f1b6e79bea0f1998716013de6603a",
+    "license": "",
+    "lighting": "偏暗，标签受光较均匀",
+    "main_error": "未判定",
+    "material": "玻璃瓶",
+    "path": "data_assets/desensitized/P47_1.png",
+    "pre_read": "no",
+    "product_id": "P47",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732285+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          360,
+          685,
+          778,
+          730
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1289kJ 15%",
+        "yolo": [
+          0.44453125,
+          0.41471277842907384,
+          0.3265625,
+          0.026377491207502927
+        ]
+      },
+      {
+        "bbox": [
+          360,
+          732,
+          778,
+          774
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 4.6g 8%",
+        "yolo": [
+          0.44453125,
+          0.44138335287221575,
+          0.3265625,
+          0.02461899179366938
+        ]
+      },
+      {
+        "bbox": [
+          360,
+          935,
+          788,
+          982
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 3576mg 179%",
+        "yolo": [
+          0.4484375,
+          0.5618405627198125,
+          0.334375,
+          0.027549824150058626
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "476bcf9d836ed8f047de8dfe059a664bf97f1b6e79bea0f1998716013de6603a",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "33",
+    "width": 1280
+  },
+  {
+    "angle_deg": "35",
+    "annotation_id": "34",
+    "annotation_sha256": "407a12d4c2e51512207f29ac7438c85ed6d80dc80e852ff9e520706adbb86233",
+    "barcode": "6921718086282",
+    "basis": "100g",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P47_2",
+    "image_sha256": "ac28a60c6921dda97b50dc2eaca3e6071174e70257025d78c116ab0135be3bb5",
+    "license": "",
+    "lighting": "整体偏暗，标签中部较亮",
+    "main_error": "未判定",
+    "material": "玻璃瓶",
+    "path": "data_assets/desensitized/P47_2.png",
+    "pre_read": "no",
+    "product_id": "P47",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732310+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          485,
+          1038,
+          882,
+          1094
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1289kJ 15%",
+        "yolo": [
+          0.533984375,
+          0.6248534583821805,
+          0.31015625,
+          0.0328253223915592
+        ]
+      },
+      {
+        "bbox": [
+          485,
+          1074,
+          885,
+          1126
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 4.6g 8%",
+        "yolo": [
+          0.53515625,
+          0.6447831184056273,
+          0.3125,
+          0.03048065650644773
+        ]
+      },
+      {
+        "bbox": [
+          472,
+          1242,
+          898,
+          1296
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 3576mg 179%",
+        "yolo": [
+          0.53515625,
+          0.7438452520515827,
+          0.3328125,
+          0.03165298944900357
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "ac28a60c6921dda97b50dc2eaca3e6071174e70257025d78c116ab0135be3bb5",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "34",
+    "width": 1280
+  },
+  {
+    "angle_deg": "14",
+    "annotation_id": "35",
+    "annotation_sha256": "a4f0447f9bd5de8a9032d2e25f569c4be721e63338f3d5d0a67180bd138b3636",
+    "barcode": "6921718086282",
+    "basis": "100g",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P47_3",
+    "image_sha256": "d324f0c287917dcd9d2445854ac08dd99f1bb351014374cc78516de9cf230f02",
+    "license": "",
+    "lighting": "标签较亮，有条状反光",
+    "main_error": "未判定",
+    "material": "玻璃瓶",
+    "path": "data_assets/desensitized/P47_3.png",
+    "pre_read": "no",
+    "product_id": "P47",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732336+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          328,
+          842,
+          685,
+          888
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1289kJ 15%",
+        "yolo": [
+          0.395703125,
+          0.5070339976553341,
+          0.27890625,
+          0.026963657678780777
+        ]
+      },
+      {
+        "bbox": [
+          328,
+          876,
+          685,
+          922
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 4.6g 8%",
+        "yolo": [
+          0.395703125,
+          0.5269636576787807,
+          0.27890625,
+          0.026963657678780777
+        ]
+      },
+      {
+        "bbox": [
+          322,
+          1052,
+          692,
+          1098
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 3576mg 179%",
+        "yolo": [
+          0.39609375,
+          0.6301289566236812,
+          0.2890625,
+          0.026963657678780777
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "d324f0c287917dcd9d2445854ac08dd99f1bb351014374cc78516de9cf230f02",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "35",
+    "width": 1280
+  },
+  {
+    "angle_deg": "8",
+    "annotation_id": "36",
+    "annotation_sha256": "aa94e50eba30d6be596e8303dec058eab1f84c8ce8b5c6bac11111df6df93bd2",
+    "barcode": "6921718086282",
+    "basis": "100g",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P47_4",
+    "image_sha256": "5d04b0d8fb62ff5627ec7cf5e5039491b05a864447b69b8eca45b74a286fa3e1",
+    "license": "",
+    "lighting": "弱光，左亮右暗",
+    "main_error": "未判定",
+    "material": "玻璃瓶",
+    "path": "data_assets/desensitized/P47_4.png",
+    "pre_read": "no",
+    "product_id": "P47",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732361+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          330,
+          886,
+          695,
+          928
+        ],
+        "row_label": "energy_row",
+        "text": "能量 1289kJ 15%",
+        "yolo": [
+          0.400390625,
+          0.5316529894490035,
+          0.28515625,
+          0.02461899179366938
+        ]
+      },
+      {
+        "bbox": [
+          330,
+          922,
+          695,
+          962
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 4.6g 8%",
+        "yolo": [
+          0.400390625,
+          0.552168815943728,
+          0.28515625,
+          0.02344665885111368
+        ]
+      },
+      {
+        "bbox": [
+          330,
+          1066,
+          702,
+          1108
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 3576mg 179%",
+        "yolo": [
+          0.403125,
+          0.6371629542790153,
+          0.290625,
+          0.02461899179366938
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "5d04b0d8fb62ff5627ec7cf5e5039491b05a864447b69b8eca45b74a286fa3e1",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "36",
+    "width": 1280
+  },
+  {
+    "angle_deg": "12",
+    "annotation_id": "37",
+    "annotation_sha256": "1f26b30db1ef0c18c0b9974f85531352c966f10c74806977506c918a199c90b2",
+    "barcode": "6911988011633",
+    "basis": "serving",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P48_1",
+    "image_sha256": "b6311113f448de2b5979d548061b3fc5eb40bf1d0a0efa06e616936b44570b07",
+    "license": "",
+    "lighting": "袋面较亮，封口有反光",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P48_1.png",
+    "pre_read": "no",
+    "product_id": "P48",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732387+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          358,
+          550,
+          718,
+          598
+        ],
+        "row_label": "energy_row",
+        "text": "能量 289kJ 3%",
+        "yolo": [
+          0.4203125,
+          0.33645955451348186,
+          0.28125,
+          0.028135990621336406
+        ]
+      },
+      {
+        "bbox": [
+          358,
+          602,
+          718,
+          646
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 1.9g 3%",
+        "yolo": [
+          0.4203125,
+          0.365767878077374,
+          0.28125,
+          0.02579132473622508
+        ]
+      },
+      {
+        "bbox": [
+          365,
+          892,
+          712,
+          936
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 50mg 3%",
+        "yolo": [
+          0.420703125,
+          0.5357561547479485,
+          0.27109375,
+          0.02579132473622508
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "20",
+    "serving_unit": "g",
+    "sha256": "b6311113f448de2b5979d548061b3fc5eb40bf1d0a0efa06e616936b44570b07",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "37",
+    "width": 1280
+  },
+  {
+    "angle_deg": "24",
+    "annotation_id": "38",
+    "annotation_sha256": "a6ef3f5ab822cd2ddd5c39ec3df98f425a9a5492de3a37afa2695f5ca7c973d8",
+    "barcode": "6911988011633",
+    "basis": "serving",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P48_2",
+    "image_sha256": "5a7d41ac95b3f9ab0fa8efe0596f6fc677f8d4cf810a12cdc31dbb5e431fa857",
+    "license": "",
+    "lighting": "明暗不均，左侧阴影较重，右上方反光",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P48_2.png",
+    "pre_read": "no",
+    "product_id": "P48",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732412+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          330,
+          888,
+          765,
+          946
+        ],
+        "row_label": "energy_row",
+        "text": "能量 289kJ 3%",
+        "yolo": [
+          0.427734375,
+          0.5375146541617819,
+          0.33984375,
+          0.0339976553341149
+        ]
+      },
+      {
+        "bbox": [
+          330,
+          946,
+          768,
+          998
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 1.9g 3%",
+        "yolo": [
+          0.42890625,
+          0.5697538100820633,
+          0.3421875,
+          0.030480656506447802
+        ]
+      },
+      {
+        "bbox": [
+          330,
+          1292,
+          785,
+          1348
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 50mg 3%",
+        "yolo": [
+          0.435546875,
+          0.7737397420867527,
+          0.35546875,
+          0.03282532239155927
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "20",
+    "serving_unit": "g",
+    "sha256": "5a7d41ac95b3f9ab0fa8efe0596f6fc677f8d4cf810a12cdc31dbb5e431fa857",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "38",
+    "width": 1280
+  },
+  {
+    "angle_deg": "12",
+    "annotation_id": "39",
+    "annotation_sha256": "92e76bdac1a7382b021341cd664452a9aaa1643c5dfecc220f8db579cd1d6393",
+    "barcode": "6911988011633",
+    "basis": "serving",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P48_3",
+    "image_sha256": "2efeeb52e5ba784376f3b635f53e2b1c1cb442d0943c8b4b37195b5667678076",
+    "license": "",
+    "lighting": "袋面偏亮，表格有多处反光",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P48_3.png",
+    "pre_read": "no",
+    "product_id": "P48",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732437+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          608,
+          712,
+          1062,
+          765
+        ],
+        "row_label": "energy_row",
+        "text": "能量 289kJ 3%",
+        "yolo": [
+          0.65234375,
+          0.43288393903868694,
+          0.3546875,
+          0.03106682297772572
+        ]
+      },
+      {
+        "bbox": [
+          605,
+          760,
+          1062,
+          812
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 1.9g 3%",
+        "yolo": [
+          0.651171875,
+          0.46072684642438455,
+          0.35703125,
+          0.03048065650644787
+        ]
+      },
+      {
+        "bbox": [
+          595,
+          1132,
+          1062,
+          1192
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 50mg 3%",
+        "yolo": [
+          0.647265625,
+          0.6811254396248535,
+          0.36484375,
+          0.035169988276670665
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "20",
+    "serving_unit": "g",
+    "sha256": "2efeeb52e5ba784376f3b635f53e2b1c1cb442d0943c8b4b37195b5667678076",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "39",
+    "width": 1280
+  },
+  {
+    "angle_deg": "6",
+    "annotation_id": "40",
+    "annotation_sha256": "9e08aa3ddeb57501bc044543eef67144f9171678237ab57946f0ed9c0e67bd6a",
+    "barcode": "6911988011633",
+    "basis": "serving",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P48_4",
+    "image_sha256": "120c70e45a63198c6af91422c3649e46061b65509b70f3be8d98810334dc9aa7",
+    "license": "",
+    "lighting": "弱光，左侧有明显阴影",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P48_4.png",
+    "pre_read": "no",
+    "product_id": "P48",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732463+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          510,
+          812,
+          912,
+          865
+        ],
+        "row_label": "energy_row",
+        "text": "能量 289kJ 3%",
+        "yolo": [
+          0.55546875,
+          0.4915005861664713,
+          0.3140625,
+          0.03106682297772565
+        ]
+      },
+      {
+        "bbox": [
+          510,
+          862,
+          912,
+          912
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 1.9g 3%",
+        "yolo": [
+          0.55546875,
+          0.5199296600234466,
+          0.3140625,
+          0.029308323563892173
+        ]
+      },
+      {
+        "bbox": [
+          512,
+          1205,
+          912,
+          1258
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 50mg 3%",
+        "yolo": [
+          0.55625,
+          0.7218640093786636,
+          0.3125,
+          0.03106682297772565
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "20",
+    "serving_unit": "g",
+    "sha256": "120c70e45a63198c6af91422c3649e46061b65509b70f3be8d98810334dc9aa7",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "40",
+    "width": 1280
+  },
+  {
+    "angle_deg": "4",
+    "annotation_id": "41",
+    "annotation_sha256": "28a3bc02af41e97cd86e1d18ba309fb717db8874a67075c9d00a95d2ac09182e",
+    "barcode": "6972423972582",
+    "basis": "100g",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P49_1",
+    "image_sha256": "bbc60596cd69f2da9517e29ef02c2c8235f8724e40fe911b5beab18fdcd95950",
+    "license": "",
+    "lighting": "标签受光均匀，金属面左上较亮",
+    "main_error": "未判定",
+    "material": "金属盒",
+    "path": "data_assets/desensitized/P49_1.png",
+    "pre_read": "no",
+    "product_id": "P49",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732488+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          482,
+          848,
+          838,
+          888
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2523千焦 30%",
+        "yolo": [
+          0.515625,
+          0.5087924970691676,
+          0.278125,
+          0.023446658851113755
+        ]
+      },
+      {
+        "bbox": [
+          482,
+          882,
+          838,
+          918
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 12.9克 22%",
+        "yolo": [
+          0.515625,
+          0.5275498241500586,
+          0.278125,
+          0.021101992966002358
+        ]
+      },
+      {
+        "bbox": [
+          482,
+          1044,
+          838,
+          1082
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 81毫克 4%",
+        "yolo": [
+          0.515625,
+          0.623094958968347,
+          0.278125,
+          0.022274325908558056
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "bbc60596cd69f2da9517e29ef02c2c8235f8724e40fe911b5beab18fdcd95950",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "41",
+    "width": 1280
+  },
+  {
+    "angle_deg": "34",
+    "annotation_id": "42",
+    "annotation_sha256": "722c58c45f9d99b4d01ab22288344ffb136e22548e4dd3f4128ae31811d5ccaf",
+    "barcode": "6972423972582",
+    "basis": "100g",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P49_2",
+    "image_sha256": "d6eef2266e01da71c4c478fcbd7208164b160b1d83c1cfda482dd2dfbd60e083",
+    "license": "",
+    "lighting": "光线适中，左下金属面有反光",
+    "main_error": "未判定",
+    "material": "金属盒",
+    "path": "data_assets/desensitized/P49_2.png",
+    "pre_read": "no",
+    "product_id": "P49",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732513+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          432,
+          1018,
+          765,
+          1052
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2523千焦 30%",
+        "yolo": [
+          0.467578125,
+          0.6066822977725674,
+          0.26015625,
+          0.01992966002344673
+        ]
+      },
+      {
+        "bbox": [
+          432,
+          1046,
+          765,
+          1080
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 12.9克 22%",
+        "yolo": [
+          0.467578125,
+          0.623094958968347,
+          0.26015625,
+          0.01992966002344666
+        ]
+      },
+      {
+        "bbox": [
+          422,
+          1185,
+          768,
+          1218
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 81毫克 4%",
+        "yolo": [
+          0.46484375,
+          0.7042790152403282,
+          0.2703125,
+          0.01934349355216881
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "d6eef2266e01da71c4c478fcbd7208164b160b1d83c1cfda482dd2dfbd60e083",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "42",
+    "width": 1280
+  },
+  {
+    "angle_deg": "11",
+    "annotation_id": "43",
+    "annotation_sha256": "6ae6ab63451be9f9c5f0d13fe2029be9c9badc1a0ebf5e2e71339c14940c6539",
+    "barcode": "6972423972582",
+    "basis": "100g",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P49_3",
+    "image_sha256": "68736c7b83f16b8b8aee1216616117878122e61f60297ba7cf361f4d1bc0f881",
+    "license": "",
+    "lighting": "较亮，标签下方金属面有强反光",
+    "main_error": "未判定",
+    "material": "金属盒",
+    "path": "data_assets/desensitized/P49_3.png",
+    "pre_read": "no",
+    "product_id": "P49",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732538+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          498,
+          870,
+          795,
+          902
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2523千焦 30%",
+        "yolo": [
+          0.505078125,
+          0.5193434935521688,
+          0.23203125,
+          0.01875732708089096
+        ]
+      },
+      {
+        "bbox": [
+          498,
+          896,
+          795,
+          928
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 12.9克 22%",
+        "yolo": [
+          0.505078125,
+          0.5345838218053928,
+          0.23203125,
+          0.01875732708089096
+        ]
+      },
+      {
+        "bbox": [
+          498,
+          1018,
+          795,
+          1052
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 81毫克 4%",
+        "yolo": [
+          0.505078125,
+          0.6066822977725674,
+          0.23203125,
+          0.01992966002344673
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "68736c7b83f16b8b8aee1216616117878122e61f60297ba7cf361f4d1bc0f881",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "43",
+    "width": 1280
+  },
+  {
+    "angle_deg": "10",
+    "annotation_id": "44",
+    "annotation_sha256": "ed4b3b6443412ed9bde4998f87c046a9150621f594c7aa28b56bdc6179cdd4e6",
+    "barcode": "6972423972582",
+    "basis": "100g",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P49_4",
+    "image_sha256": "a76007e92913f93caf6689fa5b4e77543eb48f4de21707228905155d5a551a52",
+    "license": "",
+    "lighting": "标签偏暗，上方有大面积阴影",
+    "main_error": "未判定",
+    "material": "金属盒",
+    "path": "data_assets/desensitized/P49_4.png",
+    "pre_read": "no",
+    "product_id": "P49",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732562+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          452,
+          1130,
+          808,
+          1168
+        ],
+        "row_label": "energy_row",
+        "text": "能量 2523千焦 30%",
+        "yolo": [
+          0.4921875,
+          0.6735052754982415,
+          0.278125,
+          0.022274325908558126
+        ]
+      },
+      {
+        "bbox": [
+          452,
+          1162,
+          808,
+          1198
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 12.9克 22%",
+        "yolo": [
+          0.4921875,
+          0.6916764361078546,
+          0.278125,
+          0.021101992966002285
+        ]
+      },
+      {
+        "bbox": [
+          452,
+          1340,
+          812,
+          1378
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 81毫克 4%",
+        "yolo": [
+          0.49375,
+          0.7966002344665885,
+          0.28125,
+          0.022274325908557983
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "a76007e92913f93caf6689fa5b4e77543eb48f4de21707228905155d5a551a52",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "44",
+    "width": 1280
+  },
+  {
+    "angle_deg": "8",
+    "annotation_id": "45",
+    "annotation_sha256": "30ec02db4da1f91f20c6ff53cc37c9f21daa0fcd15748d0bbe281368568bc33a",
+    "barcode": "6974826887388",
+    "basis": "100g",
+    "condition": "clear",
+    "height": 1706,
+    "image_id": "P50_1",
+    "image_sha256": "7328a8e529cded7ff2aee0ff4102b1bfdb66757164a2cfab232131b8f0739d49",
+    "license": "",
+    "lighting": "袋面明暗不均，上方褶皱反光明显",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P50_1.png",
+    "pre_read": "no",
+    "product_id": "P50",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732587+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          295,
+          898,
+          902,
+          956
+        ],
+        "row_label": "energy_row",
+        "text": "能量 542千焦 6%",
+        "yolo": [
+          0.467578125,
+          0.5433763188745604,
+          0.47421875,
+          0.0339976553341149
+        ]
+      },
+      {
+        "bbox": [
+          295,
+          946,
+          902,
+          1002
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 29.2克 49%",
+        "yolo": [
+          0.467578125,
+          0.570926143024619,
+          0.47421875,
+          0.0328253223915592
+        ]
+      },
+      {
+        "bbox": [
+          295,
+          1158,
+          902,
+          1214
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 57毫克 3%",
+        "yolo": [
+          0.467578125,
+          0.6951934349355217,
+          0.47421875,
+          0.03282532239155927
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "7328a8e529cded7ff2aee0ff4102b1bfdb66757164a2cfab232131b8f0739d49",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "45",
+    "width": 1280
+  },
+  {
+    "angle_deg": "27",
+    "annotation_id": "46",
+    "annotation_sha256": "efc1579ff4a00248cfa0350743a518820e7e7631c5e875582fb585939b749266",
+    "barcode": "6974826887388",
+    "basis": "100g",
+    "condition": "tilt",
+    "height": 1706,
+    "image_id": "P50_2",
+    "image_sha256": "2757e1ab8a3cbad9d4b28e8839848da608ab5d21732941ace5d1ca690e315c0b",
+    "license": "",
+    "lighting": "袋面较亮，褶皱有条带状反光",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P50_2.png",
+    "pre_read": "no",
+    "product_id": "P50",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732612+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          245,
+          1045,
+          825,
+          1098
+        ],
+        "row_label": "energy_row",
+        "text": "能量 542千焦 6%",
+        "yolo": [
+          0.41796875,
+          0.6280773739742087,
+          0.453125,
+          0.03106682297772572
+        ]
+      },
+      {
+        "bbox": [
+          242,
+          1088,
+          825,
+          1142
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 29.2克 49%",
+        "yolo": [
+          0.416796875,
+          0.6535756154747949,
+          0.45546875,
+          0.03165298944900357
+        ]
+      },
+      {
+        "bbox": [
+          220,
+          1310,
+          828,
+          1365
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 57毫克 3%",
+        "yolo": [
+          0.409375,
+          0.7839976553341148,
+          0.475,
+          0.03223915592028135
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "2757e1ab8a3cbad9d4b28e8839848da608ab5d21732941ace5d1ca690e315c0b",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "46",
+    "width": 1280
+  },
+  {
+    "angle_deg": "12",
+    "annotation_id": "47",
+    "annotation_sha256": "6307d6c4a49bdd9d726a724b29624c38622b08548cc39a6683567307de4bd18e",
+    "barcode": "6974826887388",
+    "basis": "100g",
+    "condition": "glare",
+    "height": 1706,
+    "image_id": "P50_3",
+    "image_sha256": "a140c3444b42201e5f1404e5ee93f515f0a5b849c4d52d0598bda86e098aacaf",
+    "license": "",
+    "lighting": "亮度适中，褶皱处有局部反光",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P50_3.png",
+    "pre_read": "no",
+    "product_id": "P50",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732637+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          150,
+          932,
+          742,
+          978
+        ],
+        "row_label": "energy_row",
+        "text": "能量 542千焦 6%",
+        "yolo": [
+          0.3484375,
+          0.55978898007034,
+          0.4625,
+          0.026963657678780777
+        ]
+      },
+      {
+        "bbox": [
+          150,
+          972,
+          742,
+          1018
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 29.2克 49%",
+        "yolo": [
+          0.3484375,
+          0.5832356389214537,
+          0.4625,
+          0.026963657678780707
+        ]
+      },
+      {
+        "bbox": [
+          150,
+          1202,
+          742,
+          1265
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 57毫克 3%",
+        "yolo": [
+          0.3484375,
+          0.7230363423212193,
+          0.4625,
+          0.03692848769050414
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "a140c3444b42201e5f1404e5ee93f515f0a5b849c4d52d0598bda86e098aacaf",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "47",
+    "width": 1280
+  },
+  {
+    "angle_deg": "7",
+    "annotation_id": "48",
+    "annotation_sha256": "2325fe3028bdea6be0652b5f1925039f8c8855ea1910fb895f224a5997da7b52",
+    "barcode": "6974826887388",
+    "basis": "100g",
+    "condition": "low_light",
+    "height": 1706,
+    "image_id": "P50_4",
+    "image_sha256": "9ca30182ace49f59f0648c93f89db125cebd5b8cc4686669e2291edf65ba7ff6",
+    "license": "",
+    "lighting": "弱光，袋面中部有细长反光",
+    "main_error": "未判定",
+    "material": "塑料软袋",
+    "path": "data_assets/desensitized/P50_4.png",
+    "pre_read": "no",
+    "product_id": "P50",
+    "r0_prelabel": "",
+    "reason": "evaluation",
+    "reviewed_at": "2026-12-25T09:29:57.732661+00:00",
+    "reviewer": "shh",
+    "round": "locked_test",
+    "rows": [
+      {
+        "bbox": [
+          265,
+          845,
+          912,
+          896
+        ],
+        "row_label": "energy_row",
+        "text": "能量 542千焦 6%",
+        "yolo": [
+          0.459765625,
+          0.5102579132473622,
+          0.50546875,
+          0.029894490035169953
+        ]
+      },
+      {
+        "bbox": [
+          265,
+          892,
+          912,
+          942
+        ],
+        "row_label": "protein_row",
+        "text": "蛋白质 29.2克 49%",
+        "yolo": [
+          0.459765625,
+          0.5375146541617819,
+          0.50546875,
+          0.029308323563892104
+        ]
+      },
+      {
+        "bbox": [
+          258,
+          1125,
+          912,
+          1185
+        ],
+        "row_label": "sodium_row",
+        "text": "钠 57毫克 3%",
+        "yolo": [
+          0.45703125,
+          0.6770222743259086,
+          0.5109375,
+          0.035169988276670526
+        ]
+      }
+    ],
+    "selection_group": "",
+    "serving_size": "",
+    "serving_unit": "",
+    "sha256": "9ca30182ace49f59f0648c93f89db125cebd5b8cc4686669e2291edf65ba7ff6",
+    "source": "self",
+    "source_url": "",
+    "split": "locked_test",
+    "task_id": "48",
+    "width": 1280
+  }
+]

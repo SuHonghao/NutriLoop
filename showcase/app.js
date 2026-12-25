@@ -111,7 +111,7 @@
         $('tag-collect').textContent = `${ck.freeze.freeze.preflight_verified} 已冻`;
       }
       if ($('tag-blind') && ck.r1) {
-        $('tag-blind').textContent = `R1 · ${ck.r1.union} 待审`;
+        $('tag-blind').textContent = repoStatus.has_final_ledger ? 'R1–R3 完成' : `R1 · ${ck.r1.union} 待审`;
       }
       $('tag-assets').textContent = repoStatus.snapshots.length
         ? `${repoStatus.snapshots.length} 套`
@@ -563,6 +563,10 @@
           }).join('')}
         </tbody>
       </table>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:16px;">
+        <img src="/reports/final_supplement/tradeoff.svg" alt="精度—时延—体积权衡图" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;">
+        <img src="/reports/final/errors.svg" alt="终局主错因分布图" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;">
+      </div>
     `;
   }
 

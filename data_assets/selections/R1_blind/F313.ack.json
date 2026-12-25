@@ -1,0 +1,9 @@
+{
+  "created_at": "2026-12-23T20:49:20.308883+00:00",
+  "elapsed_seconds": 2.134317458,
+  "image_id": "F313",
+  "prediction_sha256": "7a2ddb1c145019f1c99b7346be961af467bc47f0ea39de94b65aa9c299d36751",
+  "recovered_timer": false,
+  "started_at": "2026-12-23T20:49:18.173638+00:00",
+  "vote_sha256": "64485cf963ce723d3bd3b40affd6265d7b46de038ce0da9c75d96f2ab195e09e"
+}

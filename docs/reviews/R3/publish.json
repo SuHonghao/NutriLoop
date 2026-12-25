@@ -1,0 +1,11 @@
+{
+  "R3_feedback": "e8e38f499bcfe14d9c594178e4612d0079d10601606cdf21e122583baeb9b8ae",
+  "R3_labor": "fc6514c01e10091258f5c3b9152c38bfaeb1dad64bdf101428993c4c1bc419b2",
+  "R3_random": "37f0f73c74d58e9bf6dff939a2fa24c33f5bb2fef3b68627d0067a5aaa1a1bd1",
+  "images_per_branch": 84,
+  "review_receipt": "9d5c744e18a62f2cd60d97c89bfef9d0e74e344f9cc5c178e8c301a76de2b206",
+  "round": "R3",
+  "rows_per_branch": 252,
+  "scratch/R3/review-decisions.json": "aa3c66c6580a91342324abfe0a36ccfefef395fcf4a72784fec0c94ba28829b8",
+  "scratch/R3/review.json": "b712364d50e1d21d9f8218f4680e955685ee1586f9e9aa5b13e92f45dac86321"
+}

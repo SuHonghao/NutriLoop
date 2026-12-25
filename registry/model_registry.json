@@ -1,0 +1,593 @@
+{
+  "R0": {
+    "backend": "native",
+    "completed_steps": {
+      "det": 300,
+      "rec": 300
+    },
+    "config_sha256": "5130dac4e6bd70de1b3594bf176d6347c7f698a1f587d1bd3e2d0ac150bd6c94",
+    "dataset_version": "R0",
+    "elapsed_seconds": 472.7368026273325,
+    "environment": {
+      "path": "artifacts/models/R0/environment.json",
+      "sha256": "5b4074cc1efbcdc1ca770ce84720040526c445568c3cb19003cedb76187b616b"
+    },
+    "evaluation": {
+      "batch_size": 1,
+      "iou": 0.5,
+      "warmup": 3
+    },
+    "git_commit": "35597ee727a8d4f9c8b42d99889b2c9c5bce4f83",
+    "initial": {
+      "alphabet": {
+        "path": "vendor/PaddleOCR/ppocr/utils/ppocr_keys_v1.txt",
+        "sha256": "a1c84d9bdb9ab29043c58896224d32941783eb821629618416dcb08f12886492"
+      },
+      "architecture": {
+        "path": "vendor/PaddleOCR/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml",
+        "sha256": "01afd2f8fb272e3f4f1722b00ff4f4df43bb5a71be8d1d9593b85d9ff2fb4595"
+      },
+      "det": {
+        "path": "pretrained/yolov8n.pt",
+        "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+      },
+      "rec": {
+        "path": "pretrained/ch_PP-OCRv4_rec_train/student.pdparams",
+        "sha256": "b0ad5a6b0ba72548a60f52696f3345d68c249a7c8185cc2fdc53febb2b5bc05d"
+      }
+    },
+    "log": {
+      "path": "artifacts/models/R0/loss.jsonl",
+      "sha256": "e2707cb51b3a4f3d1d33b071d4da9b406d73231e4bd02d19a4cae01431ded862"
+    },
+    "manifest_sha256": "18c34282d32a2320ac386f559219cf7a77ec838be33054b7a5e4af1693e9f9ce",
+    "model_version": "R0",
+    "reproduced_from": null,
+    "stage_seconds": {
+      "det": 366.37575147487223,
+      "rec": 105.1212167404592
+    },
+    "started_at": "2026-12-23T18:46:53.497957+00:00",
+    "thresholds": {
+      "det": 0.05,
+      "rec": 0.9
+    },
+    "train_config_path": "artifacts/models/R0/training.json",
+    "weights": {
+      "det": {
+        "path": "artifacts/models/R0/det.pt",
+        "sha256": "976c77e5571f765a862428f05dcaa47e60c07f0b2a3fafbdbf23d832a5dacf7f"
+      },
+      "rec": {
+        "path": "artifacts/models/R0/rec.pdparams",
+        "sha256": "486a7e04e4ebf51fe8304a02e8b3b169d8e6955b009caf484fc0203536c978af"
+      }
+    }
+  },
+  "R0__fp16": {
+    "backend": "onnx_fp16",
+    "completed_steps": {
+      "det": 300,
+      "rec": 300
+    },
+    "config_sha256": "5130dac4e6bd70de1b3594bf176d6347c7f698a1f587d1bd3e2d0ac150bd6c94",
+    "conversion_seconds": 17.43839152797591,
+    "converted_at": "2026-12-25T07:42:50.442273+00:00",
+    "converted_from": "R0",
+    "dataset_version": "R0",
+    "elapsed_seconds": 472.7368026273325,
+    "environment": {
+      "path": "artifacts/models/R0/environment.json",
+      "sha256": "5b4074cc1efbcdc1ca770ce84720040526c445568c3cb19003cedb76187b616b"
+    },
+    "evaluation": {
+      "batch_size": 1,
+      "iou": 0.5,
+      "warmup": 3
+    },
+    "git_commit": "35597ee727a8d4f9c8b42d99889b2c9c5bce4f83",
+    "initial": {
+      "alphabet": {
+        "path": "vendor/PaddleOCR/ppocr/utils/ppocr_keys_v1.txt",
+        "sha256": "a1c84d9bdb9ab29043c58896224d32941783eb821629618416dcb08f12886492"
+      },
+      "architecture": {
+        "path": "vendor/PaddleOCR/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml",
+        "sha256": "01afd2f8fb272e3f4f1722b00ff4f4df43bb5a71be8d1d9593b85d9ff2fb4595"
+      },
+      "det": {
+        "path": "pretrained/yolov8n.pt",
+        "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+      },
+      "rec": {
+        "path": "pretrained/ch_PP-OCRv4_rec_train/student.pdparams",
+        "sha256": "b0ad5a6b0ba72548a60f52696f3345d68c249a7c8185cc2fdc53febb2b5bc05d"
+      }
+    },
+    "log": {
+      "path": "artifacts/models/R0/loss.jsonl",
+      "sha256": "e2707cb51b3a4f3d1d33b071d4da9b406d73231e4bd02d19a4cae01431ded862"
+    },
+    "manifest_sha256": "18c34282d32a2320ac386f559219cf7a77ec838be33054b7a5e4af1693e9f9ce",
+    "model_version": "R0__fp16",
+    "reproduced_from": null,
+    "stage_seconds": {
+      "det": 366.37575147487223,
+      "rec": 105.1212167404592
+    },
+    "started_at": "2026-12-23T18:46:53.497957+00:00",
+    "thresholds": {
+      "det": 0.05,
+      "rec": 0.9
+    },
+    "train_config_path": "artifacts/models/R0/training.json",
+    "weights": {
+      "det": {
+        "path": "artifacts/models/R0__fp16/det.onnx",
+        "sha256": "a969573f0781ea9677c0b0141c2ab56015b7fee10f5bf97d3519a0c1d3fa72be"
+      },
+      "rec": {
+        "path": "artifacts/models/R0__fp16/rec.onnx",
+        "sha256": "84e5624275447a95158c0fa457e1a50a9b829a541b8e97f40fda2a7ae585aa40"
+      }
+    }
+  },
+  "R0__fp32": {
+    "backend": "onnx_fp32",
+    "completed_steps": {
+      "det": 300,
+      "rec": 300
+    },
+    "config_sha256": "5130dac4e6bd70de1b3594bf176d6347c7f698a1f587d1bd3e2d0ac150bd6c94",
+    "conversion_seconds": 26.71691685199039,
+    "converted_at": "2026-12-25T07:42:12.957676+00:00",
+    "converted_from": "R0",
+    "dataset_version": "R0",
+    "elapsed_seconds": 472.7368026273325,
+    "environment": {
+      "path": "artifacts/models/R0/environment.json",
+      "sha256": "5b4074cc1efbcdc1ca770ce84720040526c445568c3cb19003cedb76187b616b"
+    },
+    "evaluation": {
+      "batch_size": 1,
+      "iou": 0.5,
+      "warmup": 3
+    },
+    "git_commit": "35597ee727a8d4f9c8b42d99889b2c9c5bce4f83",
+    "initial": {
+      "alphabet": {
+        "path": "vendor/PaddleOCR/ppocr/utils/ppocr_keys_v1.txt",
+        "sha256": "a1c84d9bdb9ab29043c58896224d32941783eb821629618416dcb08f12886492"
+      },
+      "architecture": {
+        "path": "vendor/PaddleOCR/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml",
+        "sha256": "01afd2f8fb272e3f4f1722b00ff4f4df43bb5a71be8d1d9593b85d9ff2fb4595"
+      },
+      "det": {
+        "path": "pretrained/yolov8n.pt",
+        "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+      },
+      "rec": {
+        "path": "pretrained/ch_PP-OCRv4_rec_train/student.pdparams",
+        "sha256": "b0ad5a6b0ba72548a60f52696f3345d68c249a7c8185cc2fdc53febb2b5bc05d"
+      }
+    },
+    "log": {
+      "path": "artifacts/models/R0/loss.jsonl",
+      "sha256": "e2707cb51b3a4f3d1d33b071d4da9b406d73231e4bd02d19a4cae01431ded862"
+    },
+    "manifest_sha256": "18c34282d32a2320ac386f559219cf7a77ec838be33054b7a5e4af1693e9f9ce",
+    "model_version": "R0__fp32",
+    "reproduced_from": null,
+    "stage_seconds": {
+      "det": 366.37575147487223,
+      "rec": 105.1212167404592
+    },
+    "started_at": "2026-12-23T18:46:53.497957+00:00",
+    "thresholds": {
+      "det": 0.05,
+      "rec": 0.9
+    },
+    "train_config_path": "artifacts/models/R0/training.json",
+    "weights": {
+      "det": {
+        "path": "artifacts/models/R0__fp32/det.onnx",
+        "sha256": "3f15125e5615d3c6ce619fd557b8dbc4b7dd6e2c318b8e0f240bd2c74a91800e"
+      },
+      "rec": {
+        "path": "artifacts/models/R0__fp32/rec.onnx",
+        "sha256": "6569f06265bf44fe11f629790ea17254849646d3bba8c436fb4bcf0dc73ca053"
+      }
+    }
+  },
+  "R1_feedback": {
+    "backend": "native",
+    "completed_steps": {
+      "det": 300,
+      "rec": 300
+    },
+    "config_sha256": "ff82fdf4276c8b95d1ce2c5fd5c07aa815aa9d916fa472a476c5f62ab7c07192",
+    "dataset_version": "R1_feedback",
+    "elapsed_seconds": 447.0100812180026,
+    "environment": {
+      "path": "artifacts/models/R1_feedback/environment.json",
+      "sha256": "077b9035195e68049ce1b5924bc0685290fcc71f48f903e943e50acdbb582285"
+    },
+    "evaluation": {
+      "batch_size": 1,
+      "iou": 0.5,
+      "warmup": 3
+    },
+    "git_commit": "35597ee727a8d4f9c8b42d99889b2c9c5bce4f83",
+    "initial": {
+      "alphabet": {
+        "path": "vendor/PaddleOCR/ppocr/utils/ppocr_keys_v1.txt",
+        "sha256": "a1c84d9bdb9ab29043c58896224d32941783eb821629618416dcb08f12886492"
+      },
+      "architecture": {
+        "path": "vendor/PaddleOCR/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml",
+        "sha256": "01afd2f8fb272e3f4f1722b00ff4f4df43bb5a71be8d1d9593b85d9ff2fb4595"
+      },
+      "det": {
+        "path": "pretrained/yolov8n.pt",
+        "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+      },
+      "rec": {
+        "path": "pretrained/ch_PP-OCRv4_rec_train/student.pdparams",
+        "sha256": "b0ad5a6b0ba72548a60f52696f3345d68c249a7c8185cc2fdc53febb2b5bc05d"
+      }
+    },
+    "log": {
+      "path": "artifacts/models/R1_feedback/loss.jsonl",
+      "sha256": "0e76f18553b7aba46f00b991b7c091c0120ee54a18ced4bac740c532b238657a"
+    },
+    "manifest_sha256": "603faf6c2c8562169fffe62b6d56eb71fca2f3b5a96936cfe909d7e8430da721",
+    "model_version": "R1_feedback",
+    "reproduced_from": null,
+    "stage_seconds": {
+      "det": 351.2169714430056,
+      "rec": 93.03303052199772
+    },
+    "started_at": "2026-12-25T04:49:26.147152+00:00",
+    "thresholds": {
+      "det": 0.05,
+      "rec": 0.9
+    },
+    "train_config_path": "artifacts/models/R1_feedback/training.json",
+    "weights": {
+      "det": {
+        "path": "artifacts/models/R1_feedback/det.pt",
+        "sha256": "ebc158ad4bf0493449b1dbabb56242ab884fd158240287fe404c355d2d80836e"
+      },
+      "rec": {
+        "path": "artifacts/models/R1_feedback/rec.pdparams",
+        "sha256": "47d0fe3d672a14ef944ede115db38a48077ee317ee9a4d90097a7d6c6f4a2343"
+      }
+    }
+  },
+  "R1_random": {
+    "backend": "native",
+    "completed_steps": {
+      "det": 300,
+      "rec": 300
+    },
+    "config_sha256": "ff82fdf4276c8b95d1ce2c5fd5c07aa815aa9d916fa472a476c5f62ab7c07192",
+    "dataset_version": "R1_random",
+    "elapsed_seconds": 445.65447324900015,
+    "environment": {
+      "path": "artifacts/models/R1_random/environment.json",
+      "sha256": "077b9035195e68049ce1b5924bc0685290fcc71f48f903e943e50acdbb582285"
+    },
+    "evaluation": {
+      "batch_size": 1,
+      "iou": 0.5,
+      "warmup": 3
+    },
+    "git_commit": "35597ee727a8d4f9c8b42d99889b2c9c5bce4f83",
+    "initial": {
+      "alphabet": {
+        "path": "vendor/PaddleOCR/ppocr/utils/ppocr_keys_v1.txt",
+        "sha256": "a1c84d9bdb9ab29043c58896224d32941783eb821629618416dcb08f12886492"
+      },
+      "architecture": {
+        "path": "vendor/PaddleOCR/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml",
+        "sha256": "01afd2f8fb272e3f4f1722b00ff4f4df43bb5a71be8d1d9593b85d9ff2fb4595"
+      },
+      "det": {
+        "path": "pretrained/yolov8n.pt",
+        "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+      },
+      "rec": {
+        "path": "pretrained/ch_PP-OCRv4_rec_train/student.pdparams",
+        "sha256": "b0ad5a6b0ba72548a60f52696f3345d68c249a7c8185cc2fdc53febb2b5bc05d"
+      }
+    },
+    "log": {
+      "path": "artifacts/models/R1_random/loss.jsonl",
+      "sha256": "84fac10fb8b5e2ef4335e68a8cc87efa11f3756965fa03b679abe58006b3e4c1"
+    },
+    "manifest_sha256": "8aebe61cf762c605352937f4e75fa4927e6bef6326dfcc7a8c11a59546d3dc68",
+    "model_version": "R1_random",
+    "reproduced_from": null,
+    "stage_seconds": {
+      "det": 348.9608972870046,
+      "rec": 93.95830263500102
+    },
+    "started_at": "2026-12-25T04:57:11.922886+00:00",
+    "thresholds": {
+      "det": 0.05,
+      "rec": 0.9
+    },
+    "train_config_path": "artifacts/models/R1_random/training.json",
+    "weights": {
+      "det": {
+        "path": "artifacts/models/R1_random/det.pt",
+        "sha256": "36726d6c4d000ee5d290a5d22abcfa741e2266ea85479b281f9f5a6d314aba83"
+      },
+      "rec": {
+        "path": "artifacts/models/R1_random/rec.pdparams",
+        "sha256": "80f1cc9673a1916775513685dfe03bb13c495374676db2d1b74df07b2f6e438e"
+      }
+    }
+  },
+  "R2_feedback": {
+    "backend": "native",
+    "completed_steps": {
+      "det": 300,
+      "rec": 300
+    },
+    "config_sha256": "ff82fdf4276c8b95d1ce2c5fd5c07aa815aa9d916fa472a476c5f62ab7c07192",
+    "dataset_version": "R2_feedback",
+    "elapsed_seconds": 405.45283557100265,
+    "environment": {
+      "path": "artifacts/models/R2_feedback/environment.json",
+      "sha256": "077b9035195e68049ce1b5924bc0685290fcc71f48f903e943e50acdbb582285"
+    },
+    "evaluation": {
+      "batch_size": 1,
+      "iou": 0.5,
+      "warmup": 3
+    },
+    "git_commit": "35597ee727a8d4f9c8b42d99889b2c9c5bce4f83",
+    "initial": {
+      "alphabet": {
+        "path": "vendor/PaddleOCR/ppocr/utils/ppocr_keys_v1.txt",
+        "sha256": "a1c84d9bdb9ab29043c58896224d32941783eb821629618416dcb08f12886492"
+      },
+      "architecture": {
+        "path": "vendor/PaddleOCR/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml",
+        "sha256": "01afd2f8fb272e3f4f1722b00ff4f4df43bb5a71be8d1d9593b85d9ff2fb4595"
+      },
+      "det": {
+        "path": "pretrained/yolov8n.pt",
+        "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+      },
+      "rec": {
+        "path": "pretrained/ch_PP-OCRv4_rec_train/student.pdparams",
+        "sha256": "b0ad5a6b0ba72548a60f52696f3345d68c249a7c8185cc2fdc53febb2b5bc05d"
+      }
+    },
+    "log": {
+      "path": "artifacts/models/R2_feedback/loss.jsonl",
+      "sha256": "c05c4bc73463555cde471277bb0b63860644a4745aee678fdce576bedce9fa83"
+    },
+    "manifest_sha256": "37152f634f00c489b1ae71f69fe9d1187700772fa1d6530cdaa0976e2b9a1aa0",
+    "model_version": "R2_feedback",
+    "reproduced_from": null,
+    "stage_seconds": {
+      "det": 305.05990193600155,
+      "rec": 94.668557590001
+    },
+    "started_at": "2026-12-25T06:38:50.529485+00:00",
+    "thresholds": {
+      "det": 0.05,
+      "rec": 0.9
+    },
+    "train_config_path": "artifacts/models/R2_feedback/training.json",
+    "weights": {
+      "det": {
+        "path": "artifacts/models/R2_feedback/det.pt",
+        "sha256": "6ccc61f3b91ecdd92de99a46f26d00667b20cee8bced1591bfe1442b97ce95a8"
+      },
+      "rec": {
+        "path": "artifacts/models/R2_feedback/rec.pdparams",
+        "sha256": "7b035b2881f26903ffc4ebca879db3aee3fcfe65cc8897144ebc83c81e9d608e"
+      }
+    }
+  },
+  "R2_random": {
+    "backend": "native",
+    "completed_steps": {
+      "det": 300,
+      "rec": 300
+    },
+    "config_sha256": "ff82fdf4276c8b95d1ce2c5fd5c07aa815aa9d916fa472a476c5f62ab7c07192",
+    "dataset_version": "R2_random",
+    "elapsed_seconds": 411.056350400002,
+    "environment": {
+      "path": "artifacts/models/R2_random/environment.json",
+      "sha256": "077b9035195e68049ce1b5924bc0685290fcc71f48f903e943e50acdbb582285"
+    },
+    "evaluation": {
+      "batch_size": 1,
+      "iou": 0.5,
+      "warmup": 3
+    },
+    "git_commit": "35597ee727a8d4f9c8b42d99889b2c9c5bce4f83",
+    "initial": {
+      "alphabet": {
+        "path": "vendor/PaddleOCR/ppocr/utils/ppocr_keys_v1.txt",
+        "sha256": "a1c84d9bdb9ab29043c58896224d32941783eb821629618416dcb08f12886492"
+      },
+      "architecture": {
+        "path": "vendor/PaddleOCR/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml",
+        "sha256": "01afd2f8fb272e3f4f1722b00ff4f4df43bb5a71be8d1d9593b85d9ff2fb4595"
+      },
+      "det": {
+        "path": "pretrained/yolov8n.pt",
+        "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+      },
+      "rec": {
+        "path": "pretrained/ch_PP-OCRv4_rec_train/student.pdparams",
+        "sha256": "b0ad5a6b0ba72548a60f52696f3345d68c249a7c8185cc2fdc53febb2b5bc05d"
+      }
+    },
+    "log": {
+      "path": "artifacts/models/R2_random/loss.jsonl",
+      "sha256": "9ecb63dad4d048124482b30b1fa6a75cb13cdc005f745a805523b7e6b8d818ae"
+    },
+    "manifest_sha256": "16452e1464270ac9c7d40f268c358049fe84b65fb33a8fc065b672fd1a46cdc3",
+    "model_version": "R2_random",
+    "reproduced_from": null,
+    "stage_seconds": {
+      "det": 312.090721913999,
+      "rec": 93.22492091700042
+    },
+    "started_at": "2026-12-25T06:46:00.235258+00:00",
+    "thresholds": {
+      "det": 0.05,
+      "rec": 0.9
+    },
+    "train_config_path": "artifacts/models/R2_random/training.json",
+    "weights": {
+      "det": {
+        "path": "artifacts/models/R2_random/det.pt",
+        "sha256": "0f20975815d09865c25412c980c73dc27f36ddcee6fd2f375a74f5ff5c639d69"
+      },
+      "rec": {
+        "path": "artifacts/models/R2_random/rec.pdparams",
+        "sha256": "3b35eac1ca242f262c7b0946c22aaa7ef2f04a2363d4558d8c6f0c049de2ae1b"
+      }
+    }
+  },
+  "R3_feedback": {
+    "backend": "native",
+    "completed_steps": {
+      "det": 300,
+      "rec": 300
+    },
+    "config_sha256": "ff82fdf4276c8b95d1ce2c5fd5c07aa815aa9d916fa472a476c5f62ab7c07192",
+    "dataset_version": "R3_feedback",
+    "elapsed_seconds": 392.5596904169979,
+    "environment": {
+      "path": "artifacts/models/R3_feedback/environment.json",
+      "sha256": "077b9035195e68049ce1b5924bc0685290fcc71f48f903e943e50acdbb582285"
+    },
+    "evaluation": {
+      "batch_size": 1,
+      "iou": 0.5,
+      "warmup": 3
+    },
+    "git_commit": "35597ee727a8d4f9c8b42d99889b2c9c5bce4f83",
+    "initial": {
+      "alphabet": {
+        "path": "vendor/PaddleOCR/ppocr/utils/ppocr_keys_v1.txt",
+        "sha256": "a1c84d9bdb9ab29043c58896224d32941783eb821629618416dcb08f12886492"
+      },
+      "architecture": {
+        "path": "vendor/PaddleOCR/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml",
+        "sha256": "01afd2f8fb272e3f4f1722b00ff4f4df43bb5a71be8d1d9593b85d9ff2fb4595"
+      },
+      "det": {
+        "path": "pretrained/yolov8n.pt",
+        "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+      },
+      "rec": {
+        "path": "pretrained/ch_PP-OCRv4_rec_train/student.pdparams",
+        "sha256": "b0ad5a6b0ba72548a60f52696f3345d68c249a7c8185cc2fdc53febb2b5bc05d"
+      }
+    },
+    "log": {
+      "path": "artifacts/models/R3_feedback/loss.jsonl",
+      "sha256": "5b07c19c3f33686271b178e7dc45382600abe44be300e45096b7a2543e643ce7"
+    },
+    "manifest_sha256": "e8e38f499bcfe14d9c594178e4612d0079d10601606cdf21e122583baeb9b8ae",
+    "model_version": "R3_feedback",
+    "reproduced_from": null,
+    "stage_seconds": {
+      "det": 294.3322729850006,
+      "rec": 91.5777083139983
+    },
+    "started_at": "2026-12-25T07:15:16.304006+00:00",
+    "thresholds": {
+      "det": 0.05,
+      "rec": 0.9
+    },
+    "train_config_path": "artifacts/models/R3_feedback/training.json",
+    "weights": {
+      "det": {
+        "path": "artifacts/models/R3_feedback/det.pt",
+        "sha256": "209047abec9c9975c1b93c0e88fb66a3a2e6d9a3ee8d050502458300cb6d3a1e"
+      },
+      "rec": {
+        "path": "artifacts/models/R3_feedback/rec.pdparams",
+        "sha256": "4aee374337b684e81c276f682c2014e95fe578e0f141432f3d3363324c66df3b"
+      }
+    }
+  },
+  "R3_random": {
+    "backend": "native",
+    "completed_steps": {
+      "det": 300,
+      "rec": 300
+    },
+    "config_sha256": "ff82fdf4276c8b95d1ce2c5fd5c07aa815aa9d916fa472a476c5f62ab7c07192",
+    "dataset_version": "R3_random",
+    "elapsed_seconds": 423.81825117600965,
+    "environment": {
+      "path": "artifacts/models/R3_random/environment.json",
+      "sha256": "077b9035195e68049ce1b5924bc0685290fcc71f48f903e943e50acdbb582285"
+    },
+    "evaluation": {
+      "batch_size": 1,
+      "iou": 0.5,
+      "warmup": 3
+    },
+    "git_commit": "35597ee727a8d4f9c8b42d99889b2c9c5bce4f83",
+    "initial": {
+      "alphabet": {
+        "path": "vendor/PaddleOCR/ppocr/utils/ppocr_keys_v1.txt",
+        "sha256": "a1c84d9bdb9ab29043c58896224d32941783eb821629618416dcb08f12886492"
+      },
+      "architecture": {
+        "path": "vendor/PaddleOCR/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml",
+        "sha256": "01afd2f8fb272e3f4f1722b00ff4f4df43bb5a71be8d1d9593b85d9ff2fb4595"
+      },
+      "det": {
+        "path": "pretrained/yolov8n.pt",
+        "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+      },
+      "rec": {
+        "path": "pretrained/ch_PP-OCRv4_rec_train/student.pdparams",
+        "sha256": "b0ad5a6b0ba72548a60f52696f3345d68c249a7c8185cc2fdc53febb2b5bc05d"
+      }
+    },
+    "log": {
+      "path": "artifacts/models/R3_random/loss.jsonl",
+      "sha256": "a3f92e4e5b1b4ea9fbf1886c4d9b4a6af1813fb9be2136cda5a8a8571c53c8e3"
+    },
+    "manifest_sha256": "37f0f73c74d58e9bf6dff939a2fa24c33f5bb2fef3b68627d0067a5aaa1a1bd1",
+    "model_version": "R3_random",
+    "reproduced_from": null,
+    "stage_seconds": {
+      "det": 318.6812283080071,
+      "rec": 98.19829567399574
+    },
+    "started_at": "2026-12-25T07:33:58.431026+00:00",
+    "thresholds": {
+      "det": 0.05,
+      "rec": 0.9
+    },
+    "train_config_path": "artifacts/models/R3_random/training.json",
+    "weights": {
+      "det": {
+        "path": "artifacts/models/R3_random/det.pt",
+        "sha256": "66073178a2942426563a49569f7ab4ae7023918ab3f3470b80231d6e9b7024fa"
+      },
+      "rec": {
+        "path": "artifacts/models/R3_random/rec.pdparams",
+        "sha256": "6f3e6a4a38bc707ea6fc55e2399d81407df8cb9c32ec53f178945cea7a45b9be"
+      }
+    }
+  }
+}

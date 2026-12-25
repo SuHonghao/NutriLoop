@@ -5,13 +5,9 @@ __pycache__/
 .venv/
 .pytest_cache/
 .DS_Store
-data_assets/
-registry/
 pretrained/
 vendor/
 runs/
-artifacts/
-reports/
 runtime/
 *.db*
 *.log
@@ -19,8 +15,23 @@ runtime/
 *.pdparams
 *.onnx
 *.zip
+*.tar
+*.tar.gz
 scratch/
 .venv-trial/
 off_cn_nutrition_hd/
 NutriLoop_验证集草稿/
 *.bundle
+
+# Track experiment ledgers, charts, registries, selections, partitions & training logs; ignore binary images
+data_assets/*
+!data_assets/selections/
+!data_assets/partitions/
+!data_assets/ground_truth_eval/
+!data_assets/snapshots/
+data_assets/snapshots/*/*
+!data_assets/snapshots/*/manifest.json
+artifacts/*
+!artifacts/models/
+artifacts/models/*/*.png
+reports/interrupted/

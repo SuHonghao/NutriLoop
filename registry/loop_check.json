@@ -1,0 +1,16 @@
+{
+  "annotation_sha256": "715628e26700ae44d3fb103b3beee386e77b34506a777d9c917c56916cc172c9",
+  "created_at": "2026-12-23T19:46:59.443849+00:00",
+  "external_id": "7a8ba83afd4205193e6f5af67ceec2819f54a8e21ec71777f0d4c0dd4abc6433_R0",
+  "files": {
+    "det.txt": "cfea87e5da81398c8fb27cef9071da9808a1798d04cf202bccdc29b47e685f65",
+    "energy_row.png": "12fe47cb5cb48def85ff74f8ffc0f14ed75b051b11af74d3923da2059f5f5e0a",
+    "protein_row.png": "cf0bdf9de3d6c9bb745aacd26f17beec488a394434efac1eb3071111058d1269",
+    "rec_gt.txt": "1f143835400a2908860574268b651f0a0f61f08e4edaa31b3e8ea0b713b346a7",
+    "sodium_row.png": "169a9c04d3c9f473537ca1fb480e13c997e21410e86ac0aaa40c44ec8a48887a"
+  },
+  "image_id": "F285",
+  "passed": true,
+  "prediction_id": "8bfb5e32bbbc4c5d90e35db3dbb89cd7",
+  "task_id": "1"
+}

@@ -1,0 +1,4 @@
+﻿version,reference,products,wins,ties,losses,delta_rows,total_rows,delta_pp,omit_one_min_pp,omit_one_max_pp
+R1_feedback,R1_random,12,1,1,10,-32,144,-22.22222222222222,-25.0,-19.696969696969695
+R2_feedback,R2_random,12,3,0,9,-36,144,-25.0,-31.818181818181817,-21.21212121212121
+R3_feedback,R3_random,12,9,0,3,27,144,18.75,15.909090909090908,21.96969696969697

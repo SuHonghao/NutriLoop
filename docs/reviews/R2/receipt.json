@@ -1,0 +1,12 @@
+{
+  "confirmed": true,
+  "files": {
+    "review-decisions.json": "f4db71509e6084c19c04440129dffff5889418ce66320149e33d685ba43a9573",
+    "review.json": "5cff27e93e87a4eca21a59b89117f24ca38fb84dda97368ea8cc9dcba2084a19"
+  },
+  "images": 30,
+  "interruptions": 0,
+  "round": "R2",
+  "rows": 90,
+  "seconds": 3.3
+}

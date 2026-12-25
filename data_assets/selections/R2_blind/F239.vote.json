@@ -1,0 +1,14 @@
+{
+  "basis": "serving",
+  "created_at": "2026-12-25T05:37:22.320177+00:00",
+  "elapsed_seconds": 0.05854625,
+  "image_id": "F239",
+  "prediction_sha256": "dba418a2202e3f4c6fb0375499a1b6c9a0d182fa3a9ed3101ed055f7a5cbc932",
+  "recovered_timer": false,
+  "started_at": "2026-12-25T05:37:22.261420+00:00",
+  "verdicts": {
+    "energy_row": "无误",
+    "protein_row": "框错行",
+    "sodium_row": "框错行"
+  }
+}

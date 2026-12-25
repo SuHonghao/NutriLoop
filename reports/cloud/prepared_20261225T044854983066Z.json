@@ -1,0 +1,13 @@
+{
+  "region": "ap-shanghai2",
+  "host": "cloudstudio.club",
+  "workspace_sha256": "70f3028614062c79fc1f1281180625739532c016fd2c6d994eea57de11afbb52",
+  "python": "3.10.22",
+  "system": "x86_64",
+  "gpu": "Tesla T4, 16384 MiB, 620.70.10",
+  "libc": "glibc 2.39",
+  "free_GiB": 245.1,
+  "utc": "2026-12-25T04:48:54.982634+00:00",
+  "status": "model_probe_passed_no_training",
+  "source": "online"
+}

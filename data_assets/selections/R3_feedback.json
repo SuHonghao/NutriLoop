@@ -1,0 +1,940 @@
+{
+  "chosen_groups": {
+    "R3_G01": {
+      "image_id": "F263",
+      "product_id": "OFF_6975291510849"
+    },
+    "R3_G02": {
+      "image_id": "F294",
+      "product_id": "OFF_6901668009784"
+    },
+    "R3_G03": {
+      "image_id": "F362",
+      "product_id": "OFF_6930799503052"
+    },
+    "R3_G04": {
+      "image_id": "F325",
+      "product_id": "OFF_6970886403933"
+    },
+    "R3_G05": {
+      "image_id": "F409",
+      "product_id": "OFF_6973662540013"
+    },
+    "R3_G06": {
+      "image_id": "F291",
+      "product_id": "OFF_4897043061138"
+    },
+    "R3_G07": {
+      "image_id": "F223",
+      "product_id": "OFF_6974212070271"
+    },
+    "R3_G08": {
+      "image_id": "F363",
+      "product_id": "OFF_6932521901778"
+    },
+    "R3_G09": {
+      "image_id": "F277",
+      "product_id": "OFF_6970980509463"
+    },
+    "R3_G10": {
+      "image_id": "F211",
+      "product_id": "OFF_6905320034503"
+    },
+    "R3_G11": {
+      "image_id": "F279",
+      "product_id": "OFF_6972187460868"
+    },
+    "R3_G12": {
+      "image_id": "F347",
+      "product_id": "OFF_6914074638202"
+    },
+    "R3_G13": {
+      "image_id": "F407",
+      "product_id": "OFF_6946637020636"
+    },
+    "R3_G14": {
+      "image_id": "F014",
+      "product_id": "OFF_6901668005755"
+    },
+    "R3_G15": {
+      "image_id": "F375",
+      "product_id": "OFF_6974597890860"
+    },
+    "R3_G16": {
+      "image_id": "F296",
+      "product_id": "OFF_6908946291329"
+    },
+    "R3_G17": {
+      "image_id": "F249",
+      "product_id": "OFF_6901424333948"
+    },
+    "R3_G18": {
+      "image_id": "F078",
+      "product_id": "OFF_6944839902385"
+    },
+    "R3_G19": {
+      "image_id": "F231",
+      "product_id": "OFF_6971196385162"
+    },
+    "R3_G20": {
+      "image_id": "F408",
+      "product_id": "OFF_6970805096949"
+    }
+  },
+  "created_at": "2026-12-25T06:57:13.716612+00:00",
+  "cumulative": [
+    "F002",
+    "F005",
+    "F012",
+    "F023",
+    "F029",
+    "F032",
+    "F040",
+    "F041",
+    "F045",
+    "F046",
+    "F054",
+    "F057",
+    "F061",
+    "F068",
+    "F075",
+    "F079",
+    "F080",
+    "F086",
+    "F098",
+    "F100",
+    "F101",
+    "F103",
+    "F109",
+    "F149",
+    "F156",
+    "F159",
+    "F161",
+    "F167",
+    "F169",
+    "F175",
+    "F199",
+    "F201",
+    "F212",
+    "F220",
+    "F227",
+    "F235",
+    "F237",
+    "F239",
+    "F243",
+    "F252",
+    "F253",
+    "F255",
+    "F258",
+    "F271",
+    "F275",
+    "F285",
+    "F287",
+    "F288",
+    "F295",
+    "F301",
+    "F307",
+    "F313",
+    "F326",
+    "F332",
+    "F333",
+    "F338",
+    "F342",
+    "F358",
+    "F365",
+    "F371",
+    "F378",
+    "F386",
+    "F393",
+    "F398",
+    "F263",
+    "F294",
+    "F362",
+    "F325",
+    "F409",
+    "F291",
+    "F223",
+    "F363",
+    "F277",
+    "F211",
+    "F279",
+    "F347",
+    "F407",
+    "F014",
+    "F375",
+    "F296",
+    "F249",
+    "F078",
+    "F231",
+    "F408"
+  ],
+  "deployment": {
+    "deployment_version": "R0",
+    "effective_at": "2026-12-23T19:22:25.622648+00:00",
+    "model_identity": "69a46eb7759286867d30f31eb744cf2f1f96aac810d8ef2735d67670c5e917bc",
+    "model_version": "R0",
+    "rule_sha256": "dbaed8d7b61a87027963dba3e105ad7bb8057237b90847cd92410f4fd78dc4a6",
+    "thresholds": {
+      "det": 0.05,
+      "rec": 0.9
+    }
+  },
+  "intersection": [
+    "F231",
+    "F249",
+    "F279",
+    "F291",
+    "F294",
+    "F325",
+    "F347",
+    "F375"
+  ],
+  "pool_sha256": "c3a007cb521c7d383fb068e66a0b315b1c4c110b125c4d6d23765f6b9d60acdf",
+  "prediction_sha256": "38e9c8cf2bcfd158f21cf9bbde3c250a81bbdf5b444ea5e7af3a0d1a3359605b",
+  "reasons": {
+    "F014": "user_report",
+    "F078": "user_report",
+    "F211": "user_report",
+    "F223": "user_report",
+    "F231": "user_report",
+    "F249": "user_report",
+    "F263": "user_report",
+    "F277": "user_report",
+    "F279": "user_report",
+    "F291": "user_report",
+    "F294": "user_report",
+    "F296": "user_report",
+    "F325": "user_report",
+    "F347": "user_report",
+    "F362": "user_report",
+    "F363": "user_report",
+    "F375": "user_report",
+    "F407": "user_report",
+    "F408": "user_report",
+    "F409": "user_report"
+  },
+  "scores": {
+    "F014": {
+      "basis": "100g",
+      "confidence": 0.35896575450897217,
+      "conflicts": [
+        "protein_row"
+      ],
+      "missing": [
+        "sodium_row"
+      ],
+      "observe_s": 0.055839667,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.0242555,
+      "tie": "2a7d67d5e0114dc98d1e91b7b622852aa863fb6742a7159747bc21b68b725095",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "框错行",
+        "sodium_row": "漏框"
+      }
+    },
+    "F019": {
+      "basis": "100mL",
+      "confidence": 0.619593491156896,
+      "conflicts": [
+        "sodium_row"
+      ],
+      "missing": [],
+      "observe_s": 0.061851625,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.03279175,
+      "tie": "32a677b6ffcb640b4dc3a08871d6a74cc59252502b94ae4ab3f5f22300ed2087",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "框错行"
+      }
+    },
+    "F024": {
+      "basis": "serving",
+      "confidence": 0.44942910472551983,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.060638458,
+      "priority": 4,
+      "reason": "low_confidence",
+      "rules_s": 0.027365208,
+      "tie": "7e032ac247902c11e5fdeedfc1e5fd2cf7075136c42b479aaa72312529095ae2",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "无误"
+      }
+    },
+    "F028": {
+      "basis": "100g",
+      "confidence": 0.840687890847524,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.059905458,
+      "priority": 4,
+      "reason": "low_confidence",
+      "rules_s": 0.025799666,
+      "tie": "d10ba165377ec6d37e098c8749295f186659be1886d9cc32204c16ac01980b72",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "无误"
+      }
+    },
+    "F078": {
+      "basis": "100mL",
+      "confidence": 0.3125934799512227,
+      "conflicts": [],
+      "missing": [
+        "protein_row"
+      ],
+      "observe_s": 0.057371792,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.032255583,
+      "tie": "3c3afa1806c72429a950b3c6bb574ab02853cd7edfe5cf62324f2c01ad73461f",
+      "verdicts": {
+        "energy_row": "框错行",
+        "protein_row": "漏框",
+        "sodium_row": "无误"
+      }
+    },
+    "F104": {
+      "basis": "100mL",
+      "confidence": 0.6683374891678492,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.056633,
+      "priority": 4,
+      "reason": "low_confidence",
+      "rules_s": 0.032524042,
+      "tie": "796963e33cd5f96af8ca39d757acfe7affb6e94cd76b5fc7ba662699de92749d",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "无误"
+      }
+    },
+    "F105": {
+      "basis": "100g",
+      "confidence": 0.6141879310210546,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.057759166,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.031872708,
+      "tie": "69489718b04149afc13cb245a6eefb017b6227df4a4817b79d0d0d46daebabec",
+      "verdicts": {
+        "energy_row": "框错行",
+        "protein_row": "无误",
+        "sodium_row": "框错行"
+      }
+    },
+    "F106": {
+      "basis": "100g",
+      "confidence": 0.8636650443077087,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.0604065,
+      "priority": 4,
+      "reason": "low_confidence",
+      "rules_s": 0.025450542,
+      "tie": "e5e463e6edce15fb72441cad2e8ed0f645d72b9b4e020652a1970e4932cdf6b4",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "无误"
+      }
+    },
+    "F138": {
+      "basis": "100mL",
+      "confidence": 0.0,
+      "conflicts": [],
+      "missing": [
+        "energy_row",
+        "protein_row",
+        "sodium_row"
+      ],
+      "observe_s": 0.06252325,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.032130416,
+      "tie": "730acd48fc32f0517e8b040919065f1c8e53748d1f67628d11b127a75e82ac07",
+      "verdicts": {
+        "energy_row": "漏框",
+        "protein_row": "漏框",
+        "sodium_row": "漏框"
+      }
+    },
+    "F168": {
+      "basis": "100mL",
+      "confidence": 0.7880692879358927,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.052109416,
+      "priority": 4,
+      "reason": "low_confidence",
+      "rules_s": 0.02818525,
+      "tie": "d585a87ce2206155539a9df033c05c622e4870104f379b323ae6d1cb3a8c3dae",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "无误"
+      }
+    },
+    "F170": {
+      "basis": "100g",
+      "confidence": 0.6230272452036539,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.062335333,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.029513375,
+      "tie": "d8afb07ee8506f8ced283f2ea0c7aa28b4d6c08665ac465a656b1a1e3269ea16",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "框错行"
+      }
+    },
+    "F209": {
+      "basis": "100g",
+      "confidence": 0.10404562950134277,
+      "conflicts": [],
+      "missing": [
+        "energy_row"
+      ],
+      "observe_s": 0.05562075,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.032424875,
+      "tie": "fbe1503727dfa203cc1dedcefa48ac2fc9432ade808dfaffb34edd3af4beea00",
+      "verdicts": {
+        "energy_row": "漏框",
+        "protein_row": "无误",
+        "sodium_row": "框错行"
+      }
+    },
+    "F211": {
+      "basis": "100g",
+      "confidence": 0.4303603788216909,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.058336334,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.024693041,
+      "tie": "58c8432123a0cf6442f4408310b47a5bc0d342b1739effde9749a3ab13378aa4",
+      "verdicts": {
+        "energy_row": "框错行",
+        "protein_row": "框错行",
+        "sodium_row": "单位错"
+      }
+    },
+    "F223": {
+      "basis": "100g",
+      "confidence": 0.30066876113414764,
+      "conflicts": [
+        "sodium_row"
+      ],
+      "missing": [
+        "protein_row"
+      ],
+      "observe_s": 0.05914675,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.031476458,
+      "tie": "500e7b71ac85807c4c812391c4fdf6e2e9a2f818affb6688be22c0f4e0338e1f",
+      "verdicts": {
+        "energy_row": "单位错",
+        "protein_row": "漏框",
+        "sodium_row": "框错行"
+      }
+    },
+    "F231": {
+      "basis": "100mL",
+      "confidence": 0.558355376124382,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.062078958,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.023949291,
+      "tie": "b0f4e9cc41bd3f579e71f45a5b7d6883c92f3d60ebff9b2774c956cf30872f9d",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "框错行",
+        "sodium_row": "框错行"
+      }
+    },
+    "F249": {
+      "basis": "100mL",
+      "confidence": 0.0,
+      "conflicts": [],
+      "missing": [
+        "energy_row",
+        "protein_row",
+        "sodium_row"
+      ],
+      "observe_s": 0.061492375,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.027979333,
+      "tie": "53ed8ce9ff197fb3072a7c5b05e26fb3caa3def2a780ad07363fd7b0743d47ba",
+      "verdicts": {
+        "energy_row": "漏框",
+        "protein_row": "漏框",
+        "sodium_row": "漏框"
+      }
+    },
+    "F254": {
+      "basis": "100mL",
+      "confidence": 0.8595696489016215,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.057875459,
+      "priority": 4,
+      "reason": "low_confidence",
+      "rules_s": 0.032409625,
+      "tie": "15fb9215de2ba483e085fcfd0a4a3d302d759e613ffe7c22a1065895c8281092",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "无误"
+      }
+    },
+    "F260": {
+      "basis": "100g",
+      "confidence": 0.4173138389984767,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.0595045,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.023369292,
+      "tie": "dd55e6476003197628717a972b49c210b8ec1f7c0c2f39753bd888aebb05ece9",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "框错行",
+        "sodium_row": "无误"
+      }
+    },
+    "F263": {
+      "basis": "100mL",
+      "confidence": 0.8939991990725199,
+      "conflicts": [
+        "sodium_row"
+      ],
+      "missing": [],
+      "observe_s": 0.062386083,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.029585416,
+      "tie": "0701e703c8bd466afb03840d9baac926d1342fce22d9d01f0d7af82481de4d8d",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "框错行"
+      }
+    },
+    "F270": {
+      "basis": "100g",
+      "confidence": 0.6561926630062934,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.059624083,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.029371625,
+      "tie": "cf17ff998ab6ba8942bfd1996a9d9c756ac79ec0bd95c95127e23aa3c80a85c0",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "框错行"
+      }
+    },
+    "F272": {
+      "basis": "100g",
+      "confidence": 0.6976220508416494,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.0541295,
+      "priority": 4,
+      "reason": "low_confidence",
+      "rules_s": 0.032200833,
+      "tie": "c91994cccadc2913497c3d3adfd96f344c57057a775bcb9d2d4ae7e389592534",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "无误"
+      }
+    },
+    "F277": {
+      "basis": "100g",
+      "confidence": 0.7464797695477804,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.062239416,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.030737375,
+      "tie": "1ad6f7ed848aeee8ad3ca492044a409db8a60b0084496aaa25d4da538dc398f6",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "框错行"
+      }
+    },
+    "F278": {
+      "basis": "100g",
+      "confidence": 0.056753928462664284,
+      "conflicts": [],
+      "missing": [
+        "protein_row",
+        "sodium_row"
+      ],
+      "observe_s": 0.062283291,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.028465291,
+      "tie": "b5a24be1cbafacc471fb4308e3fb996a5c421d73c8cddd0a21b8d842d9955221",
+      "verdicts": {
+        "energy_row": "框错行",
+        "protein_row": "漏框",
+        "sodium_row": "漏框"
+      }
+    },
+    "F279": {
+      "basis": "100g",
+      "confidence": 0.36791353424390155,
+      "conflicts": [],
+      "missing": [
+        "protein_row"
+      ],
+      "observe_s": 0.06162075,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.028223875,
+      "tie": "c2a5334015641fd7ddd48f685efe673554ba4a785d69bb7332b8dd6eb63da2ae",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "漏框",
+        "sodium_row": "无误"
+      }
+    },
+    "F291": {
+      "basis": "100g",
+      "confidence": 0.6334332426389059,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.062030208,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.022991375,
+      "tie": "0852d7e26c96c41065b9ad0dba9a97b6d41f2855463dc9b632402131c7520656",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "框错行"
+      }
+    },
+    "F294": {
+      "basis": "100g",
+      "confidence": 0.31409578025341034,
+      "conflicts": [
+        "protein_row"
+      ],
+      "missing": [],
+      "observe_s": 0.057029417,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.025951,
+      "tie": "4bafeb03c35b47eee944a3e17056af02167c0f761dff3f20a014629f80e87d51",
+      "verdicts": {
+        "energy_row": "框错行",
+        "protein_row": "框错行",
+        "sodium_row": "百分比错"
+      }
+    },
+    "F296": {
+      "basis": "100mL",
+      "confidence": 0.2873807003100713,
+      "conflicts": [],
+      "missing": [
+        "sodium_row"
+      ],
+      "observe_s": 0.05236775,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.029400625,
+      "tie": "afd3d60eda3e15294b2089ecc3ce692dcce7fbfb8cef2f91d1c56460fa66f5fc",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "漏框"
+      }
+    },
+    "F321": {
+      "basis": "100g",
+      "confidence": 0.5531273484230042,
+      "conflicts": [
+        "protein_row"
+      ],
+      "missing": [
+        "sodium_row"
+      ],
+      "observe_s": 0.061949875,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.032457833,
+      "tie": "e5357514eb31cad28959b961a4837cd98be3aeed754271d0914efe0cd3ad4627",
+      "verdicts": {
+        "energy_row": "百分比错",
+        "protein_row": "百分比错",
+        "sodium_row": "漏框"
+      }
+    },
+    "F325": {
+      "basis": "100g",
+      "confidence": 0.0,
+      "conflicts": [],
+      "missing": [
+        "energy_row",
+        "protein_row",
+        "sodium_row"
+      ],
+      "observe_s": 0.057517583,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.026051542,
+      "tie": "0b56c2dfe410068af8ca450183ebee64415dfdd785ec69fcbba835517da6f670",
+      "verdicts": {
+        "energy_row": "漏框",
+        "protein_row": "漏框",
+        "sodium_row": "漏框"
+      }
+    },
+    "F345": {
+      "basis": "100g",
+      "confidence": 0.7273664474487305,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.054577125,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.027585084,
+      "tie": "851dd329b740e31a1b3ed78574a7558e129bbcb339446658f1853b806f02e7b1",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "框错行"
+      }
+    },
+    "F346": {
+      "basis": "serving",
+      "confidence": 0.5004329284032186,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.059651958,
+      "priority": 4,
+      "reason": "low_confidence",
+      "rules_s": 0.026222458,
+      "tie": "5c670fc1f83b83453d4804302f8afd06e98cd24889ec28ca23848ef4da92dcef",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "无误"
+      }
+    },
+    "F347": {
+      "basis": "100g",
+      "confidence": 0.4661025603612264,
+      "conflicts": [],
+      "missing": [
+        "sodium_row"
+      ],
+      "observe_s": 0.060094667,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.028300166,
+      "tie": "0b48d53144c4dfe418c6388e44462c37cdd77cab1a860e7cc54fed081995b809",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "漏框"
+      }
+    },
+    "F362": {
+      "basis": "serving",
+      "confidence": 0.5849843875125602,
+      "conflicts": [],
+      "missing": [
+        "sodium_row"
+      ],
+      "observe_s": 0.061091625,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.028505,
+      "tie": "00f95553ffd3d73e309944a09ed510b551018e63a86f20512c9a0205490df719",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "漏框"
+      }
+    },
+    "F363": {
+      "basis": "100g",
+      "confidence": 0.23230805496374765,
+      "conflicts": [],
+      "missing": [
+        "energy_row"
+      ],
+      "observe_s": 0.058872041,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.024829834,
+      "tie": "4346314f996bc271259eb285ee445a9515eacc74bddef9e389082946451278b7",
+      "verdicts": {
+        "energy_row": "漏框",
+        "protein_row": "百分比错",
+        "sodium_row": "框错行"
+      }
+    },
+    "F367": {
+      "basis": "100g",
+      "confidence": 0.5286256273587545,
+      "conflicts": [
+        "sodium_row"
+      ],
+      "missing": [],
+      "observe_s": 0.061194125,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.029347083,
+      "tie": "e228adf7d874582533435de38d953e82278c3d18be5fba463ca20461fd1500a0",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "框错行",
+        "sodium_row": "框错行"
+      }
+    },
+    "F375": {
+      "basis": "serving",
+      "confidence": 0.07643601298332214,
+      "conflicts": [],
+      "missing": [
+        "protein_row",
+        "sodium_row"
+      ],
+      "observe_s": 0.052491792,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.02417175,
+      "tie": "1a1b9cb88ee6e940e4e35f45e548de672615c67592b943f286c5952839096542",
+      "verdicts": {
+        "energy_row": "框错行",
+        "protein_row": "漏框",
+        "sodium_row": "漏框"
+      }
+    },
+    "F405": {
+      "basis": "100g",
+      "confidence": 0.34219373265902203,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.057255541,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.031929917,
+      "tie": "e6201b99fa7f83ca9aa6409a563586e7a5d7f8e208a1c6bdc11ee253ee491b5b",
+      "verdicts": {
+        "energy_row": "框错行",
+        "protein_row": "框错行",
+        "sodium_row": "框错行"
+      }
+    },
+    "F407": {
+      "basis": "100g",
+      "confidence": 0.31568389137585956,
+      "conflicts": [],
+      "missing": [
+        "sodium_row"
+      ],
+      "observe_s": 0.053396667,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.024634959,
+      "tie": "06fe68a9e3ca93aae67d084d2221231540c3a66f1f6739ea5389cef2e8784a80",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "数字错",
+        "sodium_row": "漏框"
+      }
+    },
+    "F408": {
+      "basis": "100g",
+      "confidence": 0.509445071220398,
+      "conflicts": [],
+      "missing": [],
+      "observe_s": 0.061462333,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.032032083,
+      "tie": "9c991e86f2f13f83dc4e011ee75d6638677a80ee7a26e46db3202e3bece97106",
+      "verdicts": {
+        "energy_row": "无误",
+        "protein_row": "无误",
+        "sodium_row": "百分比错"
+      }
+    },
+    "F409": {
+      "basis": "100g",
+      "confidence": 0.0,
+      "conflicts": [],
+      "missing": [
+        "protein_row",
+        "sodium_row"
+      ],
+      "observe_s": 0.059336333,
+      "priority": 1,
+      "reason": "user_report",
+      "rules_s": 0.031460708,
+      "tie": "d01420548542187421a3f907e48712f0c3c9d52b9f9f1ea3a28731ef70fd62e2",
+      "verdicts": {
+        "energy_row": "框错行",
+        "protein_row": "漏框",
+        "sodium_row": "漏框"
+      }
+    }
+  },
+  "screening_s": 3.4969327409999997,
+  "seed": 20261222,
+  "selected": [
+    "F263",
+    "F294",
+    "F362",
+    "F325",
+    "F409",
+    "F291",
+    "F223",
+    "F363",
+    "F277",
+    "F211",
+    "F279",
+    "F347",
+    "F407",
+    "F014",
+    "F375",
+    "F296",
+    "F249",
+    "F078",
+    "F231",
+    "F408"
+  ],
+  "version": "R3_feedback"
+}

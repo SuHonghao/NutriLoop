@@ -1,0 +1,2116 @@
+{
+  "branch": "baseline",
+  "created_at": "2026-12-23T17:57:39.501269+00:00",
+  "dataset_version": "R0",
+  "distributions": {
+    "condition": {
+      "unknown": 24
+    },
+    "main_error": {
+      "未判定": 24
+    },
+    "reason": {
+      "cold_start": 24
+    },
+    "source": {
+      "public": 24
+    }
+  },
+  "files": {
+    "paddle_rec/images/F002_energy_row.png": "5e3e91f7d23bc969dc94ea00070193e3d472917edca26713654312a07ab4c5aa",
+    "paddle_rec/images/F002_protein_row.png": "1e4684baade55519d016cbdd2d3d7a71c0ebfcfa1d06d1277977a89886b82967",
+    "paddle_rec/images/F002_sodium_row.png": "39da9ca54c28a5c53533bef491853760179cefb4f7cf98aeea2ed3b3327bc390",
+    "paddle_rec/images/F012_energy_row.png": "07f28559c451acf62726cc92463de4716caff29ddbdb28daf71bb509f9895dcf",
+    "paddle_rec/images/F012_protein_row.png": "cb815db38409456ddb86ab82aa5ea118527fe71c4563a324da190e42dffd4b14",
+    "paddle_rec/images/F012_sodium_row.png": "ddee4ee298515d231629588c4f9bd3b6f4502d0a848c2872adb4165dfed4faff",
+    "paddle_rec/images/F023_energy_row.png": "4a06d317f996714f29fa32469c05b9591227d95a5f5d187d562aeaf06a906900",
+    "paddle_rec/images/F023_protein_row.png": "a157cf64a8c8286043dcf2369a93d493807bce9fa25df155555dc934bee69dbf",
+    "paddle_rec/images/F023_sodium_row.png": "ef58e4f9e462ee16ddb1c7be40ee037669ab90c517c1abb4686a34728ae19bb0",
+    "paddle_rec/images/F040_energy_row.png": "5b303ae4d5e03ecb748f387526cfc8a95696259293c7d9341dc4013931a98466",
+    "paddle_rec/images/F040_protein_row.png": "39a512379a5ff17125ca7694a2d947b23db67c5857ad8ea0633d0b383317c302",
+    "paddle_rec/images/F040_sodium_row.png": "d77084ff41e642af3a5c05f1bf060b7ded5042c4b91d9b5fe5ec0d64f080ee6a",
+    "paddle_rec/images/F045_energy_row.png": "ebc4c4bdd39af99c26f7949f7ae285f5bdd8f2ff73d9cd1d81dcdcf855a5af0e",
+    "paddle_rec/images/F045_protein_row.png": "adb5c1dc8bc9da847ab9056b1dab5f87aed430f02426a77a0f2406e4c1d19a00",
+    "paddle_rec/images/F045_sodium_row.png": "0ca7faa1801f86df451d3f1cf1fe2b47c441c63f1686770c7c2ebdab1cd0c46d",
+    "paddle_rec/images/F054_energy_row.png": "acf62c0e71710363a69d5a93c17d1b78f76184ceb8f173bb82e083827a415265",
+    "paddle_rec/images/F054_protein_row.png": "465fc542a91479983a904bf74a42476b692ac9c34eb24ee7f8413ff9d5025d1d",
+    "paddle_rec/images/F054_sodium_row.png": "465cd42c32f5970c5e5716908eeaa0afbee1609f664abd7a17acb7057370082b",
+    "paddle_rec/images/F057_energy_row.png": "b24de57e5d350dd86972f33b5b32e07562a8aef9fd921043cb252764a7ef7a01",
+    "paddle_rec/images/F057_protein_row.png": "20f8539ba9656a9b01ea70273e019690daf42aec9e41f322397a082b3e67dee7",
+    "paddle_rec/images/F057_sodium_row.png": "c397825be76b5afed9356d8b9f72e8b4b3543f28c65afc68325cb7267290ad52",
+    "paddle_rec/images/F061_energy_row.png": "0b900ffd02cd56f8bc5d67e288ade400d73462d1a84cc844c307a5170a4bc867",
+    "paddle_rec/images/F061_protein_row.png": "6ba7fcebc580784f1a1a87ddbce82cca6feb438dfdc84403c2357289df7b49ca",
+    "paddle_rec/images/F061_sodium_row.png": "27002e21657b0d78fbdef9d1d1de3ee36fa07ac91b1b9cc0686682c667b55a62",
+    "paddle_rec/images/F079_energy_row.png": "9a397234058f512ea828b3239d88cb390fe771e6441b2d76cde80a63f76644bc",
+    "paddle_rec/images/F079_protein_row.png": "62e39d3f908581e7720771101545934a49d9c8bda6ee7d6a3765e7c171ce51eb",
+    "paddle_rec/images/F079_sodium_row.png": "b419ecfae9a8d13fa82b6d1ef2d976b679fd96fde63be01601c6e9e3dab6e7ff",
+    "paddle_rec/images/F086_energy_row.png": "f5a92a733718991bddfc5cea012e65b525e5bc2375a841c0376019a8c73a4258",
+    "paddle_rec/images/F086_protein_row.png": "f8e5ed16f264769e9e836a278108eca9683c6a2370826d978804ab90a739db13",
+    "paddle_rec/images/F086_sodium_row.png": "9e049230b7ce5edc98d474e5c32f433e6c19645ae07eac710ad67de7afc77c23",
+    "paddle_rec/images/F103_energy_row.png": "b3c4d0281cfd62e6b9a30e7f76a14ca9cfc518d6f13b200cfcf1629dfea4fd5d",
+    "paddle_rec/images/F103_protein_row.png": "c7ca404f416eaa44986237550e77641b800b3f3228df2ce4214278cc8fd64350",
+    "paddle_rec/images/F103_sodium_row.png": "3893a8d2a2ee7a8410b5863777123e59734eab966c917c381d334870e1ceb877",
+    "paddle_rec/images/F109_energy_row.png": "fc100b9e8d88ee6310ab8fb6fcb9353e0a83b129c41f2722332d9a0635a67745",
+    "paddle_rec/images/F109_protein_row.png": "8a0c8be5fd6419ef25769860e98768451f3ca9634acc0d8256d4c4aa713798fe",
+    "paddle_rec/images/F109_sodium_row.png": "9acabbf603a9a43c5478c484b5ea0750119316d99365876444ca2394e921947c",
+    "paddle_rec/images/F159_energy_row.png": "a2bf1af59ffaaaaf32ea8e3c1932c09fe71a1d9ad169a7e773b9637b0719efab",
+    "paddle_rec/images/F159_protein_row.png": "4f14c46e5ecc4d43d956259c4170a26c1595ae659c536ea164a00d0451f84bc3",
+    "paddle_rec/images/F159_sodium_row.png": "217d5e48b85f2fd3669b58391e2b7a521a9566e7de5adcfdaa6742cee833536d",
+    "paddle_rec/images/F161_energy_row.png": "42638b17046696741cf6533f13c52d45c1037a55db3727297c1b44957600ff17",
+    "paddle_rec/images/F161_protein_row.png": "e161d1371f6248527889fc9e9b730fb76cbcd6b1c22f403c437dd74dc1086590",
+    "paddle_rec/images/F161_sodium_row.png": "8ac5a958def33a9cb19e76ce08df2dffae7421b487b6f782b62fe813eccb176c",
+    "paddle_rec/images/F199_energy_row.png": "f20d3b76c1b44fae217a545148f78b44243c276f71c90c4bf7156a96f475deb7",
+    "paddle_rec/images/F199_protein_row.png": "0cc9fbf1fcc718f5f2f22fe9ba17b53d9b40b3124f6ec200b72f85efa6f272dc",
+    "paddle_rec/images/F199_sodium_row.png": "65c0b3ebd94d01703ee7b72a929a5bddf2517b5793b980a1ab2f66f5ad1a4255",
+    "paddle_rec/images/F220_energy_row.png": "db471a36de1d026ae9ead6c94a7c6d2a27c205d801c6b88a4773384b8459856e",
+    "paddle_rec/images/F220_protein_row.png": "aaff67dbab664d8cd617e074340ef517bdcd5238d54114011a2407cfb5338b25",
+    "paddle_rec/images/F220_sodium_row.png": "b083a120939aa5ca6c220764839937f8dd5dadf1e3f93c12f436ee5229d1c746",
+    "paddle_rec/images/F227_energy_row.png": "450da8895291643509cf8a33ed6007746764e7b87e011eaadbc9c06440795d31",
+    "paddle_rec/images/F227_protein_row.png": "873811073e38b23e15d003200a12717a0cbf9946a0961f8aab092bc8e18ad5c8",
+    "paddle_rec/images/F227_sodium_row.png": "402c5388c3b74d6bfea5c4984b94e3065a64d5ce2d8d2a1c8b66e11b95bbabf6",
+    "paddle_rec/images/F237_energy_row.png": "ae722350fbdb34cd46b4c307707a83a5a97dd87987170f61d2e9c66bc107ba24",
+    "paddle_rec/images/F237_protein_row.png": "4b7f3e226ee64c66ebccc20ee8504dc7244e18312e88f42015c0d307304fcb23",
+    "paddle_rec/images/F237_sodium_row.png": "ce5a33dae56c073c32be7b0820fb5536391e3520b87bc2a8ed649e75fe27bdd1",
+    "paddle_rec/images/F275_energy_row.png": "5268fa7b3ab985b4d549f96a380b80b2fc2e2947fdfea1d4fa69e555305adb9e",
+    "paddle_rec/images/F275_protein_row.png": "03e5ebce72304b7d6a9e9999235f2105b2a89dc47f862ed7b2c2f8e9c3d4ce7d",
+    "paddle_rec/images/F275_sodium_row.png": "07a578d22689ee8dd3eab5a558c8f51d20abfbf42843c458d4878ea84ac3a279",
+    "paddle_rec/images/F285_energy_row.png": "12fe47cb5cb48def85ff74f8ffc0f14ed75b051b11af74d3923da2059f5f5e0a",
+    "paddle_rec/images/F285_protein_row.png": "cf0bdf9de3d6c9bb745aacd26f17beec488a394434efac1eb3071111058d1269",
+    "paddle_rec/images/F285_sodium_row.png": "169a9c04d3c9f473537ca1fb480e13c997e21410e86ac0aaa40c44ec8a48887a",
+    "paddle_rec/images/F295_energy_row.png": "a331726f681024abe0685e60d60d666b4dad2e1891dd34f8acbee9c17ed6106d",
+    "paddle_rec/images/F295_protein_row.png": "ef1585a0fbf69a13df9bd9797439445a0a77d785d31ef238c44101bdd78f1ec4",
+    "paddle_rec/images/F295_sodium_row.png": "691524bdfc80fa1834be1bc88b4d8efe3607cb436589e61b561188237b3e2a01",
+    "paddle_rec/images/F326_energy_row.png": "4396902c2bb08c67c3ad0d45223b6f290d02560e52a18c1a0cb90bfe5b08ba96",
+    "paddle_rec/images/F326_protein_row.png": "c53f84c9fcfedc616a45fb2d3fae84be0a1d361155efcbdc6890928ce5f98820",
+    "paddle_rec/images/F326_sodium_row.png": "bb348a2cf7b38d5d8287f1dc05524f094b0d01ad496aabc56705f9d9ee120a40",
+    "paddle_rec/images/F342_energy_row.png": "151999934e9399128dce310587df82491af8ca29f2a76c4882b5ce80b2527c9b",
+    "paddle_rec/images/F342_protein_row.png": "c0c9f194579202dfed962ae8700ceeec4241cae75757a4680cbd7453dc94061f",
+    "paddle_rec/images/F342_sodium_row.png": "b1a3034cb001e928661707cb09b1878970dba926c1982ca8976a35429a231e7b",
+    "paddle_rec/images/F358_energy_row.png": "5cfab054f99e12e8192088ae35ceb2b45982d2aad199096378f739e5bac85ec1",
+    "paddle_rec/images/F358_protein_row.png": "e2999457c85ae1c04822e13b36dadfe2f352c9289409c6066451997b71db0942",
+    "paddle_rec/images/F358_sodium_row.png": "22256d7de1d39fdc3e7c8fbcb0e449f3bb20817ba1f4b791ba8611c92ffc46ce",
+    "paddle_rec/rec_gt.txt": "9cce5a1794b3047cacdf9d579550f8e3bb515ea156d235086ec7275011a84dce",
+    "yolo/data.yaml": "1b7b64d784c68c2925fe13ff78caee6d7943f5bbe2ccffe3617122c24a245759",
+    "yolo/images/F002.png": "541c7c581acae33607d093eeef83343f8bc184e8be4fb2ba7b93a8e12ea74baf",
+    "yolo/images/F012.png": "3cbbdc857f1103a97fc630cd05dd16e65fc29fd2c2d212c7c76ba392b579f953",
+    "yolo/images/F023.png": "7d16fdd610aed1fc82fac64aba084cfdb6ecca4bf23ad74d83b623098390b17a",
+    "yolo/images/F040.png": "50bf21db78838f86c1c739bec79860c68cdc788aabad07adb01bc31206d15611",
+    "yolo/images/F045.png": "72c7e6a92fe6f95f366e7fc5515c1361c84b055135afb64b834b027acb7b67d0",
+    "yolo/images/F054.png": "e4f114ac60cbc5568d9a48506d878eea58a4d54a6cb9ae104995d61752bb7dea",
+    "yolo/images/F057.png": "df1431e6d1b1771581d69d4182db8c97c4fee4924ba93c51e07778c03ee13c1a",
+    "yolo/images/F061.png": "12df5abf34ff0f82d0dd07afa757d4417cf30889ec37d08a280e2b4acd248a7a",
+    "yolo/images/F079.png": "da812188f241363e21d901435a4c8108fc5b99b67167995871375f8201e48042",
+    "yolo/images/F086.png": "aaa638d626d20117ac6d501b11b99b5bc965943c0ff25853e90c1b6712957555",
+    "yolo/images/F103.png": "23c6bb3fcdb0f042906e9b3f73dea0931506329dc4c1cbfdd61624c10d9832ac",
+    "yolo/images/F109.png": "77ddb6c101928f95c9c2a5211b31bafb8786160237c370316f2639d71f23ecca",
+    "yolo/images/F159.png": "38986556faf55f3663e54023b16cbe16d4d2295fa81f51cb52bc3b66fcce25bf",
+    "yolo/images/F161.png": "bda8df5a01ae106bcc5c56006399c349f5e1e7139424cd9be292c639c8a39fd1",
+    "yolo/images/F199.png": "f9e50ce6c05f3c5d84ee4aaa4ea80feafb00daa3c3064ee1108427b5e7041551",
+    "yolo/images/F220.png": "d7b788b57dcf59ad6af0844322cf0577686402fc4d198edfdbade7e2eb37414e",
+    "yolo/images/F227.png": "9352a8c8bb0a45f469cfabde3955f1ff972c8230ef38e9670d5964a04dabe63c",
+    "yolo/images/F237.png": "34918d115b96d213a2d347b841ee5f1fa48f8803d3153875ef5fe61c8002ad31",
+    "yolo/images/F275.png": "0d608df2293cfc17df639a613238b52c7e3e4e7c9ffa717e8ee257d9f534e183",
+    "yolo/images/F285.png": "7a8ba83afd4205193e6f5af67ceec2819f54a8e21ec71777f0d4c0dd4abc6433",
+    "yolo/images/F295.png": "9dd1c4cd21769deef6111c21493ea020fb39dab69101ecd2c3a35b872f2c6d9e",
+    "yolo/images/F326.png": "ceec6a9f7478c8945ca67f24784b13f1872d9fc67de9b78387a8bd7d80f3cc7c",
+    "yolo/images/F342.png": "0e130eda079aa6189b3efaf7992ef6b63a1e8ee93ea0f90dfda22948c895507e",
+    "yolo/images/F358.png": "bd176f13d26504104497006e62cdffab14afe6bf0ae8e2fb446008ef61977fb8",
+    "yolo/labels/F002.txt": "081643805730038c708f69173fc5a565dfac5125c7b60a81ccb045fa2219ba7e",
+    "yolo/labels/F012.txt": "2d7f66748e917fffb0dedcaa3305d8994a6291ebc2043c8ca2a77613fd1df5bd",
+    "yolo/labels/F023.txt": "482e9cd3108bca173201cc046fabebbf03e3286b781fe029693f4de1ad31b227",
+    "yolo/labels/F040.txt": "34b8ad1da4d8a4376943dc7fef6507d73a319716f47bc59fb9fdfd6cee3e67b2",
+    "yolo/labels/F045.txt": "646f21a30cf097987cab866e1f848d72eb22821c9c0a1e8a9d904c2d120145f2",
+    "yolo/labels/F054.txt": "6fcf202efd913b990a8d2e0b042ef6d66f3a025995afefc5b472bb333614e386",
+    "yolo/labels/F057.txt": "c3141c65ea03ab087e572a02dd62d8f966feec48104daaf1b9ce6f55d6a373af",
+    "yolo/labels/F061.txt": "62a1633a5bba3d5d8b81bf5ee9b306afb00e60ae514528fb1b879b933db18ed4",
+    "yolo/labels/F079.txt": "24c1c3ef6a20259c516175335621063a4cd37984c19fe3f08f3f5853c0c10f76",
+    "yolo/labels/F086.txt": "57d449a85f1230b14e1e14177e317279d963560d8e8824123b7279369007f54a",
+    "yolo/labels/F103.txt": "038c6990b7537d680a01444949a358b4036e3552022eeb3bb1b081d46f439879",
+    "yolo/labels/F109.txt": "ae6eddad0e8aad9194b46ddac9e3c08e31a4c961afacd148500b4c6c24efb3a0",
+    "yolo/labels/F159.txt": "eec8b928eedf069dc7a76b3c152c85044d8c660719791b5a9d3f19e60c950c84",
+    "yolo/labels/F161.txt": "9f7cde923aa3b32dc7a2042bae8f33f69c8f0a711f2118b0484b3d1a3ecdae3f",
+    "yolo/labels/F199.txt": "c86fa958bba74f3936db3a42b0028bfb620581571af2aff4db86500e55cce638",
+    "yolo/labels/F220.txt": "6687d43c914323d94851398f9c5a73753c1e31a923037b2a84e797b5db4dc844",
+    "yolo/labels/F227.txt": "2f65e7c433cfe948815de9b9dc07b6acfcfefface58f30933581ec50774dd537",
+    "yolo/labels/F237.txt": "b84fa5f40fe0b71232169060cbaa8ec8f9b6eb37abf845a4ce0d06d00ef4cab3",
+    "yolo/labels/F275.txt": "f2eaba8190e20903a80110af79f04aa15c9f2ce89dff8d2a166129a0f04237f3",
+    "yolo/labels/F285.txt": "a0b71728fb8837512f951880e1f02a1cc30c81f49619176192f18b82b8e620c7",
+    "yolo/labels/F295.txt": "c4496fc36fe38ce3965ff5a6573d84b4228ba7387030dc583f561716115c68f9",
+    "yolo/labels/F326.txt": "21f13230f07367668392082e541dd5aae56e6ee1dea44b966415412ea58088aa",
+    "yolo/labels/F342.txt": "8bf80036c424495eaa7bb0a09404293d7f65e18742e01d263db5744660f1728b",
+    "yolo/labels/F358.txt": "b9a639d2a5844ef560d1d34b05230517db5a4dde64af27edd4acbe4f375b35ed"
+  },
+  "image_count": 24,
+  "images": [
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "27",
+      "annotation_sha256": "17214c4de2ea668edad6e0fc2b818710e8ab856839bdef935df192fb8143f9e7",
+      "barcode": "0140141789706",
+      "basis": "100mL",
+      "condition": "unknown",
+      "height": 3904,
+      "image_id": "F002",
+      "image_sha256": "541c7c581acae33607d093eeef83343f8bc184e8be4fb2ba7b93a8e12ea74baf",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F002.png",
+      "pre_read": "yes",
+      "product_id": "OFF_0140141789706",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:423699bed0e2d4b8df6fa9977a921feaa78ebdeb90802d0d9522d5d7686e565d",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.493791+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            1033,
+            1409,
+            2079,
+            1518
+          ],
+          "row_label": "energy_row",
+          "text": "能量 311kJ 4%",
+          "yolo": [
+            0.5314207650273224,
+            0.3748719262295082,
+            0.35724043715846987,
+            0.02792008196721312
+          ]
+        },
+        {
+          "bbox": [
+            1031,
+            1522,
+            2081,
+            1644
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 3.3g 6%",
+          "yolo": [
+            0.5314207650273224,
+            0.40548155737704916,
+            0.35860655737704916,
+            0.03125
+          ]
+        },
+        {
+          "bbox": [
+            1028,
+            1862,
+            2083,
+            1987
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 56mg 3%",
+          "yolo": [
+            0.53125,
+            0.49295594262295084,
+            0.3603142076502732,
+            0.03201844262295083
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "541c7c581acae33607d093eeef83343f8bc184e8be4fb2ba7b93a8e12ea74baf",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/014/014/178/9706/1.jpg",
+      "split": "R0_train",
+      "task_id": "27",
+      "width": 2928
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "28",
+      "annotation_sha256": "4e1d2d8a1e9879ef981635f6fb82a2eabde2c415116d0f753a1e443d3d66dc81",
+      "barcode": "6900731805711",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 3060,
+      "image_id": "F012",
+      "image_sha256": "3cbbdc857f1103a97fc630cd05dd16e65fc29fd2c2d212c7c76ba392b579f953",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F012.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6900731805711",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:178d67550f18dc3efb04450c8d998accc92e7f6c4785ab06ae8fc723cec65005",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.493861+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            735,
+            1069,
+            2582,
+            1274
+          ],
+          "row_label": "energy_row",
+          "text": "能量 2141kJ 25%",
+          "yolo": [
+            0.4064950980392157,
+            0.38284313725490193,
+            0.4526960784313725,
+            0.0669934640522876
+          ]
+        },
+        {
+          "bbox": [
+            734,
+            1251,
+            2584,
+            1475
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 7.6g 13%",
+          "yolo": [
+            0.4066176470588235,
+            0.4454248366013072,
+            0.4534313725490196,
+            0.07320261437908498
+          ]
+        },
+        {
+          "bbox": [
+            728,
+            1966,
+            2588,
+            2172
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 322mg 16%",
+          "yolo": [
+            0.4063725490196079,
+            0.6761437908496732,
+            0.45588235294117646,
+            0.06732026143790847
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "3cbbdc857f1103a97fc630cd05dd16e65fc29fd2c2d212c7c76ba392b579f953",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/690/073/180/5711/3.jpg",
+      "split": "R0_train",
+      "task_id": "28",
+      "width": 4080
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "29",
+      "annotation_sha256": "6a59c5a5c571e62f22076de0515314967a85c66fd6b2a8fcb154224ea375d092",
+      "barcode": "6902265751731",
+      "basis": "serving",
+      "condition": "unknown",
+      "height": 2124,
+      "image_id": "F023",
+      "image_sha256": "7d16fdd610aed1fc82fac64aba084cfdb6ecca4bf23ad74d83b623098390b17a",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F023.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6902265751731",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:cba4559ba03b755eb43c244d4751aa9cf3b711ddf92e2fce69e499aa2d54116b",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.493911+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            45,
+            728,
+            2534,
+            1046
+          ],
+          "row_label": "energy_row",
+          "text": "能量 50kJ 1%",
+          "yolo": [
+            0.4434319119669876,
+            0.417608286252354,
+            0.8559147180192572,
+            0.14971751412429385
+          ]
+        },
+        {
+          "bbox": [
+            46,
+            982,
+            2532,
+            1366
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 0.5g 1%",
+          "yolo": [
+            0.44325997248968363,
+            0.5527306967984934,
+            0.8548830811554333,
+            0.18079096045197737
+          ]
+        },
+        {
+          "bbox": [
+            59,
+            1752,
+            2594,
+            2124
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 655mg 33%",
+          "yolo": [
+            0.4561554332874828,
+            0.9124293785310735,
+            0.8717331499312242,
+            0.17514124293785316
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "15",
+      "serving_unit": "g",
+      "sha256": "7d16fdd610aed1fc82fac64aba084cfdb6ecca4bf23ad74d83b623098390b17a",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/690/226/575/1731/3.jpg",
+      "split": "R0_train",
+      "task_id": "29",
+      "width": 2908
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "30",
+      "annotation_sha256": "b62abb4d31b1dc5465658fac6115a87768ed2d6474b8060209297f7bf19a12e4",
+      "barcode": "6919351020022",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 2044,
+      "image_id": "F040",
+      "image_sha256": "50bf21db78838f86c1c739bec79860c68cdc788aabad07adb01bc31206d15611",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F040.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6919351020022",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:08ff698ac8a5fa7578f41d67996691a47ee4b3eb3d64d2af1948447ac1c738a0",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.493956+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            119,
+            318,
+            2424,
+            817
+          ],
+          "row_label": "energy_row",
+          "text": "能量 2655千焦 32%",
+          "yolo": [
+            0.43859951707485334,
+            0.2776418786692759,
+            0.7951017592273197,
+            0.24412915851272018
+          ]
+        },
+        {
+          "bbox": [
+            119,
+            619,
+            2415,
+            1112
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 26.0克 43%",
+          "yolo": [
+            0.43704725767506036,
+            0.4234344422700588,
+            0.7919972404277337,
+            0.24119373776908026
+          ]
+        },
+        {
+          "bbox": [
+            152,
+            1443,
+            2394,
+            1982
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 0毫克 0%",
+          "yolo": [
+            0.4391169368747844,
+            0.8378180039138943,
+            0.7733701276302173,
+            0.26369863013698636
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "50bf21db78838f86c1c739bec79860c68cdc788aabad07adb01bc31206d15611",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/691/935/102/0022/3.jpg",
+      "split": "R0_train",
+      "task_id": "30",
+      "width": 2899
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "31",
+      "annotation_sha256": "1791a346d8778bf3a9bc2b90e683a7e65d02e2cc2aa5325cac96e9411f57786a",
+      "barcode": "6921168599134",
+      "basis": "serving",
+      "condition": "unknown",
+      "height": 1797,
+      "image_id": "F045",
+      "image_sha256": "72c7e6a92fe6f95f366e7fc5515c1361c84b055135afb64b834b027acb7b67d0",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F045.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6921168599134",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:aa768530a1afbcf5c4824c579f808fac48d4c32a7db16d02079356741646c84d",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.493998+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            63,
+            463,
+            1694,
+            624
+          ],
+          "row_label": "energy_row",
+          "text": "能量 578千焦(kJ) 7%",
+          "yolo": [
+            0.5014269406392694,
+            0.30244852531997773,
+            0.9309360730593608,
+            0.08959376739009464
+          ]
+        },
+        {
+          "bbox": [
+            66,
+            573,
+            1694,
+            737
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 0克(g) 0%",
+          "yolo": [
+            0.502283105022831,
+            0.36449638286032277,
+            0.9292237442922374,
+            0.09126321647189758
+          ]
+        },
+        {
+          "bbox": [
+            74,
+            888,
+            1706,
+            1082
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 129毫克(mg) 6%",
+          "yolo": [
+            0.5079908675799086,
+            0.5481357818586533,
+            0.9315068493150684,
+            0.10795770728992764
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "500",
+      "serving_unit": "mL",
+      "sha256": "72c7e6a92fe6f95f366e7fc5515c1361c84b055135afb64b834b027acb7b67d0",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/692/116/859/9134/3.jpg",
+      "split": "R0_train",
+      "task_id": "31",
+      "width": 1752
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "32",
+      "annotation_sha256": "cbd7c832cb144967ec560201ca090e4c85953fe8b8b7a76dd0b6b82a1b16f28c",
+      "barcode": "6923644284626",
+      "basis": "100mL",
+      "condition": "unknown",
+      "height": 707,
+      "image_id": "F054",
+      "image_sha256": "e4f114ac60cbc5568d9a48506d878eea58a4d54a6cb9ae104995d61752bb7dea",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F054.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6923644284626",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:57fa4c68922603ebdb77c95ed6cb27e3715babdd0f4bf58b700f3afcc5a20aa0",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494037+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            84,
+            199,
+            621,
+            274
+          ],
+          "row_label": "energy_row",
+          "text": "能量 284kJ 3%",
+          "yolo": [
+            0.49717912552891397,
+            0.3345120226308345,
+            0.7574047954866009,
+            0.10608203677510605
+          ]
+        },
+        {
+          "bbox": [
+            83,
+            267,
+            618,
+            346
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 3.2g 5%",
+          "yolo": [
+            0.494358251057828,
+            0.4335219236209335,
+            0.7545839210155149,
+            0.11173974540311171
+          ]
+        },
+        {
+          "bbox": [
+            86,
+            453,
+            609,
+            539
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 62mg 3%",
+          "yolo": [
+            0.49012693935119883,
+            0.7015558698727016,
+            0.7376586741889986,
+            0.12164073550212151
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "e4f114ac60cbc5568d9a48506d878eea58a4d54a6cb9ae104995d61752bb7dea",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/692/364/428/4626/2.jpg",
+      "split": "R0_train",
+      "task_id": "32",
+      "width": 709
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "33",
+      "annotation_sha256": "172680d7eff9413f944099988c453474e01c6cf126114a2cced45ae8b2be314b",
+      "barcode": "6924743924116",
+      "basis": "serving",
+      "condition": "unknown",
+      "height": 1943,
+      "image_id": "F057",
+      "image_sha256": "df1431e6d1b1771581d69d4182db8c97c4fee4924ba93c51e07778c03ee13c1a",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F057.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6924743924116",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:69e8a6ed8af71e4135861d159172c11fdd3650cab835929193e189e06e7a5c67",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494075+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            286,
+            660,
+            2489,
+            839
+          ],
+          "row_label": "energy_row",
+          "text": "能量 676千焦 8%",
+          "yolo": [
+            0.5206378986866792,
+            0.3857436953165208,
+            0.8266416510318949,
+            0.09212557900154401
+          ]
+        },
+        {
+          "bbox": [
+            277,
+            808,
+            2488,
+            993
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 1.8克 3%",
+          "yolo": [
+            0.5187617260787992,
+            0.4634585692228512,
+            0.8296435272045027,
+            0.09521358723623258
+          ]
+        },
+        {
+          "bbox": [
+            288,
+            1527,
+            2529,
+            1808
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 188毫克 9%",
+          "yolo": [
+            0.5285178236397748,
+            0.8582089552238807,
+            0.8409005628517824,
+            0.14462171899125068
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "30",
+      "serving_unit": "g",
+      "sha256": "df1431e6d1b1771581d69d4182db8c97c4fee4924ba93c51e07778c03ee13c1a",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/692/474/392/4116/4.jpg",
+      "split": "R0_train",
+      "task_id": "33",
+      "width": 2665
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "34",
+      "annotation_sha256": "97cdf55502adb5db89373ce33d5a1aacda48546e611bf1eb51ed679493467b8e",
+      "barcode": "6925698108163",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 979,
+      "image_id": "F061",
+      "image_sha256": "12df5abf34ff0f82d0dd07afa757d4417cf30889ec37d08a280e2b4acd248a7a",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F061.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6925698108163",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:a5078b21aad7159ba901b317534f9d8ed0b024f7d5c264d47f398cffaca9133d",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494112+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            215,
+            301,
+            1252,
+            408
+          ],
+          "row_label": "energy_row",
+          "text": "能量 2214千焦(kJ) 26%",
+          "yolo": [
+            0.483520105471325,
+            0.3621041879468846,
+            0.6835860250494398,
+            0.10929519918283961
+          ]
+        },
+        {
+          "bbox": [
+            220,
+            414,
+            1251,
+            533
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 8.2克(g) 14%",
+          "yolo": [
+            0.484838497033619,
+            0.48365679264555667,
+            0.6796308503625577,
+            0.12155260469867209
+          ]
+        },
+        {
+          "bbox": [
+            230,
+            756,
+            1242,
+            878
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 159毫克(mg) 8%",
+          "yolo": [
+            0.4851680949241925,
+            0.8345250255362615,
+            0.6671061305207647,
+            0.1246169560776302
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "12df5abf34ff0f82d0dd07afa757d4417cf30889ec37d08a280e2b4acd248a7a",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/692/569/810/8163/3.jpg",
+      "split": "R0_train",
+      "task_id": "34",
+      "width": 1517
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "35",
+      "annotation_sha256": "c4a6c98ffef8359e46d7a628c477acca2017b46e8b4fef1f5b7f6465d90955df",
+      "barcode": "6944839956548",
+      "basis": "100mL",
+      "condition": "unknown",
+      "height": 1105,
+      "image_id": "F079",
+      "image_sha256": "da812188f241363e21d901435a4c8108fc5b99b67167995871375f8201e48042",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F079.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6944839956548",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:f8358ac884beb4473e84a5352f6ce2dd16b494282d948266edc0f088d1ab6b37",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494149+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            229,
+            407,
+            872,
+            511
+          ],
+          "row_label": "energy_row",
+          "text": "能量 191kJ 2%",
+          "yolo": [
+            0.44323671497584544,
+            0.41538461538461535,
+            0.5177133655394525,
+            0.09411764705882356
+          ]
+        },
+        {
+          "bbox": [
+            208,
+            509,
+            869,
+            617
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 0g 0%",
+          "yolo": [
+            0.4335748792270532,
+            0.509502262443439,
+            0.5322061191626409,
+            0.09773755656108599
+          ]
+        },
+        {
+          "bbox": [
+            253,
+            820,
+            859,
+            915
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 16mg 1%",
+          "yolo": [
+            0.4476650563607086,
+            0.7850678733031674,
+            0.4879227053140097,
+            0.085972850678733
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "da812188f241363e21d901435a4c8108fc5b99b67167995871375f8201e48042",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/694/483/995/6548/3.jpg",
+      "split": "R0_train",
+      "task_id": "35",
+      "width": 1242
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "36",
+      "annotation_sha256": "971f2321ad9a6bfd6372c9b96c52f656ce6a3e3f0b49385f287825b1a801fc40",
+      "barcode": "6955882722431",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 815,
+      "image_id": "F086",
+      "image_sha256": "aaa638d626d20117ac6d501b11b99b5bc965943c0ff25853e90c1b6712957555",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F086.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6955882722431",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:c9434abb005354e77a6e90475575d28ee76331ebf82983df8f011286546ad068",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494186+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            95,
+            323,
+            1622,
+            419
+          ],
+          "row_label": "energy_row",
+          "text": "能量 1527千焦(kJ) 18%",
+          "yolo": [
+            0.41135601341638717,
+            0.4552147239263804,
+            0.7316722568279828,
+            0.11779141104294481
+          ]
+        },
+        {
+          "bbox": [
+            112,
+            417,
+            1614,
+            514
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 21.9克(g) 36%",
+          "yolo": [
+            0.413512218495448,
+            0.5711656441717792,
+            0.7196933397220892,
+            0.11901840490797547
+          ]
+        },
+        {
+          "bbox": [
+            159,
+            669,
+            1591,
+            769
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 295毫克(mg) 15%",
+          "yolo": [
+            0.4192620987062769,
+            0.8822085889570552,
+            0.6861523718255869,
+            0.12269938650306755
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "aaa638d626d20117ac6d501b11b99b5bc965943c0ff25853e90c1b6712957555",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/695/588/272/2431/3.jpg",
+      "split": "R0_train",
+      "task_id": "36",
+      "width": 2087
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "37",
+      "annotation_sha256": "13ddd0a129382fa3497edd1b6e44c0c83adcfab2bd8d8bb0d359c56f0df50355",
+      "barcode": "6972507871909",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 1180,
+      "image_id": "F103",
+      "image_sha256": "23c6bb3fcdb0f042906e9b3f73dea0931506329dc4c1cbfdd61624c10d9832ac",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F103.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6972507871909",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:9b10725529dbd16a6a4846c27490d49ca97c2f8930a4db8ef9e100b12edd123c",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494223+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            249,
+            451,
+            1546,
+            580
+          ],
+          "row_label": "energy_row",
+          "text": "能量 2276千焦(kJ) 27%",
+          "yolo": [
+            0.4231494578029231,
+            0.43686440677966104,
+            0.6115040075436114,
+            0.10932203389830512
+          ]
+        },
+        {
+          "bbox": [
+            249,
+            546,
+            1550,
+            675
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 18.2克(g) 30%",
+          "yolo": [
+            0.42409240924092406,
+            0.5173728813559322,
+            0.6133899104196133,
+            0.10932203389830512
+          ]
+        },
+        {
+          "bbox": [
+            252,
+            842,
+            1558,
+            975
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 1020毫克(mg) 51%",
+          "yolo": [
+            0.42668552569542667,
+            0.769915254237288,
+            0.6157472890146158,
+            0.11271186440677966
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "23c6bb3fcdb0f042906e9b3f73dea0931506329dc4c1cbfdd61624c10d9832ac",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/697/250/787/1909/4.jpg",
+      "split": "R0_train",
+      "task_id": "37",
+      "width": 2121
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "38",
+      "annotation_sha256": "06da0bbfa9dffd631119edc305d817d2340789bde33c5829f34b108f44f022f7",
+      "barcode": "6976005190470",
+      "basis": "100mL",
+      "condition": "unknown",
+      "height": 4032,
+      "image_id": "F109",
+      "image_sha256": "77ddb6c101928f95c9c2a5211b31bafb8786160237c370316f2639d71f23ecca",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F109.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6976005190470",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:ae2a687bc1960133c7fc58a978188dab4d5829c5532bad1a3df6790f389cdd89",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494260+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            811,
+            1951,
+            1825,
+            2101
+          ],
+          "row_label": "energy_row",
+          "text": "能量 94千焦 1%",
+          "yolo": [
+            0.43584656084656087,
+            0.5024801587301587,
+            0.3353174603174603,
+            0.03720238095238095
+          ]
+        },
+        {
+          "bbox": [
+            812,
+            2129,
+            1824,
+            2281
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 0克 0%",
+          "yolo": [
+            0.43584656084656087,
+            0.546875,
+            0.3346560846560847,
+            0.037698412698412655
+          ]
+        },
+        {
+          "bbox": [
+            817,
+            2667,
+            1817,
+            2829
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 38毫克 2%",
+          "yolo": [
+            0.435515873015873,
+            0.681547619047619,
+            0.3306878306878307,
+            0.04017857142857153
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "77ddb6c101928f95c9c2a5211b31bafb8786160237c370316f2639d71f23ecca",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/697/600/519/0470/3.jpg",
+      "split": "R0_train",
+      "task_id": "38",
+      "width": 3024
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "39",
+      "annotation_sha256": "da02e4c6888818acd8ae60de0ab00d499e2128eebcc28ca20fd58bd5e27debc5",
+      "barcode": "6911988009852",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 1230,
+      "image_id": "F159",
+      "image_sha256": "38986556faf55f3663e54023b16cbe16d4d2295fa81f51cb52bc3b66fcce25bf",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F159.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6911988009852",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:88c1479ac7c6a14ca257bcc54e01046225c7872a7eb48cd60e4aadc5590ce9cc",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494295+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            93,
+            281,
+            1141,
+            408
+          ],
+          "row_label": "energy_row",
+          "text": "能量 2100kJ 25%",
+          "yolo": [
+            0.48968253968253966,
+            0.28008130081300814,
+            0.8317460317460318,
+            0.10325203252032523
+          ]
+        },
+        {
+          "bbox": [
+            93,
+            398,
+            1138,
+            538
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 6.8g 11%",
+          "yolo": [
+            0.4884920634920635,
+            0.3804878048780488,
+            0.8293650793650794,
+            0.11382113821138212
+          ]
+        },
+        {
+          "bbox": [
+            96,
+            1005,
+            1148,
+            1152
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 240mg 12%",
+          "yolo": [
+            0.4936507936507937,
+            0.8768292682926829,
+            0.834920634920635,
+            0.11951219512195124
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "38986556faf55f3663e54023b16cbe16d4d2295fa81f51cb52bc3b66fcce25bf",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/691/198/800/9852/3.jpg",
+      "split": "R0_train",
+      "task_id": "39",
+      "width": 1260
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "40",
+      "annotation_sha256": "83de04e9d0c4d898a1c804cd4bd48551db9dd2a9768a5653b0c0b8f50d222f98",
+      "barcode": "6920458835617",
+      "basis": "100mL",
+      "condition": "unknown",
+      "height": 1595,
+      "image_id": "F161",
+      "image_sha256": "bda8df5a01ae106bcc5c56006399c349f5e1e7139424cd9be292c639c8a39fd1",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F161.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6920458835617",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:fdbd42eee62b9abe69c10cb711a23758b8d2e413b0b203b95ce9ab26a6ed1ce4",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494331+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            145,
+            437,
+            1681,
+            590
+          ],
+          "row_label": "energy_row",
+          "text": "能量 82千焦(kJ) 1%",
+          "yolo": [
+            0.501372872048325,
+            0.3219435736677116,
+            0.843492586490939,
+            0.09592476489028211
+          ]
+        },
+        {
+          "bbox": [
+            144,
+            579,
+            1680,
+            759
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 0克(g) 0%",
+          "yolo": [
+            0.500823723228995,
+            0.419435736677116,
+            0.8434925864909392,
+            0.11285266457680251
+          ]
+        },
+        {
+          "bbox": [
+            140,
+            1155,
+            1681,
+            1386
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 16毫克(mg) 1%",
+          "yolo": [
+            0.5,
+            0.7965517241379311,
+            0.8462383305875892,
+            0.14482758620689665
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "bda8df5a01ae106bcc5c56006399c349f5e1e7139424cd9be292c639c8a39fd1",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/692/045/883/5617/3.jpg",
+      "split": "R0_train",
+      "task_id": "40",
+      "width": 1821
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "41",
+      "annotation_sha256": "e31a0483e8762ebac45c43eed1fe9d2a2d454b35e28487528bebb8ba576e0fb0",
+      "barcode": "6974980580255",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 454,
+      "image_id": "F199",
+      "image_sha256": "f9e50ce6c05f3c5d84ee4aaa4ea80feafb00daa3c3064ee1108427b5e7041551",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F199.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6974980580255",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:c1c0be9974c38ababcb742a61c46403af1a03b63935be19377ccabf87a546f72",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494368+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            151,
+            176,
+            498,
+            220
+          ],
+          "row_label": "energy_row",
+          "text": "能量 322千焦(kJ) 4%",
+          "yolo": [
+            0.2816840277777778,
+            0.43612334801762115,
+            0.30121527777777773,
+            0.09691629955947136
+          ]
+        },
+        {
+          "bbox": [
+            152,
+            221,
+            498,
+            271
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 16.6克(g) 28%",
+          "yolo": [
+            0.2821180555555556,
+            0.5418502202643172,
+            0.3003472222222222,
+            0.11013215859030837
+          ]
+        },
+        {
+          "bbox": [
+            151,
+            347,
+            498,
+            402
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 377毫克(mg) 19%",
+          "yolo": [
+            0.2816840277777778,
+            0.8248898678414096,
+            0.30121527777777773,
+            0.1211453744493393
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "f9e50ce6c05f3c5d84ee4aaa4ea80feafb00daa3c3064ee1108427b5e7041551",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/697/498/058/0255/2.jpg",
+      "split": "R0_train",
+      "task_id": "41",
+      "width": 1152
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "42",
+      "annotation_sha256": "9380f1a37d0728139bf77358087b7595d54fef496a58fe4f2b0c1e9d2ca7db5a",
+      "barcode": "6953367200078",
+      "basis": "100mL",
+      "condition": "unknown",
+      "height": 1487,
+      "image_id": "F220",
+      "image_sha256": "d7b788b57dcf59ad6af0844322cf0577686402fc4d198edfdbade7e2eb37414e",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F220.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6953367200078",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:feef91181e9c00492946f1179f82169bd7a06ea2c9d77798b3e37a6710dc6668",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494404+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            49,
+            402,
+            2096,
+            686
+          ],
+          "row_label": "energy_row",
+          "text": "能量 126千焦 2%",
+          "yolo": [
+            0.47943674564148414,
+            0.36583725622057833,
+            0.9150648189539562,
+            0.19098856758574312
+          ]
+        },
+        {
+          "bbox": [
+            43,
+            573,
+            2095,
+            858
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 0克 0%",
+          "yolo": [
+            0.4778721502011622,
+            0.4811701412239408,
+            0.917299955297273,
+            0.19166106254203094
+          ]
+        },
+        {
+          "bbox": [
+            45,
+            1090,
+            2094,
+            1424
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 60毫克 3%",
+          "yolo": [
+            0.478095663835494,
+            0.8453261600537997,
+            0.915958873491283,
+            0.22461331540013446
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "d7b788b57dcf59ad6af0844322cf0577686402fc4d198edfdbade7e2eb37414e",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/695/336/720/0078/2.jpg",
+      "split": "R0_train",
+      "task_id": "42",
+      "width": 2237
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "43",
+      "annotation_sha256": "6860eeb8d2a37c3c28cb5f672023a11cf8b7d08a641871a256c5a94d57e34447",
+      "barcode": "6923807809512",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 3199,
+      "image_id": "F227",
+      "image_sha256": "9352a8c8bb0a45f469cfabde3955f1ff972c8230ef38e9670d5964a04dabe63c",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F227.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6923807809512",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:1d0ab31c29c5d8d42531e6cfde794ce5292eee860229c424810888b146aab40a",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494439+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            543,
+            1380,
+            1471,
+            1495
+          ],
+          "row_label": "energy_row",
+          "text": "能量 473千焦 6%",
+          "yolo": [
+            0.5150895140664962,
+            0.4493591747421069,
+            0.4746803069053709,
+            0.03594873397936851
+          ]
+        },
+        {
+          "bbox": [
+            546,
+            1481,
+            1474,
+            1590
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 5.0克 8%",
+          "yolo": [
+            0.5166240409207161,
+            0.47999374804626443,
+            0.4746803069053709,
+            0.034073147858705896
+          ]
+        },
+        {
+          "bbox": [
+            555,
+            1772,
+            1509,
+            1877
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 7863毫克 393%",
+          "yolo": [
+            0.5278772378516624,
+            0.5703344795248515,
+            0.4879795396419438,
+            0.032822757111597343
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "9352a8c8bb0a45f469cfabde3955f1ff972c8230ef38e9670d5964a04dabe63c",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/692/380/780/9512/5.jpg",
+      "split": "R0_train",
+      "task_id": "43",
+      "width": 1955
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "44",
+      "annotation_sha256": "7b1cb50abe32e8d8a5accdf0010390e678033174f16b004930aed4f07c94223e",
+      "barcode": "6921079711212",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 1812,
+      "image_id": "F237",
+      "image_sha256": "34918d115b96d213a2d347b841ee5f1fa48f8803d3153875ef5fe61c8002ad31",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F237.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6921079711212",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:ccc35f27e617e4b4430f74a21184844cba11187b505685cb6049de660a5f1073",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494475+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            348,
+            499,
+            2484,
+            709
+          ],
+          "row_label": "energy_row",
+          "text": "能量 1414千焦(kJ) 17%",
+          "yolo": [
+            0.4682539682539682,
+            0.33333333333333337,
+            0.7063492063492063,
+            0.11589403973509935
+          ]
+        },
+        {
+          "bbox": [
+            356,
+            648,
+            2432,
+            866
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 0克(g) 0%",
+          "yolo": [
+            0.46097883597883593,
+            0.41777041942604853,
+            0.6865079365079364,
+            0.12030905077262695
+          ]
+        },
+        {
+          "bbox": [
+            414,
+            1370,
+            2444,
+            1563
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 20毫克(mg) 1%",
+          "yolo": [
+            0.47255291005291006,
+            0.8093267108167771,
+            0.6712962962962963,
+            0.1065121412803532
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "34918d115b96d213a2d347b841ee5f1fa48f8803d3153875ef5fe61c8002ad31",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/692/107/971/1212/3.jpg",
+      "split": "R0_train",
+      "task_id": "44",
+      "width": 3024
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "45",
+      "annotation_sha256": "7aa1208ee3cf1cc13c4bb7ac1356df8e0cca139a77cf9d5778ec144ae913fdf6",
+      "barcode": "6949183010229",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 1231,
+      "image_id": "F275",
+      "image_sha256": "0d608df2293cfc17df639a613238b52c7e3e4e7c9ffa717e8ee257d9f534e183",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F275.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6949183010229",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:6e429294a09e8d30da9170eb581663f8a78afd75738994d85927f290ce0f4155",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494512+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            69,
+            325,
+            1274,
+            512
+          ],
+          "row_label": "energy_row",
+          "text": "能量 661千焦(kJ) 8%",
+          "yolo": [
+            0.4735543018335684,
+            0.3399675060926077,
+            0.8497884344146684,
+            0.15190901705930135
+          ]
+        },
+        {
+          "bbox": [
+            70,
+            473,
+            1275,
+            676
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 2.9克(g) 5%",
+          "yolo": [
+            0.4742595204513399,
+            0.466693744922827,
+            0.8497884344146684,
+            0.16490658001624695
+          ]
+        },
+        {
+          "bbox": [
+            73,
+            904,
+            1267,
+            1118
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 0毫克(mg) 0%",
+          "yolo": [
+            0.4724964739069111,
+            0.8212835093419985,
+            0.8420310296191819,
+            0.17384240454914704
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "0d608df2293cfc17df639a613238b52c7e3e4e7c9ffa717e8ee257d9f534e183",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/694/918/301/0229/3.jpg",
+      "split": "R0_train",
+      "task_id": "45",
+      "width": 1418
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "46",
+      "annotation_sha256": "715628e26700ae44d3fb103b3beee386e77b34506a777d9c917c56916cc172c9",
+      "barcode": "6975568622138",
+      "basis": "serving",
+      "condition": "unknown",
+      "height": 611,
+      "image_id": "F285",
+      "image_sha256": "7a8ba83afd4205193e6f5af67ceec2819f54a8e21ec71777f0d4c0dd4abc6433",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F285.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6975568622138",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:42f2d874235fdaa811a782ed6a96869a1ee841c34084297722ee6230a653bc81",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494550+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            132,
+            180,
+            1428,
+            250
+          ],
+          "row_label": "energy_row",
+          "text": "能量/energy 419千焦(kJ) 5%",
+          "yolo": [
+            0.5025773195876289,
+            0.35188216039279874,
+            0.8350515463917526,
+            0.11456628477905074
+          ]
+        },
+        {
+          "bbox": [
+            127,
+            224,
+            1439,
+            298
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质/protein 6.0克(g) 10%",
+          "yolo": [
+            0.5045103092783505,
+            0.42716857610474634,
+            0.845360824742268,
+            0.12111292962356793
+          ]
+        },
+        {
+          "bbox": [
+            110,
+            458,
+            1466,
+            546
+          ],
+          "row_label": "sodium_row",
+          "text": "钠/sodium 131毫克(mg) 7%",
+          "yolo": [
+            0.5077319587628866,
+            0.8216039279869066,
+            0.8737113402061856,
+            0.14402618657937807
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "25",
+      "serving_unit": "g",
+      "sha256": "7a8ba83afd4205193e6f5af67ceec2819f54a8e21ec71777f0d4c0dd4abc6433",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/697/556/862/2138/2.jpg",
+      "split": "R0_train",
+      "task_id": "46",
+      "width": 1552
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "47",
+      "annotation_sha256": "03e58ad7a552ae2cfd668858f17451f723cff74aadf75bbfb57671aedfc64dc2",
+      "barcode": "6906907417344",
+      "basis": "100mL",
+      "condition": "unknown",
+      "height": 4000,
+      "image_id": "F295",
+      "image_sha256": "9dd1c4cd21769deef6111c21493ea020fb39dab69101ecd2c3a35b872f2c6d9e",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F295.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6906907417344",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:abdf2620f502565cfd37944fc3026ceca1d217b275e1db6dba84d4bfd1d21737",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494586+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            557,
+            1506,
+            2309,
+            1810
+          ],
+          "row_label": "energy_row",
+          "text": "能量 0千焦 0%",
+          "yolo": [
+            0.47639627659574474,
+            0.41450000000000004,
+            0.5824468085106383,
+            0.07600000000000001
+          ]
+        },
+        {
+          "bbox": [
+            547,
+            1807,
+            2305,
+            2119
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 0克 0%",
+          "yolo": [
+            0.47406914893617014,
+            0.49075,
+            0.584441489361702,
+            0.07800000000000004
+          ]
+        },
+        {
+          "bbox": [
+            500,
+            3294,
+            2290,
+            3631
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 18毫克 1%",
+          "yolo": [
+            0.46376329787234044,
+            0.865625,
+            0.5950797872340425,
+            0.08425000000000012
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "9dd1c4cd21769deef6111c21493ea020fb39dab69101ecd2c3a35b872f2c6d9e",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/690/690/741/7344/3.jpg",
+      "split": "R0_train",
+      "task_id": "47",
+      "width": 3008
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "48",
+      "annotation_sha256": "15250c4c5859502625da61ead4dc34a4f89afac2afe968aae574bb6a7c8f20b3",
+      "barcode": "6971496208888",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 2254,
+      "image_id": "F326",
+      "image_sha256": "ceec6a9f7478c8945ca67f24784b13f1872d9fc67de9b78387a8bd7d80f3cc7c",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F326.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6971496208888",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:394b70511306b3474f36ca36e0e19b2b48d5143b79c0fbb5767a739bc7ea3199",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494621+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            289,
+            836,
+            3092,
+            1058
+          ],
+          "row_label": "energy_row",
+          "text": "能量 1518千焦(kJ) 18%",
+          "yolo": [
+            0.45176376269374663,
+            0.42014196983141083,
+            0.7490646712987707,
+            0.09849157054125995
+          ]
+        },
+        {
+          "bbox": [
+            274,
+            1081,
+            3090,
+            1301
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 3.6克(g) 6%",
+          "yolo": [
+            0.4494922501336184,
+            0.5283939662821651,
+            0.7525387493319081,
+            0.0976042590949423
+          ]
+        },
+        {
+          "bbox": [
+            253,
+            1820,
+            3085,
+            2035
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 22毫克(mg) 1%",
+          "yolo": [
+            0.44601817210048106,
+            0.8551464063886425,
+            0.7568145376803848,
+            0.09538598047914817
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "ceec6a9f7478c8945ca67f24784b13f1872d9fc67de9b78387a8bd7d80f3cc7c",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/697/149/620/8888/3.jpg",
+      "split": "R0_train",
+      "task_id": "48",
+      "width": 3742
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "49",
+      "annotation_sha256": "d4c8557ce8a8585ad6cecc1e6a5cc351b7b46f3f6ec2db147656341dff19bfb6",
+      "barcode": "5425021936353",
+      "basis": "100g",
+      "condition": "unknown",
+      "height": 1844,
+      "image_id": "F342",
+      "image_sha256": "0e130eda079aa6189b3efaf7992ef6b63a1e8ee93ea0f90dfda22948c895507e",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F342.png",
+      "pre_read": "yes",
+      "product_id": "OFF_5425021936353",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:0d3c0146ac9e0e501175c00d4b889da7ad56ad198c4ec132779a4b932de11080",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494656+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            230,
+            497,
+            2026,
+            670
+          ],
+          "row_label": "energy_row",
+          "text": "能量 2473千焦 29%",
+          "yolo": [
+            0.41228070175438597,
+            0.31643167028199565,
+            0.6564327485380117,
+            0.0938177874186551
+          ]
+        },
+        {
+          "bbox": [
+            228,
+            682,
+            1967,
+            860
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 4.2克 7%",
+          "yolo": [
+            0.40113304093567254,
+            0.4181127982646421,
+            0.6355994152046783,
+            0.09652928416485906
+          ]
+        },
+        {
+          "bbox": [
+            230,
+            1458,
+            1973,
+            1643
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 40毫克 2%",
+          "yolo": [
+            0.40259502923976603,
+            0.8408351409978309,
+            0.6370614035087719,
+            0.10032537960954457
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "0e130eda079aa6189b3efaf7992ef6b63a1e8ee93ea0f90dfda22948c895507e",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/542/502/193/6353/4.jpg",
+      "split": "R0_train",
+      "task_id": "49",
+      "width": 2736
+    },
+    {
+      "angle_deg": "unknown",
+      "annotation_id": "50",
+      "annotation_sha256": "9b44ac9ea65066dd18a68d292b5e53e234e319314c1136ee892b36eae6eb9253",
+      "barcode": "6925303702526",
+      "basis": "100mL",
+      "condition": "unknown",
+      "height": 820,
+      "image_id": "F358",
+      "image_sha256": "bd176f13d26504104497006e62cdffab14afe6bf0ae8e2fb446008ef61977fb8",
+      "license": "CC BY-SA 3.0",
+      "lighting": "unknown",
+      "main_error": "未判定",
+      "material": "unknown",
+      "path": "data_assets/snapshots/R0/yolo/images/F358.png",
+      "pre_read": "yes",
+      "product_id": "OFF_6925303702526",
+      "r0_prelabel": "rapidocr_1.4.4_ai_review_r0_v1:dccc30908586ddff685b80a156588ef7cb104b25bc7798b90e49e83bca4d14e6",
+      "reason": "cold_start",
+      "reviewed_at": "2026-12-23T17:57:37.494691+00:00",
+      "reviewer": "芦英豪",
+      "round": "R0",
+      "rows": [
+        {
+          "bbox": [
+            46,
+            244,
+            1084,
+            338
+          ],
+          "row_label": "energy_row",
+          "text": "能量 0千焦 0%",
+          "yolo": [
+            0.47598989048020224,
+            0.3548780487804878,
+            0.8744734625105308,
+            0.11463414634146339
+          ]
+        },
+        {
+          "bbox": [
+            47,
+            327,
+            1084,
+            423
+          ],
+          "row_label": "protein_row",
+          "text": "蛋白质 0克 0%",
+          "yolo": [
+            0.4764111204717776,
+            0.4573170731707317,
+            0.8736310025273799,
+            0.11707317073170735
+          ]
+        },
+        {
+          "bbox": [
+            51,
+            636,
+            1085,
+            749
+          ],
+          "row_label": "sodium_row",
+          "text": "钠 20毫克 1%",
+          "yolo": [
+            0.47851727042965464,
+            0.8445121951219512,
+            0.8711036225779276,
+            0.1378048780487805
+          ]
+        }
+      ],
+      "selection_group": "",
+      "serving_size": "",
+      "serving_unit": "",
+      "sha256": "bd176f13d26504104497006e62cdffab14afe6bf0ae8e2fb446008ef61977fb8",
+      "source": "public",
+      "source_url": "https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/692/530/370/2526/3.jpg",
+      "split": "R0_train",
+      "task_id": "50",
+      "width": 1187
+    }
+  ],
+  "parent_version": null,
+  "row_count": 72
+}

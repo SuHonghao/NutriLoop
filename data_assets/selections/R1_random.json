@@ -1,0 +1,178 @@
+{
+  "chosen_groups": {
+    "R1_G01": {
+      "image_id": "F100",
+      "product_id": "OFF_6972039816591"
+    },
+    "R1_G02": {
+      "image_id": "F149",
+      "product_id": "OFF_6953663017462"
+    },
+    "R1_G03": {
+      "image_id": "F167",
+      "product_id": "OFF_6922024730043"
+    },
+    "R1_G04": {
+      "image_id": "F032",
+      "product_id": "OFF_6906839618604"
+    },
+    "R1_G05": {
+      "image_id": "F235",
+      "product_id": "OFF_4891028725084"
+    },
+    "R1_G06": {
+      "image_id": "F075",
+      "product_id": "OFF_6940471604106"
+    },
+    "R1_G07": {
+      "image_id": "F060",
+      "product_id": "OFF_6925303789190"
+    },
+    "R1_G08": {
+      "image_id": "F175",
+      "product_id": "OFF_6935270655718"
+    },
+    "R1_G09": {
+      "image_id": "F307",
+      "product_id": "OFF_6931958034592"
+    },
+    "R1_G10": {
+      "image_id": "F155",
+      "product_id": "OFF_6901180591989"
+    },
+    "R1_G11": {
+      "image_id": "F380",
+      "product_id": "OFF_6977847560438"
+    },
+    "R1_G12": {
+      "image_id": "F264",
+      "product_id": "OFF_6976153190216"
+    },
+    "R1_G13": {
+      "image_id": "F183",
+      "product_id": "OFF_6959269900450"
+    },
+    "R1_G14": {
+      "image_id": "F327",
+      "product_id": "OFF_6971858720102"
+    },
+    "R1_G15": {
+      "image_id": "F046",
+      "product_id": "OFF_6921294389371"
+    },
+    "R1_G16": {
+      "image_id": "F201",
+      "product_id": "OFF_6975682480058"
+    },
+    "R1_G17": {
+      "image_id": "F258",
+      "product_id": "OFF_6936605800278"
+    },
+    "R1_G18": {
+      "image_id": "F271",
+      "product_id": "OFF_6923644299095"
+    },
+    "R1_G19": {
+      "image_id": "F187",
+      "product_id": "OFF_6971303270077"
+    },
+    "R1_G20": {
+      "image_id": "F029",
+      "product_id": "OFF_6905734301031"
+    }
+  },
+  "created_at": "2026-12-23T20:15:21.374756+00:00",
+  "cumulative": [
+    "F002",
+    "F012",
+    "F023",
+    "F040",
+    "F045",
+    "F054",
+    "F057",
+    "F061",
+    "F079",
+    "F086",
+    "F103",
+    "F109",
+    "F159",
+    "F161",
+    "F199",
+    "F220",
+    "F227",
+    "F237",
+    "F275",
+    "F285",
+    "F295",
+    "F326",
+    "F342",
+    "F358",
+    "F100",
+    "F149",
+    "F167",
+    "F032",
+    "F235",
+    "F075",
+    "F060",
+    "F175",
+    "F307",
+    "F155",
+    "F380",
+    "F264",
+    "F183",
+    "F327",
+    "F046",
+    "F201",
+    "F258",
+    "F271",
+    "F187",
+    "F029"
+  ],
+  "pool_sha256": "88c5c3baea2b75bf1b78f24baf6b1f26f772ad79eea69fd610926b1354d20581",
+  "reasons": {
+    "F029": "random",
+    "F032": "random",
+    "F046": "random",
+    "F060": "random",
+    "F075": "random",
+    "F100": "random",
+    "F149": "random",
+    "F155": "random",
+    "F167": "random",
+    "F175": "random",
+    "F183": "random",
+    "F187": "random",
+    "F201": "random",
+    "F235": "random",
+    "F258": "random",
+    "F264": "random",
+    "F271": "random",
+    "F307": "random",
+    "F327": "random",
+    "F380": "random"
+  },
+  "seed": 20261222,
+  "selected": [
+    "F100",
+    "F149",
+    "F167",
+    "F032",
+    "F235",
+    "F075",
+    "F060",
+    "F175",
+    "F307",
+    "F155",
+    "F380",
+    "F264",
+    "F183",
+    "F327",
+    "F046",
+    "F201",
+    "F258",
+    "F271",
+    "F187",
+    "F029"
+  ],
+  "version": "R1_random"
+}

@@ -1,0 +1,42 @@
+{
+  "NL-models-R0-R3-ONNX.zip": {
+    "bytes": 297589912,
+    "sha256": "08b7c250e92a0c75ddfd7772b2c2a6f84e35cd0917225f094304df84375fd224"
+  },
+  "NL-reviews-and-manifests.zip": {
+    "bytes": 712648,
+    "sha256": "022f09be95f49762c45a30e2e31c1419698867988192a175562ff912c430620e"
+  },
+  "R1-down.zip": {
+    "bytes": 70264955,
+    "sha256": "f4d8a46fd4eecd98855cead720ad4598e25f311620aafd50499b870e687faf71"
+  },
+  "R1-up.zip": {
+    "bytes": 65031701,
+    "sha256": "faa3276321551356c8b5cc5b52d8e605c4997bb93d2b4bb6ac8933eb1019f50a"
+  },
+  "R2-down.zip": {
+    "bytes": 70258772,
+    "sha256": "ae484709026b536db7d1a9425915055970e2250c333175893a143c3b355c3603"
+  },
+  "R2-up.zip": {
+    "bytes": 84705500,
+    "sha256": "4a0e11973ed1340b174790d27eb49dcbce4d6afd61f293519a40e161a51031a5"
+  },
+  "R3-down.zip": {
+    "bytes": 70252184,
+    "sha256": "30f5296ac1564e4b696c6857c2bee78c62d5a082abdcc295f145c7b2f3ac8674"
+  },
+  "R3-up.zip": {
+    "bytes": 102868584,
+    "sha256": "60a271ee184d5e2dbb8e6b64ea69d691c29199a744d8db7b0650218b4ea1f577"
+  },
+  "final-down.tar.gz": {
+    "bytes": 52416733,
+    "sha256": "a1519f27080d9dcb8ab32a6758dd47300f58137b32b3234b8f351d01c04b4f53"
+  },
+  "test-up.zip": {
+    "bytes": 15816,
+    "sha256": "63d19d48ef0c9711159b31c20df56e88765372c701cb0f16470d3d0e5c63e7ba"
+  }
+}

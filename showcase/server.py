@@ -294,11 +294,22 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
             if not ledger_file.is_file():
                 self._send_json({"exists": False})
                 return
-            self._send_json({"exists": True, "ledger": json.loads(ledger_file.read_text("utf-8"))})
+            ledger = json.loads(ledger_file.read_text("utf-8"))
+            hydrated = {}
+            for ver, val in (ledger.get("reports") or {}).items():
+                if isinstance(val, dict):
+                    hydrated[ver] = val
+                else:
+                    ver_file = REPO_ROOT / "reports/final" / f"{ver}.json"
+                    if ver_file.is_file():
+                        hydrated[ver] = json.loads(ver_file.read_text("utf-8"))
+            if hydrated:
+                ledger["reports"] = hydrated
+            self._send_json({"exists": True, "ledger": ledger})
             return
 
         # Restrict static serving to safe repo paths
-        allowed_prefixes = ("/showcase/", "/docs/", "/configs/", "/tests/fixtures/")
+        allowed_prefixes = ("/showcase/", "/docs/", "/configs/", "/tests/fixtures/", "/reports/")
         if path == "/showcase":
             self.send_response(HTTPStatus.FOUND)
             self.send_header("Location", "/showcase/")

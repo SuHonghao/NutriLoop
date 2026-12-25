@@ -1,0 +1,1456 @@
+[
+  {
+    "basis": "serving",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 1111,
+    "image_id": "F029",
+    "image_sha256": "0b2735f11ea482cd4b5ded113189243c81bf5129146c31c1e02ad8fd16e5fe0a",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F029.png",
+    "product_id": "OFF_6905734301031",
+    "rows": [
+      {
+        "bbox": [
+          230,
+          329,
+          1485,
+          460
+        ],
+        "det_conf": 0.9514110088348389,
+        "rec_conf": 0.983535321859213,
+        "row_label": "energy_row",
+        "text": "能量 1463kJ 17%"
+      },
+      {
+        "bbox": [
+          97,
+          448,
+          1478,
+          603
+        ],
+        "det_conf": 0.8375943303108215,
+        "rec_conf": 0.9680772771437963,
+        "row_label": "protein_row",
+        "text": "蛋白质 2.1g  4%"
+      },
+      {
+        "bbox": [
+          144,
+          810,
+          1476,
+          980
+        ],
+        "det_conf": 0.45149677991867065,
+        "rec_conf": 0.9400350868701934,
+        "row_label": "sodium_row",
+        "text": "钠 560mg 2g"
+      },
+      {
+        "bbox": [
+          635,
+          821,
+          1812,
+          1012
+        ],
+        "det_conf": 0.16318584978580475,
+        "rec_conf": 0.9920516848564148,
+        "row_label": "sodium_row",
+        "text": " 560mg 28%"
+      }
+    ],
+    "selection_group": "R1_G20",
+    "width": 1812
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 1143,
+    "image_id": "F032",
+    "image_sha256": "3b230ba542745def9b3ae5109b35d35f74a9b8d4bd14632bb9b098503b434b2e",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F032.png",
+    "product_id": "OFF_6906839618604",
+    "rows": [
+      {
+        "bbox": [
+          142,
+          350,
+          891,
+          520
+        ],
+        "det_conf": 0.8302358984947205,
+        "rec_conf": 0.958341430534016,
+        "row_label": "energy_row",
+        "text": "能量 255kJ 3%"
+      },
+      {
+        "bbox": [
+          17,
+          919,
+          900,
+          1087
+        ],
+        "det_conf": 0.809827446937561,
+        "rec_conf": 0.985355469915602,
+        "row_label": "sodium_row",
+        "text": "钠 15mg 1%"
+      },
+      {
+        "bbox": [
+          131,
+          430,
+          891,
+          535
+        ],
+        "det_conf": 0.40703749656677246,
+        "rec_conf": 0.6922994583845139,
+        "row_label": "protein_row",
+        "text": "里 2O0KJ 3%"
+      }
+    ],
+    "selection_group": "R1_G04",
+    "width": 1150
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback"
+    ],
+    "condition": "unknown",
+    "height": 2062,
+    "image_id": "F041",
+    "image_sha256": "e6c37e4fff5c0c3328da472333f13895ccef58046ce6d1e9016c22060a793a8f",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F041.png",
+    "product_id": "OFF_6920152497029",
+    "rows": [
+      {
+        "bbox": [
+          251,
+          551,
+          2849,
+          783
+        ],
+        "det_conf": 0.7153162956237793,
+        "rec_conf": 0.9111943290783808,
+        "row_label": "energy_row",
+        "text": "能量 1972千焦 23%"
+      },
+      {
+        "bbox": [
+          220,
+          799,
+          2836,
+          1050
+        ],
+        "det_conf": 0.5863702297210693,
+        "rec_conf": 0.91387307147185,
+        "row_label": "protein_row",
+        "text": "蛋日质 7.2克 12%"
+      },
+      {
+        "bbox": [
+          238,
+          684,
+          2842,
+          968
+        ],
+        "det_conf": 0.49647361040115356,
+        "rec_conf": 0.9782368044058481,
+        "row_label": "protein_row",
+        "text": "蛋白质 7.2克 23%"
+      },
+      {
+        "bbox": [
+          356,
+          326,
+          2842,
+          562
+        ],
+        "det_conf": 0.4360816180706024,
+        "rec_conf": 0.8817775504929679,
+        "row_label": "energy_row",
+        "text": "项目 每100克 营养素参类"
+      },
+      {
+        "bbox": [
+          215,
+          1294,
+          2837,
+          1687
+        ],
+        "det_conf": 0.2045339196920395,
+        "rec_conf": 0.9811724695292386,
+        "row_label": "sodium_row",
+        "text": "钠 242毫克 18%"
+      }
+    ],
+    "selection_group": "R1_G19",
+    "width": 3137
+  },
+  {
+    "basis": "100mL",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 1254,
+    "image_id": "F046",
+    "image_sha256": "309f37950fd5ced2cef58787758d176d380d534e72cf6cacad154403c32d1776",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F046.png",
+    "product_id": "OFF_6921294389371",
+    "rows": [
+      {
+        "bbox": [
+          2,
+          493,
+          946,
+          633
+        ],
+        "det_conf": 0.1501326709985733,
+        "rec_conf": 0.9589167237281799,
+        "row_label": "protein_row",
+        "text": " 蛋白质 0g 0%"
+      }
+    ],
+    "selection_group": "R1_G15",
+    "width": 2074
+  },
+  {
+    "basis": "100mL",
+    "branches": [
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 4096,
+    "image_id": "F060",
+    "image_sha256": "53aa4996479d33251d7d494588d6fde8c74311bc4ade49cd78c626ed1e435c0e",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F060.png",
+    "product_id": "OFF_6925303789190",
+    "rows": [
+      {
+        "bbox": [
+          785,
+          2237,
+          1767,
+          2347
+        ],
+        "det_conf": 0.19528913497924805,
+        "rec_conf": 0.982658839225769,
+        "row_label": "protein_row",
+        "text": "蛋白质 06克 1%"
+      }
+    ],
+    "selection_group": "R1_G07",
+    "width": 3072
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 4032,
+    "image_id": "F075",
+    "image_sha256": "bc48822af0be971c8359396a31babe7ba550062ae04aa4c2b592e91d2d7a2f20",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F075.png",
+    "product_id": "OFF_6940471604106",
+    "rows": [
+      {
+        "bbox": [
+          789,
+          1741,
+          2129,
+          1973
+        ],
+        "det_conf": 0.6586160659790039,
+        "rec_conf": 0.9980502843856811,
+        "row_label": "energy_row",
+        "text": "能量 83千焦 1%"
+      },
+      {
+        "bbox": [
+          866,
+          2609,
+          2081,
+          2780
+        ],
+        "det_conf": 0.6393226385116577,
+        "rec_conf": 0.9521275818347931,
+        "row_label": "sodium_row",
+        "text": "纳 145毫克 7%"
+      },
+      {
+        "bbox": [
+          797,
+          1941,
+          2131,
+          2155
+        ],
+        "det_conf": 0.20962075889110565,
+        "rec_conf": 0.9956845111317105,
+        "row_label": "protein_row",
+        "text": "蛋白质 0克 0%"
+      },
+      {
+        "bbox": [
+          832,
+          1939,
+          2098,
+          2064
+        ],
+        "det_conf": 0.15997746586799622,
+        "rec_conf": 0.8630740225315094,
+        "row_label": "protein_row",
+        "text": "居白质 0克 0%么"
+      }
+    ],
+    "selection_group": "R1_G06",
+    "width": 3024
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback"
+    ],
+    "condition": "unknown",
+    "height": 3008,
+    "image_id": "F098",
+    "image_sha256": "b702949e53f86c3da052472c0962547a7bd234e47599eea58ec3cf88f90e82b9",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F098.png",
+    "product_id": "OFF_6971714701566",
+    "rows": [
+      {
+        "bbox": [
+          72,
+          2417,
+          3430,
+          2713
+        ],
+        "det_conf": 0.8328041434288025,
+        "rec_conf": 0.9538465857505798,
+        "row_label": "sodium_row",
+        "text": "内 137毫克 7%"
+      },
+      {
+        "bbox": [
+          102,
+          1371,
+          3428,
+          1686
+        ],
+        "det_conf": 0.7903708219528198,
+        "rec_conf": 0.9976880779633155,
+        "row_label": "energy_row",
+        "text": "能量 1854千焦 22%"
+      },
+      {
+        "bbox": [
+          96,
+          1646,
+          3437,
+          1914
+        ],
+        "det_conf": 0.7738802433013916,
+        "rec_conf": 0.9990250418583552,
+        "row_label": "protein_row",
+        "text": "蛋白质 7.3克 12%"
+      }
+    ],
+    "selection_group": "R1_G13",
+    "width": 4000
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 2268,
+    "image_id": "F100",
+    "image_sha256": "c3919f9f9d1003f4cef7d5ce604034092375b28cb6ca527e6cbf3700495d02ff",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F100.png",
+    "product_id": "OFF_6972039816591",
+    "rows": [
+      {
+        "bbox": [
+          544,
+          692,
+          2973,
+          965
+        ],
+        "det_conf": 0.6160465478897095,
+        "rec_conf": 0.8761758754650751,
+        "row_label": "energy_row",
+        "text": "能量 211KJ 25%"
+      },
+      {
+        "bbox": [
+          574,
+          1420,
+          2969,
+          1695
+        ],
+        "det_conf": 0.44712716341018677,
+        "rec_conf": 0.9488029380639394,
+        "row_label": "sodium_row",
+        "text": "钠 1451mg 73%"
+      },
+      {
+        "bbox": [
+          542,
+          1054,
+          2972,
+          1400
+        ],
+        "det_conf": 0.16626782715320587,
+        "rec_conf": 0.959489161769549,
+        "row_label": "protein_row",
+        "text": "能肪 30.6g 51%"
+      }
+    ],
+    "selection_group": "R1_G01",
+    "width": 4032
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 1426,
+    "image_id": "F149",
+    "image_sha256": "e9def11d308a9950af97f09f0246c046e13e0b02e786f52ecfa29697197304f0",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F149.png",
+    "product_id": "OFF_6953663017462",
+    "rows": [
+      {
+        "bbox": [
+          144,
+          699,
+          1967,
+          883
+        ],
+        "det_conf": 0.7528484463691711,
+        "rec_conf": 0.9979386255145073,
+        "row_label": "protein_row",
+        "text": "蛋白质 30.1克(g) 50%"
+      },
+      {
+        "bbox": [
+          184,
+          526,
+          1970,
+          724
+        ],
+        "det_conf": 0.6800053715705872,
+        "rec_conf": 0.9986041076481342,
+        "row_label": "energy_row",
+        "text": "量 1608千焦(kJ) 19%"
+      },
+      {
+        "bbox": [
+          129,
+          1196,
+          1939,
+          1340
+        ],
+        "det_conf": 0.6697930693626404,
+        "rec_conf": 0.9897582679986954,
+        "row_label": "sodium_row",
+        "text": "钠 1800毫克(mg)"
+      },
+      {
+        "bbox": [
+          100,
+          745,
+          1929,
+          910
+        ],
+        "det_conf": 0.47335827350616455,
+        "rec_conf": 0.9458871558308601,
+        "row_label": "energy_row",
+        "text": "蛋白质 30.1克(g) 23%"
+      },
+      {
+        "bbox": [
+          164,
+          1121,
+          1945,
+          1317
+        ],
+        "det_conf": 0.3567025363445282,
+        "rec_conf": 0.9871799610555172,
+        "row_label": "sodium_row",
+        "text": "钠 1800毫克(mg) 90%"
+      }
+    ],
+    "selection_group": "R1_G02",
+    "width": 2139
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 1901,
+    "image_id": "F155",
+    "image_sha256": "085375af6d8ad7e9de5319325de16ae4efa6b0b3599f6658260a682c6e91c9d1",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F155.png",
+    "product_id": "OFF_6901180591989",
+    "rows": [
+      {
+        "bbox": [
+          925,
+          565,
+          2946,
+          789
+        ],
+        "det_conf": 0.7542408108711243,
+        "rec_conf": 0.996816506752601,
+        "row_label": "energy_row",
+        "text": "能量 2295千焦 27%"
+      },
+      {
+        "bbox": [
+          955,
+          780,
+          2922,
+          994
+        ],
+        "det_conf": 0.7208858728408813,
+        "rec_conf": 0.983642811124975,
+        "row_label": "protein_row",
+        "text": "蛋白质 4.9克 8%"
+      },
+      {
+        "bbox": [
+          1008,
+          1452,
+          2915,
+          1687
+        ],
+        "det_conf": 0.43950366973876953,
+        "rec_conf": 0.9668797612190246,
+        "row_label": "sodium_row",
+        "text": "钠 113毫克 6%"
+      }
+    ],
+    "selection_group": "R1_G10",
+    "width": 3456
+  },
+  {
+    "basis": "100mL",
+    "branches": [
+      "R1_feedback"
+    ],
+    "condition": "unknown",
+    "height": 1399,
+    "image_id": "F156",
+    "image_sha256": "5561ec09e8bae3a9467502b0376ab996fa20c243404f5fbae0c2450843fe43a9",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F156.png",
+    "product_id": "OFF_6908471004944",
+    "rows": [
+      {
+        "bbox": [
+          93,
+          537,
+          830,
+          706
+        ],
+        "det_conf": 0.9059303402900696,
+        "rec_conf": 0.9833741350607439,
+        "row_label": "protein_row",
+        "text": "蛋白质 0.6g 1%"
+      },
+      {
+        "bbox": [
+          93,
+          448,
+          836,
+          586
+        ],
+        "det_conf": 0.7590802907943726,
+        "rec_conf": 0.8898100771687247,
+        "row_label": "energy_row",
+        "text": "能量 169kJ 4%"
+      },
+      {
+        "bbox": [
+          91,
+          1182,
+          843,
+          1333
+        ],
+        "det_conf": 0.3690153658390045,
+        "rec_conf": 0.9505941793322563,
+        "row_label": "sodium_row",
+        "text": "钠 27mg %"
+      }
+    ],
+    "selection_group": "R1_G07",
+    "width": 969
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 1200,
+    "image_id": "F167",
+    "image_sha256": "30ca5c15b11693fe2d3255ca1bf082dc3f51f80df3981933f8e86d1827e2e374",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F167.png",
+    "product_id": "OFF_6922024730043",
+    "rows": [
+      {
+        "bbox": [
+          96,
+          394,
+          1462,
+          528
+        ],
+        "det_conf": 0.9320608377456665,
+        "rec_conf": 0.9970981548814213,
+        "row_label": "energy_row",
+        "text": "能量 1798千焦(kJ) 21%"
+      },
+      {
+        "bbox": [
+          86,
+          486,
+          1475,
+          667
+        ],
+        "det_conf": 0.9009662866592407,
+        "rec_conf": 0.9759655552250999,
+        "row_label": "protein_row",
+        "text": "蛋白质 4.4克(g) 7%"
+      },
+      {
+        "bbox": [
+          110,
+          893,
+          1485,
+          1040
+        ],
+        "det_conf": 0.36371099948883057,
+        "rec_conf": 0.9369856577653152,
+        "row_label": "sodium_row",
+        "text": "钠 59毫克(mg) 3%"
+      }
+    ],
+    "selection_group": "R1_G03",
+    "width": 1635
+  },
+  {
+    "basis": "serving",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 2339,
+    "image_id": "F175",
+    "image_sha256": "535c7abe09928af73865774a9442d2164871d588e5cb0a73debf5d36cb6acf38",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F175.png",
+    "product_id": "OFF_6935270655718",
+    "rows": [
+      {
+        "bbox": [
+          705,
+          1938,
+          2573,
+          2169
+        ],
+        "det_conf": 0.6770559549331665,
+        "rec_conf": 0.4325280860066414,
+        "row_label": "sodium_row",
+        "text": "GP白家"
+      },
+      {
+        "bbox": [
+          678,
+          1546,
+          1272,
+          1628
+        ],
+        "det_conf": 0.15053921937942505,
+        "rec_conf": 0.9731642127037048,
+        "row_label": "protein_row",
+        "text": "蛋白质 31克 5%"
+      }
+    ],
+    "selection_group": "R1_G08",
+    "width": 2573
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 1042,
+    "image_id": "F183",
+    "image_sha256": "0153093393993f4e38c8a972b0014c78d91eb85f15f359ae44baf2aab847ee63",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F183.png",
+    "product_id": "OFF_6959269900450",
+    "rows": [
+      {
+        "bbox": [
+          90,
+          821,
+          1405,
+          941
+        ],
+        "det_conf": 0.9145956039428711,
+        "rec_conf": 0.976676420731978,
+        "row_label": "sodium_row",
+        "text": "钠 213毫克 11%"
+      },
+      {
+        "bbox": [
+          79,
+          345,
+          1410,
+          483
+        ],
+        "det_conf": 0.8897421956062317,
+        "rec_conf": 0.9956471369816706,
+        "row_label": "energy_row",
+        "text": "能量 1750千焦 21%"
+      },
+      {
+        "bbox": [
+          32,
+          478,
+          1386,
+          610
+        ],
+        "det_conf": 0.7036262154579163,
+        "rec_conf": 0.9508284206191698,
+        "row_label": "protein_row",
+        "text": "蛋白质 7.6克 13%"
+      }
+    ],
+    "selection_group": "R1_G13",
+    "width": 1711
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 1383,
+    "image_id": "F187",
+    "image_sha256": "b1d50a9cca4dcf4370b909859403310698f8185f82e70910171c7ca58c5aec4b",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F187.png",
+    "product_id": "OFF_6971303270077",
+    "rows": [
+      {
+        "bbox": [
+          280,
+          1048,
+          2169,
+          1302
+        ],
+        "det_conf": 0.6463696360588074,
+        "rec_conf": 0.999397374689579,
+        "row_label": "sodium_row",
+        "text": "钠 7毫克 0%"
+      },
+      {
+        "bbox": [
+          189,
+          641,
+          2256,
+          836
+        ],
+        "det_conf": 0.17941196262836456,
+        "rec_conf": 0.9922593086957932,
+        "row_label": "protein_row",
+        "text": "蛋白质 8.7克 75%"
+      },
+      {
+        "bbox": [
+          178,
+          451,
+          2208,
+          651
+        ],
+        "det_conf": 0.1687246561050415,
+        "rec_conf": 0.815723777963565,
+        "row_label": "energy_row",
+        "text": "能量 1372千焦 49%"
+      },
+      {
+        "bbox": [
+          273,
+          947,
+          2212,
+          1180
+        ],
+        "det_conf": 0.15388193726539612,
+        "rec_conf": 0.9600776394208272,
+        "row_label": "sodium_row",
+        "text": "碳水化合物 68.3克 23%"
+      }
+    ],
+    "selection_group": "R1_G19",
+    "width": 2863
+  },
+  {
+    "basis": "100mL",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 981,
+    "image_id": "F201",
+    "image_sha256": "61481e3c4ac6c3df27fa00c784280d3e27b80a16452160ba4f4bd0190e9f6b42",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F201.png",
+    "product_id": "OFF_6975682480058",
+    "rows": [
+      {
+        "bbox": [
+          119,
+          233,
+          891,
+          339
+        ],
+        "det_conf": 0.9426665902137756,
+        "rec_conf": 0.9509670707312498,
+        "row_label": "energy_row",
+        "text": "能量 167千焦 2%"
+      },
+      {
+        "bbox": [
+          77,
+          319,
+          887,
+          425
+        ],
+        "det_conf": 0.843359112739563,
+        "rec_conf": 0.9780595699946085,
+        "row_label": "protein_row",
+        "text": "蛋白质 0克 0%"
+      },
+      {
+        "bbox": [
+          91,
+          732,
+          925,
+          857
+        ],
+        "det_conf": 0.8167548179626465,
+        "rec_conf": 0.9738043546676636,
+        "row_label": "sodium_row",
+        "text": "维生素C 75毫克 8%"
+      }
+    ],
+    "selection_group": "R1_G16",
+    "width": 967
+  },
+  {
+    "basis": "100mL",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 1356,
+    "image_id": "F235",
+    "image_sha256": "f2dfdf861ce8fd491d014101a8a574fa87e8e991e385420c62d6e3ac085d3a45",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F235.png",
+    "product_id": "OFF_4891028725084",
+    "rows": [
+      {
+        "bbox": [
+          88,
+          496,
+          1322,
+          662
+        ],
+        "det_conf": 0.9061374068260193,
+        "rec_conf": 0.9993243054910139,
+        "row_label": "energy_row",
+        "text": "能量 184kJ 2%"
+      },
+      {
+        "bbox": [
+          98,
+          992,
+          1303,
+          1193
+        ],
+        "det_conf": 0.8549456000328064,
+        "rec_conf": 0.9969312085045708,
+        "row_label": "sodium_row",
+        "text": "钠 10mg 1%"
+      },
+      {
+        "bbox": [
+          87,
+          638,
+          1332,
+          800
+        ],
+        "det_conf": 0.8309905529022217,
+        "rec_conf": 0.9942746427324083,
+        "row_label": "protein_row",
+        "text": "蛋白质 0g 0%"
+      },
+      {
+        "bbox": [
+          47,
+          575,
+          1319,
+          745
+        ],
+        "det_conf": 0.4386339783668518,
+        "rec_conf": 0.8727966315216489,
+        "row_label": "protein_row",
+        "text": "蛋白质 0g 0%"
+      },
+      {
+        "bbox": [
+          96,
+          558,
+          1298,
+          664
+        ],
+        "det_conf": 0.1916445940732956,
+        "rec_conf": 0.8610857725143433,
+        "row_label": "protein_row",
+        "text": "能量 104KJ ZA"
+      }
+    ],
+    "selection_group": "R1_G05",
+    "width": 1571
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 4096,
+    "image_id": "F258",
+    "image_sha256": "50babd16f54b430d3b52fe1b450fe23545b6b96700d4384827b7494dc1b66bae",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F258.png",
+    "product_id": "OFF_6936605800278",
+    "rows": [],
+    "selection_group": "R1_G17",
+    "width": 3072
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 364,
+    "image_id": "F264",
+    "image_sha256": "64c6b9cb455803aaa86e8fd4e798224746421929a61b38ead040131dfa5af4ea",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F264.png",
+    "product_id": "OFF_6976153190216",
+    "rows": [
+      {
+        "bbox": [
+          81,
+          123,
+          484,
+          171
+        ],
+        "det_conf": 0.896902322769165,
+        "rec_conf": 0.9908626125409052,
+        "row_label": "energy_row",
+        "text": "能量 1654千焦 20%"
+      },
+      {
+        "bbox": [
+          81,
+          291,
+          488,
+          350
+        ],
+        "det_conf": 0.619036853313446,
+        "rec_conf": 0.9914132410829718,
+        "row_label": "sodium_row",
+        "text": "钠 275毫克 14%"
+      },
+      {
+        "bbox": [
+          86,
+          168,
+          503,
+          214
+        ],
+        "det_conf": 0.6161761283874512,
+        "rec_conf": 0.9978884404355829,
+        "row_label": "protein_row",
+        "text": "蛋白质 5.0克 8%"
+      },
+      {
+        "bbox": [
+          65,
+          68,
+          484,
+          121
+        ],
+        "det_conf": 0.2728002965450287,
+        "rec_conf": 0.9938436013001662,
+        "row_label": "energy_row",
+        "text": "项目 每100克 NRV%"
+      },
+      {
+        "bbox": [
+          83,
+          142,
+          487,
+          202
+        ],
+        "det_conf": 0.17176473140716553,
+        "rec_conf": 0.8864492313428358,
+        "row_label": "protein_row",
+        "text": "蛋白质1340克 2%"
+      }
+    ],
+    "selection_group": "R1_G12",
+    "width": 547
+  },
+  {
+    "basis": "100mL",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 623,
+    "image_id": "F271",
+    "image_sha256": "1934cffd81d846b674663b2c0482ee5467b4a1c5d5069342a1a83936de26a56a",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F271.png",
+    "product_id": "OFF_6923644299095",
+    "rows": [
+      {
+        "bbox": [
+          93,
+          208,
+          510,
+          283
+        ],
+        "det_conf": 0.9072123765945435,
+        "rec_conf": 0.9883556745269082,
+        "row_label": "energy_row",
+        "text": "能量 164kJ 2%"
+      },
+      {
+        "bbox": [
+          90,
+          266,
+          507,
+          361
+        ],
+        "det_conf": 0.6938654780387878,
+        "rec_conf": 0.9989016652107239,
+        "row_label": "protein_row",
+        "text": "蛋白质 36g 6%"
+      }
+    ],
+    "selection_group": "R1_G18",
+    "width": 554
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback",
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 1734,
+    "image_id": "F307",
+    "image_sha256": "859e662e4b30e28f8c9a19739148c8bf5f0e0f49a4b5a23f2307b7b1602e3b4f",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F307.png",
+    "product_id": "OFF_6931958034592",
+    "rows": [
+      {
+        "bbox": [
+          110,
+          1397,
+          1263,
+          1615
+        ],
+        "det_conf": 0.40926843881607056,
+        "rec_conf": 0.9841690117662604,
+        "row_label": "sodium_row",
+        "text": "钠 505mg 25%"
+      }
+    ],
+    "selection_group": "R1_G09",
+    "width": 1472
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback"
+    ],
+    "condition": "unknown",
+    "height": 1127,
+    "image_id": "F313",
+    "image_sha256": "0e20b38d552a9eef21e81717806e8240e0f9585854509e4a012c28ca1220d3f2",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F313.png",
+    "product_id": "OFF_6941704411027",
+    "rows": [
+      {
+        "bbox": [
+          87,
+          221,
+          1227,
+          411
+        ],
+        "det_conf": 0.501267671585083,
+        "rec_conf": 0.9899074651978232,
+        "row_label": "energy_row",
+        "text": "能量 257千焦 3%"
+      },
+      {
+        "bbox": [
+          88,
+          378,
+          1226,
+          552
+        ],
+        "det_conf": 0.3212079405784607,
+        "rec_conf": 0.9973427815870806,
+        "row_label": "protein_row",
+        "text": "蛋白质 3.0克 5%"
+      }
+    ],
+    "selection_group": "R1_G14",
+    "width": 1396
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 1259,
+    "image_id": "F327",
+    "image_sha256": "e393aff988fd495d028336304bbce7db01560c3582ab8940e3a1bf322c9582e1",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F327.png",
+    "product_id": "OFF_6971858720102",
+    "rows": [
+      {
+        "bbox": [
+          198,
+          283,
+          1412,
+          415
+        ],
+        "det_conf": 0.8682238459587097,
+        "rec_conf": 0.9992541941729459,
+        "row_label": "energy_row",
+        "text": "能量 264kJ 3%"
+      },
+      {
+        "bbox": [
+          127,
+          864,
+          1442,
+          1062
+        ],
+        "det_conf": 0.695377767086029,
+        "rec_conf": 0.9770326668565924,
+        "row_label": "sodium_row",
+        "text": "钙 100mg 13%"
+      },
+      {
+        "bbox": [
+          199,
+          380,
+          1417,
+          550
+        ],
+        "det_conf": 0.6173709630966187,
+        "rec_conf": 0.9995780262080106,
+        "row_label": "protein_row",
+        "text": "蛋白质 3.1g 5%"
+      },
+      {
+        "bbox": [
+          194,
+          785,
+          1418,
+          952
+        ],
+        "det_conf": 0.19313356280326843,
+        "rec_conf": 0.9697560601764255,
+        "row_label": "sodium_row",
+        "text": "钠 65mg 3%"
+      }
+    ],
+    "selection_group": "R1_G14",
+    "width": 1622
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback"
+    ],
+    "condition": "unknown",
+    "height": 1166,
+    "image_id": "F332",
+    "image_sha256": "c7077eaf62307c39904595dd882bbaa0d1e866608fd7aceea3db4abcd23a687d",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F332.png",
+    "product_id": "OFF_6973500311317",
+    "rows": [],
+    "selection_group": "R1_G12",
+    "width": 2038
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback"
+    ],
+    "condition": "unknown",
+    "height": 699,
+    "image_id": "F338",
+    "image_sha256": "d791be87bb4cc8b477f15fb16eeca73be0cea7e3f44bce305b100796bd6b8194",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F338.png",
+    "product_id": "OFF_6976140630190",
+    "rows": [
+      {
+        "bbox": [
+          78,
+          326,
+          949,
+          412
+        ],
+        "det_conf": 0.7096444368362427,
+        "rec_conf": 0.9971475005149841,
+        "row_label": "protein_row",
+        "text": "蛋白质 24.7克(g) 41%"
+      },
+      {
+        "bbox": [
+          133,
+          526,
+          982,
+          632
+        ],
+        "det_conf": 0.6503320932388306,
+        "rec_conf": 0.9979688078165054,
+        "row_label": "sodium_row",
+        "text": "钠 7毫克(mg) 0%"
+      },
+      {
+        "bbox": [
+          81,
+          255,
+          950,
+          341
+        ],
+        "det_conf": 0.6271277666091919,
+        "rec_conf": 0.9991728663444519,
+        "row_label": "energy_row",
+        "text": "能量 2722千焦(k) 32%"
+      },
+      {
+        "bbox": [
+          106,
+          485,
+          957,
+          570
+        ],
+        "det_conf": 0.18241022527217865,
+        "rec_conf": 0.864899224601686,
+        "row_label": "sodium_row",
+        "text": "城化合物 16.8克(g) 6%"
+      }
+    ],
+    "selection_group": "R1_G11",
+    "width": 1062
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_random"
+    ],
+    "condition": "unknown",
+    "height": 884,
+    "image_id": "F380",
+    "image_sha256": "d7adf590e1c8749016580700bb8843c2956ee263d082709838456066a661b8ee",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F380.png",
+    "product_id": "OFF_6977847560438",
+    "rows": [
+      {
+        "bbox": [
+          682,
+          427,
+          983,
+          465
+        ],
+        "det_conf": 0.7233661413192749,
+        "rec_conf": 0.9977568008682944,
+        "row_label": "protein_row",
+        "text": "蛋白质 0.8克 1%"
+      },
+      {
+        "bbox": [
+          677,
+          390,
+          984,
+          429
+        ],
+        "det_conf": 0.4333108961582184,
+        "rec_conf": 0.997992688959295,
+        "row_label": "energy_row",
+        "text": "能量 183千焦 2%"
+      },
+      {
+        "bbox": [
+          673,
+          547,
+          990,
+          586
+        ],
+        "det_conf": 0.33571845293045044,
+        "rec_conf": 0.9986371072855863,
+        "row_label": "sodium_row",
+        "text": "钠 488毫克 24%"
+      },
+      {
+        "bbox": [
+          29,
+          768,
+          933,
+          858
+        ],
+        "det_conf": 0.15347549319267273,
+        "rec_conf": 0.4718424379825592,
+        "row_label": "sodium_row",
+        "text": " 入"
+      }
+    ],
+    "selection_group": "R1_G11",
+    "width": 1087
+  },
+  {
+    "basis": "100g",
+    "branches": [
+      "R1_feedback"
+    ],
+    "condition": "unknown",
+    "height": 792,
+    "image_id": "F393",
+    "image_sha256": "4e71a62fb4a369ca0674446c11ffbc6c2808c3963b7665c61998febaa73ab1d8",
+    "model_version": "R0",
+    "path": "data_assets/desensitized/F393.png",
+    "product_id": "OFF_8001585010301",
+    "rows": [
+      {
+        "bbox": [
+          279,
+          282,
+          1624,
+          400
+        ],
+        "det_conf": 0.726990818977356,
+        "rec_conf": 0.9551124384528712,
+        "row_label": "energy_row",
+        "text": "ergy 2184千焦(kJ) 26%"
+      },
+      {
+        "bbox": [
+          140,
+          160,
+          1658,
+          293
+        ],
+        "det_conf": 0.6061592698097229,
+        "rec_conf": 0.6703790078560511,
+        "row_label": "energy_row",
+        "text": "ltes 10克(gpe10g秦素考"
+      },
+      {
+        "bbox": [
+          285,
+          374,
+          1578,
+          504
+        ],
+        "det_conf": 0.3154323399066925,
+        "rec_conf": 0.9200691506266594,
+        "row_label": "protein_row",
+        "text": "roetn 5.6克(g) 9%"
+      },
+      {
+        "bbox": [
+          259,
+          667,
+          1553,
+          783
+        ],
+        "det_conf": 0.3151073753833771,
+        "rec_conf": 0.9203155499238235,
+        "row_label": "sodium_row",
+        "text": "Um 12毫克(mg) 6"
+      },
+      {
+        "bbox": [
+          724,
+          170,
+          1793,
+          302
+        ],
+        "det_conf": 0.2934691309928894,
+        "rec_conf": 0.9725301883050373,
+        "row_label": "energy_row",
+        "text": "每100克(g)per100g 营养素参考值%/NRV%"
+      }
+    ],
+    "selection_group": "R1_G10",
+    "width": 1882
+  }
+]

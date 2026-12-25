@@ -1,0 +1,242 @@
+[
+  {
+    "annotation_id": 1,
+    "annotation_sha256": "cd48c4db6ca6384527f066d7b606f378132728ea5d357348b586f0a68f7a749a",
+    "image_id": "F005",
+    "main_error": "漏框",
+    "reviewer": "shh",
+    "task_id": 1
+  },
+  {
+    "annotation_id": 2,
+    "annotation_sha256": "700a942e3eab1530196264e80dac073e336e7ff00d8862784f42931cbb6d451d",
+    "image_id": "F063",
+    "main_error": "漏框",
+    "reviewer": "shh",
+    "task_id": 2
+  },
+  {
+    "annotation_id": 3,
+    "annotation_sha256": "0a915df9543e95953f182e5d3ca8d1f3a257454a6f98c9e52dd0cda5954def77",
+    "image_id": "F068",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 3
+  },
+  {
+    "annotation_id": 4,
+    "annotation_sha256": "c1d81712be0f868a60c136c81b8da0565d13b490becdb8b529b93e7bd6cd359a",
+    "image_id": "F077",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 4
+  },
+  {
+    "annotation_id": 5,
+    "annotation_sha256": "eb7da71418efe5a680588fdb79a121c8c09bcdc8115deaeeff92681e68995ca6",
+    "image_id": "F080",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 5
+  },
+  {
+    "annotation_id": 6,
+    "annotation_sha256": "352d6a4f07d982ef08ab7614e2e185434f819bb45ed318b3d15db4e92aa9e35f",
+    "image_id": "F093",
+    "main_error": "百分比错",
+    "reviewer": "shh",
+    "task_id": 6
+  },
+  {
+    "annotation_id": 7,
+    "annotation_sha256": "7c25323bcd6e951175059bef0c100058e64d60a0e3b694a9ac1addea898c63fe",
+    "image_id": "F101",
+    "main_error": "漏框",
+    "reviewer": "shh",
+    "task_id": 7
+  },
+  {
+    "annotation_id": 8,
+    "annotation_sha256": "c4a64704555b82cf9977c956b81cf730b972c4e2819b9e47a2d4d71bff82ccb2",
+    "image_id": "F158",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 8
+  },
+  {
+    "annotation_id": 9,
+    "annotation_sha256": "72b018f8021aa23c8164510c9165bb5bf4f843582cad0965c5d11b9700f6defe",
+    "image_id": "F169",
+    "main_error": "漏框",
+    "reviewer": "shh",
+    "task_id": 9
+  },
+  {
+    "annotation_id": 10,
+    "annotation_sha256": "f4c0d3d22c6879c2cfb0570c2b86a24d8f144122000ba70a0accf61ef2c1e9a4",
+    "image_id": "F176",
+    "main_error": "百分比错",
+    "reviewer": "shh",
+    "task_id": 10
+  },
+  {
+    "annotation_id": 11,
+    "annotation_sha256": "8a7a1e7094475e56491ef9efa6aa02acb97fed5ce2150221619f014dac720474",
+    "image_id": "F180",
+    "main_error": "漏框",
+    "reviewer": "shh",
+    "task_id": 11
+  },
+  {
+    "annotation_id": 12,
+    "annotation_sha256": "343183f7f544faa82728270978f9bd078e3d59a8cdd8e50437d883c29a38549b",
+    "image_id": "F212",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 12
+  },
+  {
+    "annotation_id": 13,
+    "annotation_sha256": "aa1de843489329ca7e0742bddd8a48806a307f06d21b664bf44dc799a876dfc7",
+    "image_id": "F229",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 13
+  },
+  {
+    "annotation_id": 14,
+    "annotation_sha256": "bc67371ce6482500bcbc75952d0a0a366a286318d53cfd1fcc21decd62779d25",
+    "image_id": "F239",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 14
+  },
+  {
+    "annotation_id": 15,
+    "annotation_sha256": "ac247e41fb7a2b9d4ac57a08a443b7365b622e5ca327550d96e77e6639291347",
+    "image_id": "F243",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 15
+  },
+  {
+    "annotation_id": 16,
+    "annotation_sha256": "bc32ced95b4a136d39dba21c592e699f5f2668fdad930df8620b6134779edc6d",
+    "image_id": "F252",
+    "main_error": "漏框",
+    "reviewer": "shh",
+    "task_id": 16
+  },
+  {
+    "annotation_id": 17,
+    "annotation_sha256": "12570a490a8312e65514342c47caf18e7c72b35af58b7d2e08ee2862b4fdf3f2",
+    "image_id": "F253",
+    "main_error": "漏框",
+    "reviewer": "shh",
+    "task_id": 17
+  },
+  {
+    "annotation_id": 18,
+    "annotation_sha256": "b240556445190afc9be16af4a6cda8087884e277d5c30a2fa55800ded41504ab",
+    "image_id": "F255",
+    "main_error": "漏框",
+    "reviewer": "shh",
+    "task_id": 18
+  },
+  {
+    "annotation_id": 19,
+    "annotation_sha256": "fa0afa9c0d1cee8bfedbec842d40ed2a4bdc715bf1b324e761e7088637def55b",
+    "image_id": "F267",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 19
+  },
+  {
+    "annotation_id": 20,
+    "annotation_sha256": "4f9f643b91f6f8fe929b1d2525fae2fa2d82eabefbe8bfc7f6840c50289f6d3a",
+    "image_id": "F287",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 20
+  },
+  {
+    "annotation_id": 21,
+    "annotation_sha256": "ca90849a35be852ee8ea3c59a3b28f8257734851d94b3477a969d498d93fc52f",
+    "image_id": "F288",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 21
+  },
+  {
+    "annotation_id": 22,
+    "annotation_sha256": "791674dc6b04c2e6d8ea586ef09bd0181f4ad8a34838c05ae99ae9bc240d74ee",
+    "image_id": "F301",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 22
+  },
+  {
+    "annotation_id": 23,
+    "annotation_sha256": "eb47bb44d64aba187c6974910ee3cea746421cec4b24bdaf911adfb259c2f270",
+    "image_id": "F333",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 23
+  },
+  {
+    "annotation_id": 24,
+    "annotation_sha256": "f8dd8abf14387a6ec5ff4a44c9ff25e731d5c20f8d3019dfb7b280b73af07656",
+    "image_id": "F365",
+    "main_error": "漏框",
+    "reviewer": "shh",
+    "task_id": 24
+  },
+  {
+    "annotation_id": 25,
+    "annotation_sha256": "1fd20f038174fa7b858eb03661d356d276e5dafb689726cc94bf96a8b1d8fcad",
+    "image_id": "F366",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 25
+  },
+  {
+    "annotation_id": 26,
+    "annotation_sha256": "4f18b310602cd5d962899242db956059c47d050a322430d6d0b211790216288c",
+    "image_id": "F371",
+    "main_error": "框错行",
+    "reviewer": "shh",
+    "task_id": 26
+  },
+  {
+    "annotation_id": 27,
+    "annotation_sha256": "c5cf60049a9d23fb584402d9bcf89249341eb37b81628c01187e412cbe8d8eaa",
+    "image_id": "F378",
+    "main_error": "漏框",
+    "reviewer": "shh",
+    "task_id": 27
+  },
+  {
+    "annotation_id": 28,
+    "annotation_sha256": "8663f40053d8a068dcf51ec28b54f5ed68b745cd3c333ea6ad5b5bf5f8dd06ea",
+    "image_id": "F384",
+    "main_error": "漏框",
+    "reviewer": "shh",
+    "task_id": 28
+  },
+  {
+    "annotation_id": 29,
+    "annotation_sha256": "222f18b727791c576fc02509309d720d56d08c0fc52100e199adc9b427e76aef",
+    "image_id": "F386",
+    "main_error": "百分比错",
+    "reviewer": "shh",
+    "task_id": 29
+  },
+  {
+    "annotation_id": 30,
+    "annotation_sha256": "2cbc7cf5cce63cff5ec906fca13ec1e0902b714c5b794053e997e59c6b190792",
+    "image_id": "F398",
+    "main_error": "百分比错",
+    "reviewer": "shh",
+    "task_id": 30
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "initial": {
+    "alphabet": {
+      "path": "vendor/PaddleOCR/ppocr/utils/ppocr_keys_v1.txt",
+      "sha256": "a1c84d9bdb9ab29043c58896224d32941783eb821629618416dcb08f12886492"
+    },
+    "architecture": {
+      "path": "vendor/PaddleOCR/configs/rec/PP-OCRv4/ch_PP-OCRv4_rec.yml",
+      "sha256": "01afd2f8fb272e3f4f1722b00ff4f4df43bb5a71be8d1d9593b85d9ff2fb4595"
+    },
+    "det": {
+      "path": "pretrained/yolov8n.pt",
+      "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+    },
+    "rec": {
+      "path": "pretrained/ch_PP-OCRv4_rec_train/student.pdparams",
+      "sha256": "b0ad5a6b0ba72548a60f52696f3345d68c249a7c8185cc2fdc53febb2b5bc05d"
+    }
+  },
+  "paddleocr_commit": "2172c14bf65ceacf37a839ebbe61117a6339a865"
+}
