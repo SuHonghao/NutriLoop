@@ -3,6 +3,7 @@
 set -eu
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="$PWD/code${PYTHONPATH:+:$PYTHONPATH}"
 unset NUTRILOOP_ALLOW_TRAIN
 for cmd in python3.12 python3.11 python3.10 python3 "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3"; do
   if "$cmd" -c 'import sys; assert (3,10)<=sys.version_info[:2]<=(3,12)' >/dev/null 2>&1; then
@@ -11,7 +12,7 @@ for cmd in python3.12 python3.11 python3.10 python3 "$HOME/.cache/codex-runtimes
   fi
 done
 if [ -z "${python_bin:-}" ]; then
-  echo '需要安装 Python 3.10 至 3.12。采集助手可直接双击打开，无需 Python。'
+  echo '需要安装 Python 3.10 至 3.12。采集助手（code/tools/采集助手.html）可直接双击打开，无需 Python。'
   exit 1
 fi
 # 已启动的本项目试读服务可直接复用。

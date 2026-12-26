@@ -1,6 +1,6 @@
 # 实验记录与 AI 协作清单
 
-当前完成情况见[项目进度](status.md)。本页用于整理各阶段的验收材料，下面的路径标明正式运行后的预期产物。
+当前实验已全部完成，终局结论见[R1–R3 完整实验报告](results_r1_r3.md)与[结果总索引](../results/README.md)，按课程提交规范整理的独立清单见 [**`docs/AI协作清单.md`**](AI协作清单.md)（历史阶段进度归档于 [archive/status.md](archive/status.md)）。
 
 ## 证据归档
 
@@ -15,16 +15,16 @@
 
 ### 已有的准备阶段证据
 
-- [文件与初筛清单](../configs/off_matched/01_逐图复核186.csv)保留原始 150 张主选和 36 张候补。实际采用清单经过 [3 处替换](off_matched.md)，逐图复核、来源、遮罩与实拍材料在组内归档。[24 张 R0 的无答案轨迹](../configs/off_matched/R0_预标注轨迹_无答案.csv)记录版本和原始图片摘要。组内另存 72 行 R0 草稿与 18 行验证对照，勿随首稿分发。
-- [CloudStudio 单步回执](checks/cloud_smoke_20261223.json)记录合成输入上的两路参数更新和重载。[Label Studio 实测回执](checks/label_studio_synthetic_20261223.json)记录临时实例的合成任务。两份回执可以支撑工程实现章节。准确率、人工节省、线上反馈和进化收益须引用正式实验记录。
-- [公开图试训回执](checks/cloud_pilot_20261223.json)与[损失曲线](checks/cloud_pilot_loss_20261223.svg)记录课程 T4 在 24 张公开图上使用 AI 草稿的隔离试训。另 6 张验证图的 18 行仅用于诊断。模型和日志单独保管，不沿用试训权重。
-- [公开图标注联调](checks/label_studio_public_20261223.json)与[首稿工具检查](checks/draft_checks_20261223.json)记录 46 个任务、53 行原始预测及图片取回校验。尚无人工提交或计时结果。
+- [文件与初筛清单](../code/configs/off_matched/01_逐图复核186.csv)保留原始 150 张主选和 36 张候补。实际采用清单经过 [3 处替换](off_matched.md)，逐图复核、来源、遮罩与实拍材料在组内归档。[24 张 R0 的无答案轨迹](../code/configs/off_matched/R0_预标注轨迹_无答案.csv)记录版本和原始图片摘要。组内另存 72 行 R0 草稿与 18 行验证对照，勿随首稿分发。
+- [CloudStudio 单步回执](../results/checks/cloud_smoke_20261223.json)记录合成输入上的两路参数更新和重载。[Label Studio 实测回执](../results/checks/label_studio_synthetic_20261223.json)记录临时实例的合成任务。两份回执可以支撑工程实现章节。准确率、人工节省、线上反馈和进化收益须引用正式实验记录。
+- [公开图试训回执](../results/checks/cloud_pilot_20261223.json)与[损失曲线](../results/checks/cloud_pilot_loss_20261223.svg)记录课程 T4 在 24 张公开图上使用 AI 草稿的隔离试训。另 6 张验证图的 18 行仅用于诊断。模型和日志单独保管，不沿用试训权重。
+- [公开图标注联调](../results/checks/label_studio_public_20261223.json)与[首稿工具检查](../results/checks/draft_checks_20261223.json)记录 46 个任务、53 行原始预测及图片取回校验。尚无人工提交或计时结果。
 
 ### 正式实验完成后的数据位置
 
 - 本批单人计时统计见组内 `训练准备/单人发布/单人对照.json`。截图只使用已脱敏素材。
 - 模型与部署分别见 `registry/model_registry.json`、`registry/gate_history.json` 和 `registry/deployment_state.json`。每轮补记平台机时差、GPU 规格、实例起止时间和计费倍率。
-- 终局数据见 `reports/final/`，历史验证见 `reports/reproduction/`。云端解读耗时与回退原因单独取自项目数据库，和纯识别时延分开列示。
+- 终局数据见 [`results/final/`](../results/final/)，历史验证见 [`results/reproduction/`](../results/reproduction/)，ONNX 基准见 [`results/onnx/`](../results/onnx/)，训练日志见 [`results/models_logs/`](../results/models_logs/)。云端解读耗时与回退原因单独取自项目数据库，和纯识别时延分开列示。
 
 ## AI 协作清单初稿
 

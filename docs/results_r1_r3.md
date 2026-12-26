@@ -2,7 +2,7 @@
 
 **完成日期**：2026 年 12 月 25 日 · **正式训练代码提交**：`35597ee727a8d4f9c8b42d99889b2c9c5bce4f83` · **云端硬件**：CloudStudio NVIDIA Tesla T4（Python 3.10.22 / PyTorch 2.3.1+cu118 / PaddlePaddle-GPU 2.6.2 / ONNXRuntime-GPU 1.18.0）
 
-[返回首页](../README.md) · [项目进度](status.md) · [续跑手册](continue.md) · [终局账本 JSON](../reports/final/ledger.json) · [指标总表 CSV](../reports/final/metrics.csv) · [全量模型与交接包 Release](https://github.com/SuHonghao/NutriLoop/releases/tag/final-r1-r3-20261225)
+[返回首页](../README.md) · [结果总索引](../results/README.md) · [终局账本 JSON](../results/final/ledger.json) · [指标总表 CSV](../results/final/metrics.csv) · [AI 协作清单](AI协作清单.md) · [全量模型与交接包 Release](https://github.com/SuHonghao/NutriLoop/releases/tag/final-r1-r3-20261225)
 
 ---
 
@@ -23,7 +23,7 @@
 
 ## 2. 锁定实拍测试集（`locked_test`：48 图 / 144 行）终局统一评测
 
-所有 9 套模型在同一台 CloudStudio Tesla T4 实例、同一软件环境及固定阈值（`det=0.05`, `rec=0.90`）下一次性评测（详见 [`reports/final/metrics.csv`](../reports/final/metrics.csv) 与 [`docs/checks/final_eval_20261225.json`](checks/final_eval_20261225.json)）：
+所有 9 套模型在同一台 CloudStudio Tesla T4 实例、同一软件环境及固定阈值（`det=0.05`, `rec=0.90`）下一次性评测（详见 [`results/final/metrics.csv`](../results/final/metrics.csv) 与 [`results/checks/final_eval_20261225.json`](../results/checks/final_eval_20261225.json)）：
 
 | 模型版本 | 训练图数 | 整图端到端正确率 | 检测 mAP@0.5 | 真值框裁行 OCR | 主错因（漏框 / 框错行 / 数字错 / 单位错 / 百分比错） | 误检框（含重复） | 单图 Median / P95 时延 | 权重体积 | NRV% 规则额外真错捕获 |
 |---|---:|---|---:|---|---|---:|---|---:|---|
@@ -39,21 +39,21 @@
 
 ### 核心图表
 
-![精度—时延—体积权衡图](../reports/final_supplement/tradeoff.svg)
+![精度—时延—体积权衡图](../results/final/tradeoff.svg)
 
-![各版本端到端准确率对比](../reports/final/accuracy.svg)
+![各版本端到端准确率对比](../results/final/accuracy.svg)
 
-![同轮反馈减随机与轮次增量对比](../reports/final/paired.svg)
+![同轮反馈减随机与轮次增量对比](../results/final/paired.svg)
 
-![各版本主错因分解](../reports/final/errors.svg)
+![各版本主错因分解](../results/final/errors.svg)
 
-![R1-R3 双分支训练损失曲线](checks/r1_r3_loss_20261225.svg)
+![R1-R3 双分支训练损失曲线](../results/checks/r1_r3_loss_20261225.svg)
 
 ---
 
 ## 3. 配对差异、拍摄条件与商品敏感性分析
 
-详见 [`reports/final/comparisons.csv`](../reports/final/comparisons.csv)、[`reports/final/groups.csv`](../reports/final/groups.csv) 与 [`reports/final/product_sensitivity.csv`](../reports/final/product_sensitivity.csv)：
+详见 [`results/final/comparisons.csv`](../results/final/comparisons.csv)、[`results/final/groups.csv`](../results/final/groups.csv) 与 [`results/final/product_sensitivity.csv`](../results/final/product_sensitivity.csv)：
 
 1. **三轮双分支演化规律（如实报告）**：
    - **反馈分支单调稳步爬升**：端到端正确率从 `R0` 的 `16.67% (24/144)` 连续提升至 `R1_feedback` `25.00% (+8.33 pp)`、`R2_feedback` `29.86% (+4.86 pp)`、`R3_feedback` **`52.08% (+22.22 pp，累计较 R0 +35.42 pp / +51 行)`**；检测 `mAP@0.5` 从 `0.140 → 0.186 → 0.254 → 0.590`（全场最高），主错因中的「漏框」从 `95` 行大幅压降至全场最低的 **`16` 行**。
@@ -72,7 +72,7 @@
 
 ## 4. 数据来源构成审计与标注工时记录
 
-### 4.1 物理来源与闭环入训通道审计（[`reports/final_supplement/source_audit.csv`](../reports/final_supplement/source_audit.csv)）
+### 4.1 物理来源与闭环入训通道审计（[`results/final/source_audit.csv`](../results/final/source_audit.csv)）
 
 | 数据集 / 快照 | 角色 | 总图数 / 总行数 | 公开 OFF 图 | 独立实拍图 | 冷启动图 | 反馈回流图（占比） | 随机补样图 | 用户报错触发 | 低置信度触发 |
 |---|---|---|---|---:|---:|---:|---|---:|---:|---:|
@@ -97,7 +97,7 @@
 
 ## 5. ONNX 轻量化与历史重放（`replay_eval`）核验
 
-### 5.1 稳定版 `R0` 原生 vs ONNX（[`reports/final/lightweight.csv`](../reports/final/lightweight.csv) & [`docs/checks/onnx_20261225.json`](checks/onnx_20261225.json)）
+### 5.1 稳定版 `R0` 原生 vs ONNX（[`results/final/lightweight.csv`](../results/final/lightweight.csv) & [`results/checks/onnx_20261225.json`](../results/checks/onnx_20261225.json)）
 
 | 版本 | 端到端正确行数 (`locked_test`) | 固定验证集 (`val_fixed`) | 权重总体积 | `locked_test` 中位时延 | `locked_test` P95 时延 | 相对原生加速 / 压缩收益 |
 |---|---|---|---|---:|---:|---|
@@ -105,7 +105,7 @@
 | **`R0__fp32`** | 24/144 (`Δ = 0`) | 12/18 (`Δ = 0`) | 37.72 MB | **33.09 ms** | **69.41 ms** | **P95 降低 54.9%，零精度损失** |
 | **`R0__fp16`** | 24/144 (`Δ = 0`) | 12/18 (`Δ = 0`) | **19.06 MB** | **36.26 ms** | **76.47 ms** | **体积压缩 49.3%，P95 降低 50.3%** |
 
-### 5.2 历史重放一致性（[`reports/reproduction/`](../reports/reproduction/)）
+### 5.2 历史重放一致性（[`results/reproduction/`](../results/reproduction/)）
 
 - **`R2_feedback` (`replay_eval`)**：`same_environment=True`，`records_identical=True`，`metrics_identical=True`，`delta_correct=0`，`delta_map_50=0.0`，`elapsed_s=21.54 s`。
 - **`R3_feedback` (`replay_eval`)**：`same_environment=True`，`records_identical=True`，`metrics_identical=True`，`delta_correct=0`，`delta_map_50=0.0`，`elapsed_s=26.17 s`。
@@ -115,13 +115,12 @@
 ## 6. GitHub 仓库与 Release 全量归档索引
 
 - **Git 主分支（`main`）直接收录**：
-  - 全部前后端、推理、主动学习选样、门禁、ONNX 导出、终局评测与展示页源码
-  - 云端一键自动化脚本：[`tools/cloud_automation/`](../tools/cloud_automation/)（`run_r1_cloud.sh`、`run_r2_cloud.sh`、`run_r3_cloud.sh`、`run_final_cloud.sh`）
-  - 终局评测账本、逐版本预测明细、CSV 报表与 SVG 矢量图：[`reports/final/`](../reports/final/)、[`reports/final_supplement/`](../reports/final_supplement/)、[`reports/onnx/`](../reports/onnx/)、[`reports/reproduction/`](../reports/reproduction/)
+  - 全部前后端、推理、主动学习选样、门禁、ONNX 导出、终局评测与展示页源码：[`code/`](../code/)（含云端一键自动化脚本 [`code/tools/cloud_automation/`](../code/tools/cloud_automation/)）
+  - 终局评测账本、逐版本预测明细、去重 CSV 报表与 4 张 SVG 矢量图：[`results/final/`](../results/final/)、[`results/onnx/`](../results/onnx/)、[`results/reproduction/`](../results/reproduction/)
   - 模型注册表、门禁历史、部署状态与终局封存锁：[`registry/`](../registry/)
   - 三轮选样名单、盲审记录、工时账本、分区表、快照清单与测试真值：[`data_assets/`](../data_assets/)
-  - 各模型训练配置、环境指纹与 600 步损失明细：[`artifacts/models/`](../artifacts/models/)
-  - Label Studio 各轮签收凭据与脱敏标注导出：[`docs/reviews/`](reviews/)
+  - 各模型训练配置、环境指纹与 600 步损失明细：[`results/models_logs/`](../results/models_logs/)
+  - 各阶段核验回执与 Label Studio 人工签收导出：[`results/checks/`](../results/checks/)、[`results/reviews/`](../results/reviews/)
 - **GitHub Release 二进制权重与交接包归档**：
-  - **终局与 R1–R3 全量归档 Release**：[`final-r1-r3-20261225`](https://github.com/SuHonghao/NutriLoop/releases/tag/final-r1-r3-20261225)（含 `NL-models-R0-R3-ONNX.zip` 全部 9 套模型权重、`R1/R2/R3-up.zip`、`R1/R2/R3-down.zip`、`test-up.zip`、`final-down.tar.gz`、`NL-reviews-and-manifests.zip`、`NutriLoop-final-main.bundle` 及 [`final_release_assets_20261225.json`](checks/final_release_assets_20261225.json) 校验清单）
+  - **终局与 R1–R3 全量归档 Release**：[`final-r1-r3-20261225`](https://github.com/SuHonghao/NutriLoop/releases/tag/final-r1-r3-20261225)（含 `NL-models-R0-R3-ONNX.zip` 全部 9 套模型权重、`R1/R2/R3-up.zip`、`R1/R2/R3-down.zip`、`test-up.zip`、`final-down.tar.gz`、`NL-reviews-and-manifests.zip`、`NutriLoop-final-main.bundle` 及 [`final_release_assets_20261225.json`](../results/checks/final_release_assets_20261225.json) 校验清单）
   - **初始数据与基线图片原包 Release**：[`handoff-r1-20261224`](https://github.com/SuHonghao/NutriLoop/releases/tag/handoff-r1-20261224)（含 `NL-initial.zip`、`NL-baseline.zip`、`NL-R0.zip`、`NL-R1.zip`、`NL-R2.zip`、`NL-R3.zip`、`NL-locked_test.zip`）

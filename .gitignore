@@ -23,7 +23,7 @@ off_cn_nutrition_hd/
 NutriLoop_验证集草稿/
 *.bundle
 
-# Track experiment ledgers, charts, registries, selections, partitions & training logs; ignore binary images
+# 跟踪实验账本、图表、注册表、选样、分区与训练日志；忽略原始图片与二进制权重
 data_assets/*
 !data_assets/selections/
 !data_assets/partitions/
@@ -31,7 +31,7 @@ data_assets/*
 !data_assets/snapshots/
 data_assets/snapshots/*/*
 !data_assets/snapshots/*/manifest.json
-artifacts/*
-!artifacts/models/
-artifacts/models/*/*.png
+results/models_logs/*/*.png
+results/interrupted/
+artifacts/
 reports/interrupted/
