@@ -24,7 +24,6 @@ _G, _MG = {"g", "克"}, {"mg", "毫克"}
 
 
 def theoretical(value: Decimal, label: str) -> int:
-    """依据 GB 28050 附录 A 营养素参考值（能量 8400 kJ / 蛋白质 60 g / 钠 2000 mg）四舍五入计算理论 NRV%。"""
     with localcontext() as ctx:
         ctx.prec = 50
         return int((value * 100 / NRV[label]).to_integral_value(rounding=ROUND_HALF_UP))
@@ -90,7 +89,6 @@ def _parse(text, label):
 
 
 def _normalize(label, amount, raw_unit):
-    """将识别到的含量与单位换算到标准物理单位（kJ / g / mg），并标记 kcal→kJ 与 g→mg 换算来源。"""
     if amount is None or raw_unit is None:
         return None, False, False
     unit = _compact(raw_unit)
@@ -116,7 +114,6 @@ def _confident(value, threshold):
 
 
 def _one(label, group, basis, thresholds, use_delta):
-    """对单一营养素行执行字段完整性、单位合法性、双置信度阈值、用户报错及 NRV% 一致性校验，输出 RED/YELLOW/GREEN 状态。"""
     row = group[0] if len(group) == 1 else {}
     confirmed = row.get("confirmed") is True
     text = str(row.get("text") or "")

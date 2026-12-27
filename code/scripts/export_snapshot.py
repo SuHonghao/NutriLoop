@@ -40,6 +40,7 @@ def parse_rows(result, width, height):
             raise ValueError("区域 id 或目标控件不存在")
         if (entry.get("image_rotation", 0) != 0 or v.get("rotation", 0) != 0
                 or entry.get("rotation", 0) != 0):
+            # 拦截带旋转角度的标注框（TC-07），确保检测与裁剪坐标严格水平对齐
             raise ValueError(f"{rid} 图像或区域存在旋转")
         if (entry.get("original_width", width), entry.get("original_height", height)) != (width, height):
             raise ValueError(f"{rid} 图像尺寸不匹配")
@@ -316,6 +317,7 @@ def _write_train(root, dest, version, images):
     if len(images) != count or sum(len(r["rows"]) for r in images) != 3 * count:
         raise ValueError(f"{version} 未达到 {count} 图 / {3 * count} 行")
     if parent:
+        # 校验分支历史继承一致性：父版本已入训样本的标注摘要不得在后续轮次被篡改
         prior = verify_snapshot(root, parent)
         by_id = {r["image_id"]: r for r in images}
         for old in prior["images"]:
@@ -324,6 +326,7 @@ def _write_train(root, dest, version, images):
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists():
         raise FileExistsError(f"{dest} 不得覆盖")
+    # 先在同盘临时目录原子构建 YOLO 检测集与 PaddleOCR 裁剪行图识别集，全部校验无误后再设为只读并重命名落盘
     with TemporaryDirectory(dir=dest.parent) as tmp:
         stage = Path(tmp) / version
         for d in ("yolo/images", "yolo/labels", "paddle_rec/images"):

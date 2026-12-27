@@ -179,10 +179,20 @@
       </table>
     ` : '<p style="font-size:13px;color:var(--ink-soft);">暂无报错回流任务（提交「有误」反馈后自动按同图同版本归并建单）。</p>';
 
-    // Blind selections & R1 handoff status
+    // Blind selections & R1–R3 status
     const sels = repoStatus.selections || [];
     const ck = repoStatus.checks || {};
-    if (ck.r1) {
+    if (repoStatus.has_final_ledger && ck.r1) {
+      const r1 = ck.r1;
+      $('b-selections-status').innerHTML = `
+        <div class="result-box" style="margin-top:0;">
+          <strong>✓ R1–R3 三轮两遍盲审、配对选样与并集精标已全部签收完成（终局 48 图/144 行评测已封存）</strong><br>
+          每轮候选池 <b>40</b> 张（20 对同基准商品），反馈组与随机组各选 <b>20</b> 张，交集只精标一次：
+          <b>R1 并集 27/27 张</b>（重合 13）· <b>R2 并集 30/30 张</b>（重合 10）· <b>R3 并集 32/32 张</b>（重合 8），外加 <b>locked_test 48/48 张</b>实拍真值独立封存。<br>
+          <span style="font-size:12px;color:var(--ink-soft);">双分支累计规模 24 → 44 → 64 → 84 张（各 252 行），正式训练基线固定于 <code>${esc(r1.frozen_baseline.slice(0, 7))}</code>。</span>
+        </div>
+      `;
+    } else if (ck.r1) {
       const r1 = ck.r1;
       $('b-selections-status').innerHTML = `
         <div class="result-box" style="margin-top:0;">

@@ -47,14 +47,20 @@ fi
 
 MAIN="$WORK_DIR/NutriLoop"
 APP="$WORK_DIR/nl-app"
+if [[ -d "$MAIN/code" ]]; then
+  export PYTHONPATH="$MAIN/code${PYTHONPATH:+:$PYTHONPATH}"
+  TOOLS_DIR="code/tools"
+else
+  TOOLS_DIR="tools"
+fi
 
 echo "=== [1/6] 初始化云端交接目录与基线校验 ==="
 cd "$MAIN"
-bash tools/start_handoff.sh cloud
+bash "$TOOLS_DIR/start_handoff.sh" cloud
 
 echo "=== [2/6] 导入本机已签收的 R1 双分支快照增量 ==="
 R1_UP_SHA="faa3276321551356c8b5cc5b52d8e605c4997bb93d2b4bb6ac8933eb1019f50a"
-.venv/bin/python tools/transfer_round.py apply --root "$APP" --round R1 --direction up --file "$R1_UP" --sha256 "$R1_UP_SHA"
+.venv/bin/python "$TOOLS_DIR/"transfer_round.py apply --root "$APP" --round R1 --direction up --file "$R1_UP" --sha256 "$R1_UP_SHA"
 
 echo "=== [3/6] 准备并核验 CloudStudio T4 GPU 训练环境 ==="
 (
@@ -162,7 +168,7 @@ fi
 
 echo "=== [6/6] 恢复 R2 候选池、执行 R2 随机抽签封存与 40 张推理，并打包 R1-down.zip ==="
 cd "$MAIN"
-.venv/bin/python tools/handoff.py restore --root "$APP" --assets "$WORK_DIR/nl-assets" --part R2
+.venv/bin/python "$TOOLS_DIR/"handoff.py restore --root "$APP" --assets "$WORK_DIR/nl-assets" --part R2
 (
   set -e
   cd "$APP"
@@ -170,7 +176,7 @@ cd "$MAIN"
   python -m scripts.select_round --round R2 --mode prepare
 )
 rm -f "$WORK_DIR/R1-down.zip" "$WORK_DIR/R1-down.zip.sha256"
-.venv/bin/python tools/transfer_round.py pack --root "$APP" --round R1 --direction down --file "$WORK_DIR/R1-down.zip" | tee "$WORK_DIR/R1-down.sha256.log"
+.venv/bin/python "$TOOLS_DIR/"transfer_round.py pack --root "$APP" --round R1 --direction down --file "$WORK_DIR/R1-down.zip" | tee "$WORK_DIR/R1-down.sha256.log"
 sha256sum "$WORK_DIR/R1-down.zip" | tee "$WORK_DIR/R1-down.zip.sha256"
 echo "=========================================================="
 echo "R1 双分支训练、门禁与 R2 候选推理已全部完成！"

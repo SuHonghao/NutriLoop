@@ -48,6 +48,7 @@ def _circle(cx, cy, r, color, opacity="0.82"):
 
 
 def _paired_chart(path, rows, increment):
+    """生成 R1–R3 同轮反馈减随机配对差值热力矩阵 SVG（按 4 类拍摄条件与 12 款实拍商品双维度展开）。"""
     columns = [d for d in rows if d["kind"] == "paired"]
     names = {"clear": "清晰", "tilt": "斜拍", "glare": "反光", "low_light": "弱光"}
     svg = [_text(24, 34, "端到端正确率差值 · 反馈组减随机组", 21),
@@ -72,6 +73,7 @@ def _paired_chart(path, rows, increment):
 
 
 def _series(path, reports, errors=False):
+    """绘制各模型版本端到端正确行数条形图（accuracy.svg）或五类主错因堆叠分解图（errors.svg）。"""
     colors = ["#336c99", "#25806f", "#df9943", "#ac5356", "#7453a2"]
     top = "主错因分布 · 每行只计最先命中的原因" if errors else "端到端表现 · 同批测试图正确行数"
     svg = [_text(24, 34, top, 21)]

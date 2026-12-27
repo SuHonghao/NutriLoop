@@ -361,7 +361,7 @@
       <div class="tool-pane" id="pane-blind" hidden>
         <div class="panel">
           <div class="panel-head">
-            <h3>三轮配对盲审与 R1 精标交接（R1 – R3）</h3>
+            <h3>三轮配对盲审与并集精标（R1 – R3）</h3>
             <div class="inline-bar">
               <a href="http://127.0.0.1:18766/review/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">打开精标复核页 (:18766) ↗</a>
               <a href="http://127.0.0.1:8091/" target="_blank" rel="noopener" class="btn btn-sm">打开盲审页 (:8091) ↗</a>
@@ -370,18 +370,18 @@
           <div id="b-selections-status" style="margin-bottom:14px;font-size:13px;"></div>
           <div class="link-box-grid">
             <div class="mini-box">
-              <strong>1. R1 并集 27 张本机人工精标复核（当前下一步）</strong>
-              <pre class="cmd-line">.venv/bin/python -B tools/review_round.py --root ../nl-app --round R1 --review-dir ../nl-review-R1 --label-studio ../nl-ls/bin/label-studio --serve</pre>
+              <strong>1. 并集本机人工精标复核（Label Studio 1.23.2）</strong>
+              <pre class="cmd-line">PYTHONPATH=code .venv/bin/python -B code/tools/review_round.py --root ../nl-app --round R1 --review-dir ../nl-review-R1 --label-studio ../nl-ls/bin/label-studio --serve</pre>
             </div>
             <div class="mini-box">
-              <strong>2. 核验并发布 R1 双分支快照（各 44 张 / 132 行）</strong>
-              <pre class="cmd-line">.venv/bin/python -B tools/publish_round.py --root ../nl-app --round R1 --review-dir ../nl-review-R1 --publish-to ../nl-ready-R1
-.venv/bin/python -B tools/handoff.py merge --root ../nl-app --source ../nl-ready-R1</pre>
+              <strong>2. 核验并发布当轮双分支训练快照</strong>
+              <pre class="cmd-line">PYTHONPATH=code .venv/bin/python -B code/tools/publish_round.py --root ../nl-app --round R1 --review-dir ../nl-review-R1 --publish-to ../nl-ready-R1
+PYTHONPATH=code .venv/bin/python -B code/tools/handoff.py merge --root ../nl-app --source ../nl-ready-R1</pre>
             </div>
             <div class="mini-box">
-              <strong>3. R2 / R3 纯人工两遍盲审（勿咨询外部 AI）</strong>
-              <pre class="cmd-line">.venv/bin/python -m frontend.blind --root ../nl-app --round R2 --host 127.0.0.1 --port 8091
-.venv/bin/python -m scripts.select_round --root ../nl-app --round R2 --mode freeze</pre>
+              <strong>3. R2 / R3 纯人工两遍盲审与选样冻结</strong>
+              <pre class="cmd-line">PYTHONPATH=code .venv/bin/python -m frontend.blind --root ../nl-app --round R2 --host 127.0.0.1 --port 8091
+PYTHONPATH=code .venv/bin/python -m scripts.select_round --root ../nl-app --round R2 --mode freeze</pre>
             </div>
           </div>
         </div>

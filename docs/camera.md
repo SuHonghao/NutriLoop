@@ -35,6 +35,6 @@ python -m scripts.import_camera apply --src scratch/camera-source --mapping scra
 
 ## 3. 导入采集助手
 
-打开[采集助手](采集助手.html)，先用「合并 CSV」载入 `scratch/camera-draft/photos.csv`，再选择同目录的已编号照片。表中仍有 150 个预留位置，源文件摘要片段仅写入已选择行的备注，这些行的 `verified` 均为 `no`。已有公开候选时再合并其草稿表，遇到同位置不同信息先核实。
+打开[采集助手](../code/tools/采集助手.html)，先用「合并 CSV」载入 `scratch/camera-draft/photos.csv`，再选择同目录的已编号照片。表中仍有 150 个预留位置，源文件摘要片段仅写入已选择行的备注，这些行的 `verified` 均为 `no`。已有公开候选时再合并其草稿表，遇到同位置不同信息先核实。
 
 逐张对照真实商品，确认方向、单列对应、表头基准、三行可读性、条码、材质、光照与估计角度。遮罩按归正后的像素坐标登记。通过验收后导出新的 `photos.csv`，与对应已编号照片一起放入私有工作目录。正式流程按[数据手册](data.md)执行归正脱敏预览、全量校验和冻结。本工具不修改正式分区或训练数据。

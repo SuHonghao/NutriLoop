@@ -22,13 +22,18 @@ NATIVE = ["R0", *(f"R{i}_{b}" for i in (1, 2, 3) for b in ("feedback", "random")
 TEST = "locked_test"
 
 
-def _scripts():
+def _scripts(root=None):
+    """汇总 12 个核心评测与训练脚本的 SHA-256；若 root 为独立固定工作树（如 nl-app），优先核验该工作树内的冻结脚本。"""
     base = Path(__file__).resolve().parents[1]
     names = ("scripts/eval_io.py", "scripts/eval_report.py", "core/metrics.py",
              "core/inference.py", "core/nrv_validator.py", "scripts/gatekeeper.py",
              "scripts/final_eval_and_reproduce.py", "scripts/export_snapshot.py",
              "scripts/train_baseline_and_round.py", "scripts/ingest_and_split.py", "scripts/select_round.py",
              "scripts/prepare_off_val.py")
+    if root is not None:
+        r = Path(root)
+        if all((r / name).is_file() for name in names):
+            base = r
     return {name: file_sha(base / name) for name in names}
 
 
@@ -82,7 +87,7 @@ def _freeze_locked(root):
                    and row["policy"] == digest(policy) for row in ledger):
             raise ValueError(f"缺少 {v} 的固定验证集记录，先运行 gatekeeper")
     seal = {"frozen_at": now(), "policy": policy, "locks": _locks(root), "stable": stable,
-            "versions": versions, "identities": identities, "scripts": _scripts(), "input_shape": shape}
+            "versions": versions, "identities": identities, "scripts": _scripts(root), "input_shape": shape}
     if len(seal["locks"]["truth"]) != 64:
         raise ValueError("真值摘要缺失")
     write(reg / "final_freeze.json", seal, freeze=True)
@@ -91,7 +96,7 @@ def _freeze_locked(root):
 
 def checked_freeze(root):
     seal = frozen(root / "registry/final_freeze.json")
-    if seal["scripts"] != _scripts() or seal["policy"] != _policy(root) or seal["locks"] != _locks(root):
+    if seal["scripts"] != _scripts(root) or seal["policy"] != _policy(root) or seal["locks"] != _locks(root):
         raise ValueError("评测脚本、评测配置或数据锁变化，请还原封存材料")
     return seal
 
@@ -221,7 +226,8 @@ def reproduce(root: Path, version: str, mode: str):
                "environment": env, "same_environment": env == reference["environment"]
                and replay["device"] == reference["device"], "comparison": comparison,
                "elapsed_s": time.perf_counter()-timer, "freeze_sha256": digest(seal)}
-    dst = root / "results/reproduction" / f"{version}_{mode}_{uuid4().hex}.json"
+    repro_base = root / ("reports/reproduction" if target.parent.name == "reports" else "results/reproduction")
+    dst = repro_base / f"{version}_{mode}_{uuid4().hex}.json"
     write(dst, {**summary, "report": replay}, freeze=True)
     return {**summary, "report_file": str(dst)}
 

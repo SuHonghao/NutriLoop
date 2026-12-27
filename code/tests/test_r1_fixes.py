@@ -125,6 +125,11 @@ def test_cold_predict_falls_back_to_trial_ocr(monkeypatch):
 
 
 def test_showcase_checks_and_off_csv():
+    from scripts import gatekeeper as gate
+
+    repo_root = Path(__file__).resolve().parents[2]
+    if (repo_root / "registry/eval_policy.json").is_file():
+        assert gate._policy(repo_root)["thresholds"] == {"det": 0.05, "rec": 0.9}
     inv = showcase_srv._repo_inventory()
     assert inv["checks"]["r0"]["验证"]["检测mAP50百分比"] == 71.3
     assert inv["checks"]["r1"]["union"] == 27

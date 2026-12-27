@@ -1,10 +1,10 @@
 # NutriLoop｜OFF 扩充版运行规程
 
-本页说明实验设计和操作步骤。实际验收数量、云端验证和训练进展见[当前项目进度](status.md)。
+本页说明实验设计和操作步骤。实际验收数量、云端验证和训练进展见[当前项目进度](archive/status.md)。
 
 ## 12 月 24 日已完成组内验收
 
-**198 张已冻结，请勿在现有目录重复合并或冻结。** 正式预检通过，已回读四区清单及测试锁，核实全部脱敏图的只读权限和摘要。首稿用到的 30 张图片和 40 项计时分配已通过冻结后复验。见[冻结与任务核验摘要](checks/freeze_20261224.json)。本组下一步按[单人说明](ls.md)开展计时和标注。
+**198 张已冻结，请勿在现有目录重复合并或冻结。** 正式预检通过，已回读四区清单及测试锁，核实全部脱敏图的只读权限和摘要。首稿用到的 30 张图片和 40 项计时分配已通过冻结后复验。见[冻结与任务核验摘要](../results/checks/freeze_20261224.json)。本组下一步按[单人说明](ls.md)开展计时和标注。
 
 **本组已采纳 `NutriLoop_公开图复核完成` 中的 150 张清单。** AI 已逐图复核 150 个公开图位置，保留原选 147 张，以下 3 张按相同计量基准替换。R0 和验证图均未更换。两人无需重填原先的 64 张、86 张入池意见，仍须完成独立行级标注。
 
@@ -20,7 +20,7 @@
 
 以下步骤用于追溯。另行复跑时，请使用独立空目录和复核包副本。
 
-1. 在组内 `NutriLoop_198张验收/dataset` 使用复核包副本。核对 48 张原片及两份实拍表均与 `photos.csv` 同级，保留原图片目录和校验清单。按[进度与分工](status.md)复核实拍，检查同款异码，由实际拍摄者核实两份表中的拍摄信息和遮罩。
+1. 在组内 `NutriLoop_198张验收/dataset` 使用复核包副本。核对 48 张原片及两份实拍表均与 `photos.csv` 同级，保留原图片目录和校验清单。按[进度与分工](archive/status.md)复核实拍，检查同款异码，由实际拍摄者核实两份表中的拍摄信息和遮罩。
 2. 在上述目录执行 `python3 合并实拍.py`。实拍签收且检查通过后，执行 `python3 合并实拍.py --采用AI复核` 生成 `ready.csv`。此步骤记录组内采纳，不能代替行级真值裁定。
 3. **直接转到[第 3 步预览、预检和冻结](#3-预览预检和冻结)**，用上述验收目录代替示例中的 `../dataset`。不要再运行旧工作区的意见合并、候补替换或还原命令。
 
@@ -38,7 +38,7 @@ python -m scripts.restore_off_matched --out ../dataset
 python -m scripts.restore_off_matched --out ../dataset-v2 --from-images ../dataset
 ~~~
 
-在本地数据目录中用 Chrome 或 Edge 打开 [01_按风险复核.html](../configs/off_matched/01_按风险复核.html)，选中含 `images/` 的工作区，确认 186 / 186。先核实初筛的 9 张重点图，再把“复核重点”切换至“全部照片”，名单选“主选”。另一人可并行用 [02_测试实拍.html](../configs/off_matched/02_测试实拍.html) 检查条码。两页均需导出后再关闭或刷新。GitHub 链接供查看源码，照片和实际记录保存在仓库外。
+在本地数据目录中用 Chrome 或 Edge 打开 [01_按风险复核.html](../code/configs/off_matched/01_按风险复核.html)，选中含 `images/` 的工作区，确认 186 / 186。先核实初筛的 9 张重点图，再把“复核重点”切换至“全部照片”，名单选“主选”。另一人可并行用 [02_测试实拍.html](../code/configs/off_matched/02_测试实拍.html) 检查条码。两页均需导出后再关闭或刷新。GitHub 链接供查看源码，照片和实际记录保存在仓库外。
 
 ## 一、哪些照片进入实验
 
@@ -85,7 +85,7 @@ python3 整理登记表.py --check-only
 python3 整理登记表.py --review 甲意见.csv 乙意见.csv --out draft.csv
 ~~~
 
-按需追加 `--use-suggested` 采用[等基准备选表](../configs/off_matched/04_等基准换图备选.csv)中的组合，也可逐项追加 `--swap F171 F046`。仅当原图已明确排除且对应候补已明确通过时才会换图，使用新图自己的商品、基准、遮罩和预读状态。换过的 R0 不能沿用原图参考。
+按需追加 `--use-suggested` 采用[等基准备选表](../code/configs/off_matched/04_等基准换图备选.csv)中的组合，也可逐项追加 `--swap F171 F046`。仅当原图已明确排除且对应候补已明确通过时才会换图，使用新图自己的商品、基准、遮罩和预读状态。换过的 R0 不能沿用原图参考。
 
 ### 2. 确认验收并保留预读轨迹
 
@@ -99,7 +99,7 @@ python3 整理登记表.py --input draft.csv --review 甲意见.csv 乙意见.cs
 
 | 图片 | `pre_read` | 第 21 列 `r0_prelabel` |
 |---|---|---|
-| 名单拟定后做过隔离预标注的 24 张 R0 | `yes` | [轨迹表](../configs/off_matched/R0_预标注轨迹_无答案.csv)中的预标注版本与原 JPEG 的 SHA-256，以英文冒号连接 |
+| 名单拟定后做过隔离预标注的 24 张 R0 | `yes` | [轨迹表](../code/configs/off_matched/R0_预标注轨迹_无答案.csv)中的预标注版本与原 JPEG 的 SHA-256，以英文冒号连接 |
 | 6 张固定验证图 | `yes` | 留空，验证项目先做无预测首稿 |
 | 三轮候选、锁定测试、未试读的候补 | `no` | 留空，不允许沿用旧图标记 |
 
@@ -132,6 +132,6 @@ python -m scripts.ingest_and_split --csv ../dataset/ready.csv --freeze
 
 新增原图来自 [Open Food Facts 官方搜索](https://search.openfoodfacts.org/) 的中国销售商品记录、商品接口与[官方公开图库](https://openfoodfacts.github.io/openfoodfacts-server/api/aws-images-dataset/)。中国销售标签不能证明生产地或包装语言。逐图按中文营养表、单一目标含量列、三行及 NRV% 的可读性做视觉初筛。初筛阶段只做目检。名单拟定后对 24 张 R0 做隔离预标注，120 张候选未提前试读。数据库的每百克换算值不作标签。
 
-[新增413张来源与筛查.csv](../configs/off_matched/新增413张来源与筛查.csv) 逐图记录来源、原始图号、图片尺寸、许可、文件摘要和初筛意见。413 张与先前 60 张之间无重合条码或相同文件摘要。感知哈希仅作排查线索，同系列与近似规格仍须看图。搜索接口没有提供原图编号时，有 83 张按商品内唯一匹配尺寸追溯原图，标为 unique_size_CN，需对照商品详情页核实。其余由搜索或商品详情中的图号定位。本批含验证、候补的 186 张里，有 47 张走唯一尺寸匹配，另 139 张按图号定位。
+[新增413张来源与筛查.csv](../code/configs/off_matched/新增413张来源与筛查.csv) 逐图记录来源、原始图号、图片尺寸、许可、文件摘要和初筛意见。413 张与先前 60 张之间无重合条码或相同文件摘要。感知哈希仅作排查线索，同系列与近似规格仍须看图。搜索接口没有提供原图编号时，有 83 张按商品内唯一匹配尺寸追溯原图，标为 unique_size_CN，需对照商品详情页核实。其余由搜索或商品详情中的图号定位。本批含验证、候补的 186 张里，有 47 张走唯一尺寸匹配，另 139 张按图号定位。
 
-192 张优先复核中，144 张主选，36 张候补，12 张因侧置或疑似同系列单列。另有 99 张质量存疑，与上述 12 张合并成可选的补充待查包，122 张排除。验证集的 6 张另见 [验证集来源.csv](../configs/off_matched/验证集来源.csv)。图片署名 Open Food Facts contributors 和清单中的贡献者，保留原图字节，采用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。数据库和单条内容的许可随清单保留，见 [OFF 许可说明](https://openfoodfacts.github.io/openfoodfacts-server/api/tutorials/license-be-on-the-legal-side/)。转交时一并附上来源、许可及改动说明。
+192 张优先复核中，144 张主选，36 张候补，12 张因侧置或疑似同系列单列。另有 99 张质量存疑，与上述 12 张合并成可选的补充待查包，122 张排除。验证集的 6 张另见 [验证集来源.csv](../code/configs/off_matched/验证集来源.csv)。图片署名 Open Food Facts contributors 和清单中的贡献者，保留原图字节，采用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。数据库和单条内容的许可随清单保留，见 [OFF 许可说明](https://openfoodfacts.github.io/openfoodfacts-server/api/tutorials/license-be-on-the-legal-side/)。转交时一并附上来源、许可及改动说明。

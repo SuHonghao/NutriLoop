@@ -29,11 +29,17 @@ fi
 
 MAIN="$WORK_DIR/NutriLoop"
 APP="$WORK_DIR/nl-app"
+if [[ -d "$MAIN/code" ]]; then
+  export PYTHONPATH="$MAIN/code${PYTHONPATH:+:$PYTHONPATH}"
+  TOOLS_DIR="code/tools"
+else
+  TOOLS_DIR="tools"
+fi
 
 echo "=== [1/5] 导入本机已签收的 R3 双分支快照增量 ==="
 cd "$MAIN"
 R3_UP_SHA="60a271ee184d5e2dbb8e6b64ea69d691c29199a744d8db7b0650218b4ea1f577"
-.venv/bin/python tools/transfer_round.py apply --root "$APP" --round R3 --direction up --file "$R3_UP" --sha256 "$R3_UP_SHA"
+.venv/bin/python "$TOOLS_DIR/"transfer_round.py apply --root "$APP" --round R3 --direction up --file "$R3_UP" --sha256 "$R3_UP_SHA"
 
 echo "=== [2/5] 训练 R3_feedback 与 R3_random (各 84 张 / 252 行，双模型各 300 步) ==="
 (
@@ -128,7 +134,7 @@ fi
 echo "=== [4/5] 打包 R3-down.zip（必须在 ONNX 导出登记前打包） ==="
 cd "$MAIN"
 rm -f "$WORK_DIR/R3-down.zip" "$WORK_DIR/R3-down.zip.sha256"
-.venv/bin/python tools/transfer_round.py pack --root "$APP" --round R3 --direction down --file "$WORK_DIR/R3-down.zip" | tee "$WORK_DIR/R3-down.sha256.log"
+.venv/bin/python "$TOOLS_DIR/"transfer_round.py pack --root "$APP" --round R3 --direction down --file "$WORK_DIR/R3-down.zip" | tee "$WORK_DIR/R3-down.sha256.log"
 sha256sum "$WORK_DIR/R3-down.zip" | tee "$WORK_DIR/R3-down.zip.sha256"
 
 echo "=== [5/5] 导出稳定版 ONNX (FP32/FP16) 并恢复云端 locked_test 分区 ==="
@@ -141,7 +147,7 @@ echo "=== [5/5] 导出稳定版 ONNX (FP32/FP16) 并恢复云端 locked_test 分
   cat "$ONNX_REPORT"
 )
 cd "$MAIN"
-.venv/bin/python tools/handoff.py restore --root "$APP" --assets "$WORK_DIR/nl-assets" --part locked_test
+.venv/bin/python "$TOOLS_DIR/"handoff.py restore --root "$APP" --assets "$WORK_DIR/nl-assets" --part locked_test
 echo "=========================================================="
 echo "R3 双分支训练、门禁、R3-down.zip、ONNX 导出及云端 locked_test 恢复已全部完成！"
 echo "=========================================================="

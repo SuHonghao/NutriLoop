@@ -2,7 +2,7 @@
 
 **从 R1 的 27 张精标复核接手。** 你可以用自己的电脑和课程 CloudStudio 账号完成后续工作。先在本机完成人工复核，核验两份训练快照后再开 GPU。交接时 R1 人工提交为 0/27，正式对照为 0/3 轮。R0 及之前的实测都保留。
 
-[私有交接附件](https://github.com/SuHonghao/NutriLoop/releases/tag/handoff-r1-20261224) · [训练与终局步骤](continue.md) · [报告与答辩](report_handoff.md) · [当前进度](status.md)
+[私有交接附件](https://github.com/SuHonghao/NutriLoop/releases/tag/handoff-r1-20261224) · [训练与终局步骤](continue.md) · [报告与答辩](../report_handoff.md) · [当前进度](status.md)
 
 ## 哪些工作已经完成
 
@@ -10,7 +10,7 @@
 |---|---|
 | 冻结 198 张、162 款商品 | 公开图 150 张，实拍 48 张。保留分区、来源、遮罩和测试锁，不用重新搜图、拍照或抽样 |
 | R0 单人 50 次提交 | 手工 10 张、通用预标纠错 10 张只用于计时。24 张人工复核训练图和 6 张独立验证图已有正式标签，不要重标 |
-| R0 检测与识别各 300 步 | [验证](checks/r0_20261224.json)读对 12/18 行。P95 为 221.87 ms，目标 500 ms。[上线](checks/r0_service_20261224.json)和[首次反馈回流](checks/r0_loop_20261224.json)已验收。直接复用两个模型、阈值与准入记录 |
+| R0 检测与识别各 300 步 | [验证](../../results/checks/r0_20261224.json)读对 12/18 行。P95 为 221.87 ms，目标 500 ms。[上线](../../results/checks/r0_service_20261224.json)和[首次反馈回流](../../results/checks/r0_loop_20261224.json)已验收。直接复用两个模型、阈值与准入记录 |
 | R1 已推理并完成两遍筛查 | 40 张首遍和 40 张规则复看已封存。两支各选 20 张，重合 13 张，只做 27 份精标。不要再执行 R1 的 `prepare`、`freeze`、盲审或另行建单 |
 | R1 有 81 行可编辑草稿 | 三行分别是能量、蛋白质、钠。AI 已核验坐标和字段，仍需本人对照照片逐行签收。接手人用自己的代号，一次只在一台机器操作 |
 
@@ -47,7 +47,7 @@ bash tools/start_handoff.sh local
 
 在附件页下载 bundle 时可同时下载同名的 .sha256 文件。在 `nl-assets` 中执行 `shasum -a 256 -c NutriLoop-main.bundle.sha256` 或 `sha256sum -c NutriLoop-main.bundle.sha256`。
 
-前四包的大小、SHA-256 和文件数见[机器校验清单](checks/handoff_assets.json)。恢复器自动检查摘要、路径、版本和配额。其余分区按 [continue.md](continue.md) 的时点用 `--part` 恢复。私有附件中的冻结清单保留签收来源和操作者信息。不要公开转发，不要把本机账号、令牌、数据库、私有导出或数据包提交到 Git。
+前四包的大小、SHA-256 和文件数见[机器校验清单](../../results/checks/handoff_assets.json)。恢复器自动检查摘要、路径、版本和配额。其余分区按 [continue.md](continue.md) 的时点用 `--part` 恢复。私有附件中的冻结清单保留签收来源和操作者信息。不要公开转发，不要把本机账号、令牌、数据库、私有导出或数据包提交到 Git。
 
 ### 本机目录约定
 
@@ -111,4 +111,4 @@ git -C ../nl-app rev-parse HEAD
 - 本机或云端重开后在 `NutriLoop/` 执行 `.venv/bin/python -B tools/handoff.py verify --root ../nl-app`。已验证的正式目录继续使用。不得删除原模型登记、伪造云端变量或用空目录替换中断的复核进度。
 - 上传中断时先核对文件大小与摘要。目标存在差异时保留现有成果，在全新工作文件夹复原。遇到 `18766` 或 `8087` 端口占用先检查原复核窗口。Windows 在 WSL 内安装 Python 和 Git，浏览器访问同一本机地址，勿把服务绑定公共网络。
 - 按轮保存实际代码提交、标注回执、两支快照、双向传输包及摘要和课程运行日志。记录换人、换机与环境变化。复核用本人代号，历史贡献保持原样。
-- [报告工作说明](report_handoff.md)和[证据清单](evidence.md)列出已实测指标、局限和待补数据。课程提交前，分别检查报告正文、个人首页、源码、结果可复现性和答辩材料。
+- [报告工作说明](../report_handoff.md)和[证据清单](../evidence.md)列出已实测指标、局限和待补数据。课程提交前，分别检查报告正文、个人首页、源码、结果可复现性和答辩材料。

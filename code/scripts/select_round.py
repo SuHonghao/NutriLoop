@@ -194,6 +194,7 @@ def score(rows, verdicts, rules):
                           for r in matches), default=0.))
     if any(not 0 <= x <= 1 for x in stars):
         raise ValueError("置信度超出有效区间")
+    # 四档主动反馈选样优先级：① 用户/盲审明确报错 > ② NRV% 差值或零值冲突 > ③ 目标行漏检 > ④ 三行平均最低置信度
     conflicts = [k for k, r in rules.items() if {"zero", "delta"}.intersection(r["codes"])]
     if any(v != "无误" for v in verdicts.values()):
         priority, reason = 1, "user_report"
@@ -314,9 +315,11 @@ def _feedback(root, rd, log, photos, groups, draw):
                            observe_s=vote["elapsed_seconds"], rules_s=ack["elapsed_seconds"],
                            tie=sha(f"{SEED}:tie:{rd}:{i}".encode()))
     def rank(i):
+        # 前三档同优先级按固定随机种子哈希破平局；仅第 4 档按综合置信度升序选最不确定样本
         s = evidence[i]
         return s["priority"], s["confidence"] if s["priority"] == 4 else 0, s["tie"]
 
+    # 在每个同计量基准配对组中各选排名最高的 1 张，保证与随机分支严格等预算
     chosen = [min(ids, key=rank) for ids in groups.values()]
     return dict(version=rd + "_feedback", seed=SEED, selected=chosen,
                 cumulative=history_ids(root, rd, "feedback") + chosen,

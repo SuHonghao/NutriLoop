@@ -55,7 +55,12 @@ def decide(version, candidate, current, p95_limit_ms):
     return {"passed": not reasons, "reasons": reasons}
 
 
-def _rule_id():
+def _rule_id(root=None):
+    """计算校验规则模块 SHA-256；当目标目录含固定基线工作树（如 nl-app）时优先校验工作树内文件。"""
+    if root is not None:
+        pinned = Path(root) / "core/nrv_validator.py"
+        if pinned.is_file():
+            return file_sha(pinned)
     from core import nrv_validator
     return file_sha(Path(nrv_validator.__file__))
 
@@ -63,7 +68,7 @@ def _rule_id():
 def _policy(root):
     policy = frozen(root / "registry/eval_policy.json")
     thresholds = frozen(root / "registry/thresholds.json")
-    if policy["thresholds"] != thresholds or policy["rule_sha256"] != _rule_id():
+    if policy["thresholds"] != thresholds or policy["rule_sha256"] != _rule_id(root):
         raise ValueError("置信度或校验规则已变更")
     return policy
 
@@ -127,7 +132,7 @@ def calibrate(root: Path, p95_limit_ms, warmup=3):
     thresholds, method = pick_thresholds(dev["metrics"]["details"])
     if any(not math.isfinite(x) or not 0. <= x <= 1. for x in thresholds.values()):
         raise ValueError("校准阈值越界，请核对推理输出")
-    policy = {"created_at": now(), "rule_sha256": _rule_id(), "thresholds": thresholds,
+    policy = {"created_at": now(), "rule_sha256": _rule_id(root), "thresholds": thresholds,
               "source": "R0_train", "manifest_sha256": entry["manifest_sha256"], "calibration": method,
               "warmup": warmup, "p95_limit_ms": p95_limit_ms}
     entries["R0"]["thresholds"] = thresholds
@@ -239,7 +244,7 @@ def _record_switch_locked(root, version, previous):
     entry = read(reg / "model_registry.json")[version]
     state = {"current": version, "deployment_version": version, "model_version": version,
              "previous_stable_deployment": previous, "effective_at": now(), "backend": entry["backend"],
-             "thresholds": entry["thresholds"], "rule_sha256": _rule_id(),
+             "thresholds": entry["thresholds"], "rule_sha256": _rule_id(root),
              "validation": approval["validation"], "environment": approval["environment"]}
     write(reg / "deployment_state.json", state)
     return state

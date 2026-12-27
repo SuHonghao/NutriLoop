@@ -37,6 +37,7 @@ class Assets:
         self.records = {r["image_id"]: r for r in load_partitions(self.root) if r["split"] == split}
         self.paths = {}
         for i, r in self.records.items():
+            # 使用 (split, image_id, image_sha256) 构造 HMAC-SHA256 签名路径，杜绝越权遍历其他分区图片
             scope = f"{split}/{i}/{r['image_sha256']}".encode()
             sig = hmac.digest(secret, scope, "sha256").hex()
             self.paths[i] = f"/assets/{sig}/{i}.png"
@@ -72,8 +73,10 @@ class Assets:
         version = COLD if not manual else "human_" + self.split
         external = record["image_sha256"] + "_" + version
         if manual:
+            # 纯手工计时批次与评测集任务均不附带任何预标注框，防止锚定偏差
             task = {"data": {"image": self.url(i), "external_id": external, "image_id": i}}
         else:
+            # 冷启动预标注模式：读取脱敏原图并记录通用 OCR 端到端耗时
             raw = self.image(self.paths[i])
             with Image.open(BytesIO(raw)) as im:
                 started = time.perf_counter()

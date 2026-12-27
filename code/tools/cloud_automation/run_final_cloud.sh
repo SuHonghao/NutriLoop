@@ -16,14 +16,20 @@ fi
 
 MAIN="$WORK_DIR/NutriLoop"
 APP="$WORK_DIR/nl-app"
+if [[ -d "$MAIN/code" ]]; then
+  export PYTHONPATH="$MAIN/code${PYTHONPATH:+:$PYTHONPATH}"
+  TOOLS_DIR="code/tools"
+else
+  TOOLS_DIR="tools"
+fi
 
 echo "=== [1/5] 恢复云端 locked_test 分区 ==="
 cd "$MAIN"
-.venv/bin/python tools/handoff.py restore --root "$APP" --assets "$WORK_DIR/nl-assets" --part locked_test
+.venv/bin/python "$TOOLS_DIR/"handoff.py restore --root "$APP" --assets "$WORK_DIR/nl-assets" --part locked_test
 
 echo "=== [2/5] 导入本机已封存的 48 张 / 144 行测试真值并冻结终局 (freeze) ==="
 TEST_SHA="63d19d48ef0c9711159b31c20df56e88765372c701cb0f16470d3d0e5c63e7ba"
-.venv/bin/python tools/transfer_round.py apply --root "$APP" --round locked_test --direction up --file "$WORK_DIR/test-up.zip" --sha256 "$TEST_SHA"
+.venv/bin/python "$TOOLS_DIR/"transfer_round.py apply --root "$APP" --round locked_test --direction up --file "$WORK_DIR/test-up.zip" --sha256 "$TEST_SHA"
 (
   set -e
   cd "$APP"

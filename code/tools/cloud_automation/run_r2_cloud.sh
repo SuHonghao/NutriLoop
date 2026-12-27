@@ -34,11 +34,17 @@ fi
 
 MAIN="$WORK_DIR/NutriLoop"
 APP="$WORK_DIR/nl-app"
+if [[ -d "$MAIN/code" ]]; then
+  export PYTHONPATH="$MAIN/code${PYTHONPATH:+:$PYTHONPATH}"
+  TOOLS_DIR="code/tools"
+else
+  TOOLS_DIR="tools"
+fi
 
 echo "=== [1/4] 导入本机已签收的 R2 双分支快照增量 ==="
 cd "$MAIN"
 R2_UP_SHA="4a0e11973ed1340b174790d27eb49dcbce4d6afd61f293519a40e161a51031a5"
-.venv/bin/python tools/transfer_round.py apply --root "$APP" --round R2 --direction up --file "$R2_UP" --sha256 "$R2_UP_SHA"
+.venv/bin/python "$TOOLS_DIR/"transfer_round.py apply --root "$APP" --round R2 --direction up --file "$R2_UP" --sha256 "$R2_UP_SHA"
 
 echo "=== [2/4] 训练 R2_feedback 与 R2_random (各 64 张 / 192 行，双模型各 300 步) ==="
 (
@@ -132,7 +138,7 @@ fi
 
 echo "=== [4/4] 恢复 R3 候选池、执行 R3 随机抽签封存与 40 张推理，并打包 R2-down.zip ==="
 cd "$MAIN"
-.venv/bin/python tools/handoff.py restore --root "$APP" --assets "$WORK_DIR/nl-assets" --part R3
+.venv/bin/python "$TOOLS_DIR/"handoff.py restore --root "$APP" --assets "$WORK_DIR/nl-assets" --part R3
 (
   set -e
   cd "$APP"
@@ -140,7 +146,7 @@ cd "$MAIN"
   python -m scripts.select_round --round R3 --mode prepare
 )
 rm -f "$WORK_DIR/R2-down.zip" "$WORK_DIR/R2-down.zip.sha256"
-.venv/bin/python tools/transfer_round.py pack --root "$APP" --round R2 --direction down --file "$WORK_DIR/R2-down.zip" | tee "$WORK_DIR/R2-down.sha256.log"
+.venv/bin/python "$TOOLS_DIR/"transfer_round.py pack --root "$APP" --round R2 --direction down --file "$WORK_DIR/R2-down.zip" | tee "$WORK_DIR/R2-down.sha256.log"
 sha256sum "$WORK_DIR/R2-down.zip" | tee "$WORK_DIR/R2-down.zip.sha256"
 echo "=========================================================="
 echo "R2 双分支训练、门禁与 R3 候选推理已全部完成！"
