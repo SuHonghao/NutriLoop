@@ -1,0 +1,97 @@
+{
+  "model": "NutriLoop_V2_TwoStage_Scale",
+  "dataset": {
+    "real_auto_purified_off_69cn": 302,
+    "real_human_r1_r3_extra": 31,
+    "real_total_unique": 333,
+    "real_train_repeat": 3,
+    "synth_real_bg_hard_cases": 2000,
+    "stage1_train_images_weighted": 2756,
+    "stage2_train_images_weighted": 2758,
+    "stage3_train_rows_weighted": 8274,
+    "zero_leakage_excluded_barcodes": "all 12 locked_test + 6 val_fixed barcodes hard-excluded"
+  },
+  "weights": {
+    "stage1_table.pt": {
+      "bytes": 67242198,
+      "sha256": "3f2bdbb33834db344b866f7f4e6b25c56670c419d4ec07d1f48e4495fb7d40c4",
+      "cloud_path": "/workspace/v2_work/out/weights/stage1_table.pt",
+      "val_map50": 0.994,
+      "val_map50_95": 0.910
+    },
+    "stage2_rows.pt": {
+      "bytes": 52099595,
+      "sha256": "65ddcc09c8c9f0de89602821e15b2b14aea1fc3408f3ca7026a81e21f7bbfd90",
+      "cloud_path": "/workspace/v2_work/out/weights/stage2_rows.pt",
+      "val_precision": 1.0,
+      "val_recall": 1.0,
+      "val_map50": 0.995,
+      "val_map50_95": 0.912
+    },
+    "stage3_rec.pdparams": {
+      "bytes": 25415430,
+      "sha256": "910ba07562ee281390227e8c1ce97a3891fb781e6a0e403c9fbbb95cbb7948d7",
+      "cloud_path": "/workspace/v2_work/out/weights/stage3_rec.pdparams",
+      "val_exact_match": 0.975
+    }
+  },
+  "training_summary": {
+    "hardware": "CloudStudio NVIDIA Tesla T4 (15,360 MiB)",
+    "stage1": {"arch": "YOLOv8s", "imgsz": 640, "best_epoch": 33},
+    "stage2": {"arch": "YOLOv8m", "imgsz": 960, "epochs": 50, "elapsed_s": 10110.04},
+    "stage3": {"arch": "PP-OCRv4 (SVTR+CTC)", "size": "48x320", "epochs": 25, "best_val_acc": 0.975, "elapsed_s": 5274.97}
+  },
+  "val_fixed": {
+    "images": 6,
+    "end_to_end": {"numerator": 18, "denominator": 18, "percent": 100.0, "display": "100.00% (18/18)"},
+    "recognition": {"numerator": 17, "denominator": 18, "percent": 94.44444444444444, "display": "94.44% (17/18)"},
+    "map_50": 1.0,
+    "missed": 0,
+    "false_positives": 0,
+    "primary": {"漏框": 0, "框错行": 0, "数字错": 0, "单位错": 0, "百分比错": 0},
+    "median_ms": 299.53,
+    "p95_ms": 2211.89
+  },
+  "locked_test": {
+    "images": 48,
+    "end_to_end": {"numerator": 137, "denominator": 144, "percent": 95.13888888888889, "display": "95.14% (137/144)"},
+    "recognition": {"numerator": 118, "denominator": 144, "percent": 81.94444444444444, "display": "81.94% (118/144)"},
+    "map_50": 0.9526146504294153,
+    "missed": 6,
+    "false_positives": 6,
+    "primary": {"漏框": 0, "框错行": 6, "数字错": 1, "单位错": 0, "百分比错": 0},
+    "groups": {
+      "product_id": {
+        "P39": {"numerator": 12, "denominator": 12, "percent": 100.0, "display": "100.00% (12/12)"},
+        "P40": {"numerator": 9, "denominator": 12, "percent": 75.0, "display": "75.00% (9/12)"},
+        "P41": {"numerator": 12, "denominator": 12, "percent": 100.0, "display": "100.00% (12/12)"},
+        "P42": {"numerator": 12, "denominator": 12, "percent": 100.0, "display": "100.00% (12/12)"},
+        "P43": {"numerator": 11, "denominator": 12, "percent": 91.66666666666667, "display": "91.67% (11/12)"},
+        "P44": {"numerator": 10, "denominator": 12, "percent": 83.33333333333333, "display": "83.33% (10/12)"},
+        "P45": {"numerator": 12, "denominator": 12, "percent": 100.0, "display": "100.00% (12/12)"},
+        "P46": {"numerator": 12, "denominator": 12, "percent": 100.0, "display": "100.00% (12/12)"},
+        "P47": {"numerator": 12, "denominator": 12, "percent": 100.0, "display": "100.00% (12/12)"},
+        "P48": {"numerator": 12, "denominator": 12, "percent": 100.0, "display": "100.00% (12/12)"},
+        "P49": {"numerator": 11, "denominator": 12, "percent": 91.66666666666667, "display": "91.67% (11/12)"},
+        "P50": {"numerator": 12, "denominator": 12, "percent": 100.0, "display": "100.00% (12/12)"}
+      },
+      "condition": {
+        "clear": {"numerator": 35, "denominator": 36, "percent": 97.22222222222223, "display": "97.22% (35/36)"},
+        "tilt": {"numerator": 32, "denominator": 36, "percent": 88.88888888888889, "display": "88.89% (32/36)"},
+        "glare": {"numerator": 35, "denominator": 36, "percent": 97.22222222222223, "display": "97.22% (35/36)"},
+        "low_light": {"numerator": 35, "denominator": 36, "percent": 97.22222222222223, "display": "97.22% (35/36)"}
+      }
+    },
+    "median_ms": 202.01,
+    "p95_ms": 7640.92
+  },
+  "locked_test_failed_rows": [
+    {"image_id": "P40_2", "row_label": "energy_row", "iou": 0.0, "errors": ["框错行"], "primary": "框错行"},
+    {"image_id": "P40_2", "row_label": "protein_row", "iou": 0.0, "errors": ["框错行"], "primary": "框错行"},
+    {"image_id": "P40_2", "row_label": "sodium_row", "iou": 0.0, "errors": ["框错行"], "primary": "框错行"},
+    {"image_id": "P43_2", "row_label": "protein_row", "iou": 0.9307262569832402, "errors": ["数字错"], "primary": "数字错"},
+    {"image_id": "P44_1", "row_label": "sodium_row", "iou": 0.0, "errors": ["框错行"], "primary": "框错行"},
+    {"image_id": "P44_4", "row_label": "sodium_row", "iou": 0.0, "errors": ["框错行"], "primary": "框错行"},
+    {"image_id": "P49_3", "row_label": "protein_row", "iou": 0.0, "errors": ["框错行"], "primary": "框错行"}
+  ]
+}

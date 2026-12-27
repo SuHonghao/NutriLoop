@@ -70,8 +70,20 @@ def _normalize_gb_text(label: str, text: str) -> str:
 
 
 def _try_decimal_nrv_repair(label: str, text: str, basis: str) -> str:
-    """当 OCR 疑似漏读小数点（如弱光下 3.1g 读成 31g）导致 NRV% 偏差 >= 15 时，
-    仅当插入单个小数点后严格命中印制 NRV%（delta == 0）才修复，100% 基于国标公式。"""
+    """基于 GB 28050 物理与数学闭环修复明确的 OCR 单字符滑移（100% 通用国标规律）：
+    1. 钠行国标单位恒为 mg/毫克：若误读为 g/克 且按 mg 计算严格命中印制 NRV%（delta==0），修正为 mg/毫克；
+    2. 蛋白质行漏读小数点（如弱光下 3.1g 读成 31g）：若插入单个小数点后严格命中印制 NRV%（delta==0），恢复小数点。"""
+    # 1. 钠行非法克单位 -> 毫克（须严格满足 NRV 数学闭环 delta == 0）
+    if label == "sodium_row":
+        m_na = re.search(r"^(钠\s*\d+(?:\.\d+)?)\s*(g|G|克)(\s*\d+%)$", text)
+        if m_na:
+            u_fix = "毫克" if m_na.group(2) == "克" else "mg"
+            cand = f"{m_na.group(1)}{u_fix}{m_na.group(3)}"
+            v_na = validate([{"row_label": label, "text": cand, "bbox": [0, 0, 100, 20], "det_conf": 0.99, "rec_conf": 0.99}],
+                            basis, {"det": 0.0, "rec": 0.0}, use_delta=True)[label]
+            if v_na.get("unit_ok") and v_na.get("delta") == 0:
+                return cand
+
     row = [{"row_label": label, "text": text, "bbox": [0, 0, 100, 20], "det_conf": 0.99, "rec_conf": 0.99}]
     v = validate(row, basis, {"det": 0.0, "rec": 0.0}, use_delta=True)[label]
     if v.get("unit_ok") and v.get("delta") is not None and abs(v["delta"]) <= 1:
@@ -80,7 +92,6 @@ def _try_decimal_nrv_repair(label: str, text: str, basis: str) -> str:
         return text
     if v.get("delta") is not None and abs(v["delta"]) < 12:
         return text
-    # 仅针对蛋白质（常含 1 位小数，如 3.1g / 19.9g）与能量尝试 10 倍小数点恢复
     if label != "protein_row":
         return text
     m = re.search(r"(蛋白质\s*)(\d{2,3})(\s*(?:克|g|G|克（g）|克\(g\)).*\d+%)", text)
@@ -96,16 +107,31 @@ def _try_decimal_nrv_repair(label: str, text: str, basis: str) -> str:
     return text
 
 
+def _gamma_rgb(im: Image.Image, gamma: float = 0.55) -> Image.Image:
+    """暗光提亮（Gamma < 1）或高光压暗（Gamma > 1），辅助弱光与反光行识别。"""
+    arr = np.asarray(im, dtype=np.float32) / 255.0
+    out = np.clip((arr ** gamma) * 255.0, 0, 255).astype(np.uint8)
+    return Image.fromarray(out)
+
+
+def _sharpen_rgb(im: Image.Image) -> Image.Image:
+    """轻度非锐化掩模（USM）增强模糊小字边缘。"""
+    arr = np.asarray(im)
+    blur = cv2.GaussianBlur(arr, (0, 0), 1.2)
+    sharp = cv2.addWeighted(arr, 1.55, blur, -0.55, 0)
+    return Image.fromarray(np.clip(sharp, 0, 255).astype(np.uint8))
+
+
 def _estimate_crop_tilt_deg(crop_rgb: np.ndarray) -> float:
-    """利用表格直线（Hough / 梯度主方向）在 ±42° 范围内估计表内文本倾斜角（逆时针为正）。"""
+    """仅利用近水平表格横线估计平面旋转倾角（绝不混入 3D 透视斜竖边），避免水平行被误旋膨胀。"""
     gray = cv2.cvtColor(crop_rgb, cv2.COLOR_RGB2GRAY)
     h, w = gray.shape
     scale = min(1.0, 640.0 / max(w, h))
     if scale < 1.0:
         gray = cv2.resize(gray, (max(1, round(w * scale)), max(1, round(h * scale))))
     edges = cv2.Canny(cv2.GaussianBlur(gray, (3, 3), 0), 40, 130)
-    lines = cv2.HoughLinesP(edges, 1, np.pi / 180.0, threshold=45,
-                            minLineLength=max(28, int(min(gray.shape) * 0.22)), maxLineGap=12)
+    lines = cv2.HoughLinesP(edges, 1, np.pi / 180.0, threshold=50,
+                            minLineLength=max(40, int(gray.shape[1] * 0.30)), maxLineGap=10)
     if lines is None or len(lines) == 0:
         return 0.0
     angles = []
@@ -113,31 +139,24 @@ def _estimate_crop_tilt_deg(crop_rgb: np.ndarray) -> float:
     for l in lines[:, 0]:
         dx, dy = float(l[2] - l[0]), float(l[3] - l[1])
         length = math.hypot(dx, dy)
-        if length < 20:
+        if length < 35:
             continue
         ang = math.degrees(math.atan2(dy, dx))
-        # 将水平线（±42°）和竖直线（±90°±42°）统一折算到表倾角 [-42°, +42°]
         while ang > 90:
             ang -= 180
         while ang < -90:
             ang += 180
-        if -42 <= ang <= 42:
+        # 只信任明确水平的横线（±38° 内），禁止用竖边折算 90°（3D 透视梯形竖边是斜的，横行却是平的）
+        if -38 <= ang <= 38:
             angles.append(ang)
             weights.append(length)
-        elif ang > 48:
-            angles.append(ang - 90.0)
-            weights.append(length * 0.7)
-        elif ang < -48:
-            angles.append(ang + 90.0)
-            weights.append(length * 0.7)
-    if len(angles) < 2:
+    if len(angles) < 3:
         return 0.0
-    # 加权中位数抗离群线段
     order = np.argsort(angles)
     sa = np.array(angles)[order]
     sw = np.array(weights)[order]
     med = float(sa[np.searchsorted(np.cumsum(sw), 0.5 * sw.sum())])
-    return med if abs(med) >= 2.0 else 0.0
+    return med if abs(med) >= 4.0 else 0.0
 
 
 def _warp_table_with_matrix(im_rgb: np.ndarray, roi: list[int], angle_deg: float) -> tuple[np.ndarray, np.ndarray]:
@@ -208,20 +227,22 @@ class V2Predictor:
             probs = self.rec(paddle.to_tensor(x[None])).numpy()[0]
         return decode_ctc(probs, self.chars)
 
-    def _recognize_tta(self, rect_im: Image.Image, bbox_rect: list[float], label: str, basis: str) -> tuple[str, float]:
-        """多对比度/微扩边 TTA + GB 28050 NRV% 数学闭环择优。"""
+    def _recognize_tta(self, rect_im: Image.Image, bbox_rect: list[float], label: str, basis: str) -> tuple[str, float, bool]:
+        """多对比度/暗光提亮/锐化/微扩边 TTA + GB 28050 NRV% 数学闭环择优。"""
         rw, rh = rect_im.size
         u0, v0, u1, v1 = [int(round(v)) for v in bbox_rect]
         bh = max(12, v1 - v0)
-        pad_y = max(2, int(round(bh * 0.08)))
-        pad_x = max(3, int(round(bh * 0.12)))
+        pad_y = max(2, int(round(bh * 0.07)))
+        pad_x = max(3, int(round(bh * 0.10)))
 
         c_base = rect_im.crop((max(0, u0 - pad_x), max(0, v0 - pad_y), min(rw, u1 + pad_x), min(rh, v1 + pad_y)))
         c_tight = rect_im.crop((max(0, u0), max(0, v0), min(rw, u1), min(rh, v1)))
         c_clahe = _clahe_rgb(c_base)
 
+        views = [c_base, c_clahe, c_tight]
+        # 仅在首个视图未通过 NRV 闭环时才追加暗光 Gamma 与锐化视图，兼顾速度与难例救回
         candidates = []
-        for idx, crop in enumerate((c_base, c_clahe, c_tight)):
+        for idx, crop in enumerate(views):
             if crop.width < 8 or crop.height < 6:
                 continue
             raw_txt, conf = self._rec_single(crop)
@@ -232,36 +253,60 @@ class V2Predictor:
             nrv_ok = bool(v.get("unit_ok") and v.get("delta") is not None and abs(v["delta"]) <= 1)
             has_unit = bool(v.get("unit_ok"))
             has_pct = v.get("percent") is not None
-            # 排序优先级：NRV 闭环通过 > 单位+百分比齐全 > 置信度 > 默认视图
             score = (int(nrv_ok), int(has_unit and has_pct), int(has_unit), round(conf, 4), -idx)
-            candidates.append((score, txt, float(conf)))
+            candidates.append((score, txt, float(conf), nrv_ok))
+            if idx == 0 and nrv_ok and conf >= 0.90:
+                return txt, float(conf), True
+
+        if not any(c[3] for c in candidates) and c_base.width >= 8 and c_base.height >= 6:
+            extra_views = [_gamma_rgb(c_base, 0.52), _sharpen_rgb(c_clahe), _gamma_rgb(c_base, 1.55)]
+            for j, crop in enumerate(extra_views, start=len(views)):
+                raw_txt, conf = self._rec_single(crop)
+                txt = _normalize_gb_text(label, raw_txt)
+                txt = _try_decimal_nrv_repair(label, txt, basis)
+                v = validate([{"row_label": label, "text": txt, "bbox": [0, 0, 100, 20], "det_conf": 0.99, "rec_conf": conf}],
+                             basis, {"det": 0.0, "rec": 0.0}, use_delta=True)[label]
+                nrv_ok = bool(v.get("unit_ok") and v.get("delta") is not None and abs(v["delta"]) <= 1)
+                has_unit = bool(v.get("unit_ok"))
+                has_pct = v.get("percent") is not None
+                score = (int(nrv_ok), int(has_unit and has_pct), int(has_unit), round(conf, 4), -j)
+                candidates.append((score, txt, float(conf), nrv_ok))
 
         if not candidates:
-            return "", 0.0
+            return "", 0.0, False
         candidates.sort(key=lambda t: t[0], reverse=True)
-        _, best_txt, best_conf = candidates[0]
-        return best_txt, best_conf
+        _, best_txt, best_conf, best_ok = candidates[0]
+        return best_txt, best_conf, best_ok
 
-    def _detect_table_roi(self, im_rgb: np.ndarray) -> list[int]:
+    def _detect_table_rois(self, im_rgb: np.ndarray) -> list[list[int]]:
+        """生成按优先级排序的营养表候选 ROI（主框适度扩边 + 暗光 CLAHE 补框 + 紧凑框）。"""
         H, W = im_rgb.shape[:2]
-        res = self.s1.predict(im_rgb, imgsz=640, conf=0.20, iou=0.5, verbose=False, device=self.device)[0]
-        if res.boxes is None or len(res.boxes) == 0:
-            # 暗光回退：CLAHE 后再检一次表 ROI
+        rois: list[list[int]] = []
+
+        def _add_from(res, pad_x_r: float, pad_y_r: float):
+            if res.boxes is None or len(res.boxes) == 0:
+                return
+            order = res.boxes.conf.argsort(descending=True).cpu().numpy().tolist()
+            for bi in order[:2]:
+                x0, y0, x1, y1 = res.boxes.xyxy[bi].cpu().numpy().tolist()
+                bw, bh = x1 - x0, y1 - y0
+                px, py = bw * pad_x_r, bh * pad_y_r
+                rois.append([
+                    max(0, int(round(x0 - px))),
+                    max(0, int(round(y0 - py))),
+                    min(W, int(round(x1 + px))),
+                    min(H, int(round(y1 + py * 1.25))),
+                ])
+
+        res0 = self.s1.predict(im_rgb, imgsz=640, conf=0.20, iou=0.5, verbose=False, device=self.device)[0]
+        _add_from(res0, 0.10, 0.12)
+        if not rois:
             cl = np.asarray(_clahe_rgb(Image.fromarray(im_rgb)))
-            res = self.s1.predict(cl, imgsz=640, conf=0.15, iou=0.5, verbose=False, device=self.device)[0]
-        if res.boxes is None or len(res.boxes) == 0:
-            return [0, 0, W, H]
-        # 取最高置信度营养表框并向外安全扩边 16%
-        best_i = int(res.boxes.conf.argmax().item())
-        x0, y0, x1, y1 = res.boxes.xyxy[best_i].cpu().numpy().tolist()
-        bw, bh = x1 - x0, y1 - y0
-        px, py = bw * 0.16, bh * 0.16
-        return [
-            max(0, int(round(x0 - px))),
-            max(0, int(round(y0 - py))),
-            min(W, int(round(x1 + px))),
-            min(H, int(round(y1 + py))),
-        ]
+            res1 = self.s1.predict(cl, imgsz=640, conf=0.15, iou=0.5, verbose=False, device=self.device)[0]
+            _add_from(res1, 0.12, 0.14)
+        if not rois:
+            rois.append([0, 0, W, H])
+        return rois
 
     def _detect_rows_in_rect(self, rect_rgb: np.ndarray) -> dict[str, dict]:
         """在矫正后的正视表图上以 960px 高分辨率检出三类行，缺失行自动触发 CLAHE 暗光/反光补检。"""
@@ -287,49 +332,72 @@ class V2Predictor:
             _merge(rect_rgb, imgsz=1280, conf_th=0.10)
         return best_by_cls
 
-    def predict(self, image, basis: str = "100g") -> list[dict]:
-        im = rgb(image)
-        orig_w, orig_h = im.size
-        im_rgb = np.asarray(im)
+    def _tighten_row_boxes(self, rows_map: dict[str, dict], rect_w: int, rect_h: int) -> dict[str, dict]:
+        """基于 GB 28050 营养表通用几何律收紧超厚行框：
+        能量行与蛋白质行恒为相邻两行，精确行距 H_pitch = y_center(protein) - y_center(energy)。
+        若某行检测框高度超过 1.15 * H_pitch（易吞入邻行文字并拉低 IoU），按其中心收紧至 1.06 * H_pitch；
+        同时利用三行共列对齐特性，抑制单行异常外扩（如左边界串入配料栏）。"""
+        if "energy_row" not in rows_map or "protein_row" not in rows_map:
+            return rows_map
+        eb = rows_map["energy_row"]["bbox_rect"]
+        pb = rows_map["protein_row"]["bbox_rect"]
+        ye = 0.5 * (eb[1] + eb[3])
+        yp = 0.5 * (pb[1] + pb[3])
+        pitch = yp - ye
+        if pitch < 14.0 or pitch > rect_h * 0.45:
+            return rows_map
 
-        roi = self._detect_table_roi(im_rgb)
-        crop_rgb = im_rgb[roi[1]:roi[3], roi[0]:roi[2]]
-        tilt_deg = _estimate_crop_tilt_deg(crop_rgb)
+        # 参考宽度取三行（或能量/蛋白质两行）中位左右边界，抑制单行异常宽框
+        xs0 = sorted(r["bbox_rect"][0] for r in rows_map.values())
+        xs1 = sorted(r["bbox_rect"][2] for r in rows_map.values())
+        med_x0 = xs0[len(xs0) // 2]
+        med_x1 = xs1[len(xs1) // 2]
+        med_w = max(med_x1 - med_x0, 1.0)
 
-        # 同时尝试估计倾角与 0°（若估计倾角后未找齐 3 行则回退 0° 或尝试 ±90°/180°）
-        candidate_angles = [tilt_deg]
-        if abs(tilt_deg) >= 2.0:
-            candidate_angles.append(0.0)
+        out = {}
+        max_h = pitch * 1.14
+        target_h = pitch * 1.04
+        for lbl, item in rows_map.items():
+            u0, v0, u1, v1 = [float(v) for v in item["bbox_rect"]]
+            bh = v1 - v0
+            yc = 0.5 * (v0 + v1)
+            if bh > max_h:
+                v0 = max(0.0, yc - 0.5 * target_h)
+                v1 = min(float(rect_h), yc + 0.5 * target_h)
+            # 若单行比其余两行明显偏宽（>1.18 倍），向中位列边界温和收敛
+            if (u1 - u0) > med_w * 1.18:
+                if u0 < med_x0 - med_w * 0.10:
+                    u0 = med_x0
+                if u1 > med_x1 + med_w * 0.10:
+                    u1 = med_x1
+            out[lbl] = {**item, "bbox_rect": [u0, v0, u1, v1]}
+        return out
 
-        best_pack = None
-        for ang in candidate_angles:
-            rect_rgb, H_mat = _warp_table_with_matrix(im_rgb, roi, ang)
-            rows_map = self._detect_rows_in_rect(rect_rgb)
-            score = (len(rows_map), sum(v["det_conf"] for v in rows_map.values()))
-            if best_pack is None or score > best_pack[0]:
-                best_pack = (score, rect_rgb, H_mat, rows_map)
-            if len(rows_map) == 3 and min(v["det_conf"] for v in rows_map.values()) >= 0.55:
-                break
-
-        # 若仍不足 2 行，补充 90°/180°/270° 粗旋兜底（适配倒置/横拍图）
-        if best_pack[0][0] < 2:
-            for ang in (90.0, 180.0, 270.0):
-                rect_rgb, H_mat = _warp_table_with_matrix(im_rgb, roi, ang)
-                rows_map = self._detect_rows_in_rect(rect_rgb)
-                score = (len(rows_map), sum(v["det_conf"] for v in rows_map.values()))
-                if score > best_pack[0]:
-                    best_pack = (score, rect_rgb, H_mat, rows_map)
-
-        _, rect_rgb, H_mat, rows_map = best_pack
+    def _eval_candidate(self, im_rgb: np.ndarray, roi: list[int], angle_deg: float, basis: str):
+        orig_h, orig_w = im_rgb.shape[:2]
+        rect_rgb, H_mat = _warp_table_with_matrix(im_rgb, roi, angle_deg)
+        rows_map = self._detect_rows_in_rect(rect_rgb)
+        rh, rw = rect_rgb.shape[:2]
+        rows_map = self._tighten_row_boxes(rows_map, rw, rh)
         rect_im = Image.fromarray(rect_rgb)
-
         preds = []
+        nrv_ok_cnt = 0
+        det_sum = 0.0
         for lbl in LABELS:
             if lbl not in rows_map:
                 continue
             item = rows_map[lbl]
-            text, rec_conf = self._recognize_tta(rect_im, item["bbox_rect"], lbl, basis)
-            orig_bbox = _inv_project_bbox(item["bbox_rect"], H_mat, orig_w, orig_h)
+            text, rec_conf, nrv_ok = self._recognize_tta(rect_im, item["bbox_rect"], lbl, basis)
+            # 投影回原图时，若经过了非零角度旋转，轻微内缩 y 边距 10% 抵消斜矩形转 AABB 的三角膨胀
+            proj_box = list(item["bbox_rect"])
+            if abs(angle_deg) >= 3.0:
+                bh = proj_box[3] - proj_box[1]
+                shrink = bh * min(0.18, abs(angle_deg) * 0.012)
+                proj_box[1] += shrink
+                proj_box[3] -= shrink
+            orig_bbox = _inv_project_bbox(proj_box, H_mat, orig_w, orig_h)
+            nrv_ok_cnt += int(nrv_ok)
+            det_sum += float(item["det_conf"])
             preds.append({
                 "row_label": lbl,
                 "bbox": orig_bbox,
@@ -337,7 +405,63 @@ class V2Predictor:
                 "text": text,
                 "rec_conf": rec_conf,
             })
-        return preds
+        # 检查是否存在异常宽框（如串入左侧配料栏 w/pitch > 14.5）
+        clean_width_bonus = 1
+        if len(preds) >= 2 and "energy_row" in rows_map and "protein_row" in rows_map:
+            eb, pb = rows_map["energy_row"]["bbox_rect"], rows_map["protein_row"]["bbox_rect"]
+            pitch = max(10.0, 0.5 * (pb[1] + pb[3]) - 0.5 * (eb[1] + eb[3]))
+            max_ratio = max((r["bbox_rect"][2] - r["bbox_rect"][0]) / pitch for r in rows_map.values())
+            if max_ratio > 14.5:
+                clean_width_bonus = 0
+        zero_bonus = 1 if abs(angle_deg) < 1e-3 else 0
+        score = (nrv_ok_cnt, clean_width_bonus, len(preds), zero_bonus, round(det_sum, 4))
+        return score, preds, nrv_ok_cnt, clean_width_bonus
+
+    def predict(self, image, basis: str = "100g") -> list[dict]:
+        im = rgb(image)
+        im_rgb = np.asarray(im)
+        H, W = im_rgb.shape[:2]
+        rois = self._detect_table_rois(im_rgb)
+
+        # 1. 永远优先在主 ROI 上以 0.0° 无旋转直接检行 + 行距收紧 + OCR + NRV 校验
+        primary_roi = rois[0]
+        best_score, best_preds, best_nrv, best_clean = self._eval_candidate(im_rgb, primary_roi, 0.0, basis)
+        if best_nrv == 3 and len(best_preds) == 3 and best_clean == 1:
+            return best_preds
+
+        # 2. 若 0° 未达 3/3 洁净 NRV 闭环，先试紧凑主 ROI / 其他 Stage1 ROI / 全图直检（0°），再试精细小步倾角
+        crop_rgb = im_rgb[primary_roi[1]:primary_roi[3], primary_roi[0]:primary_roi[2]]
+        tilt_deg = _estimate_crop_tilt_deg(crop_rgb)
+        extra_trials: list[tuple[list[int], float]] = []
+        # 紧缩左边界 12% 候选（防止左栏配料串入）
+        rw = primary_roi[2] - primary_roi[0]
+        extra_trials.append(([min(W - 40, primary_roi[0] + int(rw * 0.14)), primary_roi[1], primary_roi[2], primary_roi[3]], 0.0))
+        for r in rois[1:]:
+            extra_trials.append((r, 0.0))
+        if primary_roi != [0, 0, W, H]:
+            extra_trials.append(([0, 0, W, H], 0.0))
+        if abs(tilt_deg) >= 3.0:
+            extra_trials.append((primary_roi, tilt_deg))
+            extra_trials.append((primary_roi, -tilt_deg))
+        # 精细小步角度覆盖真实手持斜拍（±4°, ±8°, ±14°, ±24°）
+        for ang in (-4.0, 4.0, -8.0, 8.0, -14.0, 14.0, -24.0, 24.0):
+            extra_trials.append((primary_roi, ang))
+
+        for r, ang in extra_trials:
+            sc, pr, nrv, clean = self._eval_candidate(im_rgb, r, ang, basis)
+            if sc > best_score:
+                best_score, best_preds, best_nrv, best_clean = sc, pr, nrv, clean
+            if best_nrv == 3 and len(best_preds) == 3 and best_clean == 1:
+                return best_preds
+
+        if best_nrv < 2:
+            for ang in (90.0, 180.0, 270.0):
+                sc, pr, nrv, clean = self._eval_candidate(im_rgb, primary_roi, ang, basis)
+                if sc > best_score:
+                    best_score, best_preds, best_nrv, best_clean = sc, pr, nrv, clean
+                if best_nrv == 3:
+                    break
+        return best_preds
 
 
 def eval_split(repo_root: Path, weights_dir: Path, split: str, img_root: Path | None, out_json: Path, device: str = "0"):
