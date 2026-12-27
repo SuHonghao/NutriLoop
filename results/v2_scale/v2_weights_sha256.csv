@@ -1,0 +1,4 @@
+﻿weight_file,bytes,size_mb,sha256,cloud_path,val_summary
+stage1_table.pt,67242198,64.13,3f2bdbb33834db344b866f7f4e6b25c56670c419d4ec07d1f48e4495fb7d40c4,/workspace/v2_work/out/weights/stage1_table.pt,"mAP50=0.994, mAP50-95=0.91"
+stage2_rows.pt,52099595,49.69,65ddcc09c8c9f0de89602821e15b2b14aea1fc3408f3ca7026a81e21f7bbfd90,/workspace/v2_work/out/weights/stage2_rows.pt,"P=1.0, R=1.0, mAP50=0.995, mAP50-95=0.912"
+stage3_rec.pdparams,25415430,24.24,910ba07562ee281390227e8c1ce97a3891fb781e6a0e403c9fbbb95cbb7948d7,/workspace/v2_work/out/weights/stage3_rec.pdparams,exact_match=97.50%

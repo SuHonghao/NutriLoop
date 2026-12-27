@@ -45,4 +45,12 @@
 | `stage2_rows.pt` | 49.7 MB (52,099,595 B) | `65ddcc09c8c9f0de89602821e15b2b14aea1fc3408f3ca7026a81e21f7bbfd90` |
 | `stage3_rec.pdparams` | 24.2 MB (25,415,430 B) | `910ba07562ee281390227e8c1ce97a3891fb781e6a0e403c9fbbb95cbb7948d7` |
 
-完整机器可读评测明细见 [`v2_final_report.json`](v2_final_report.json)。
+## 四、目录文件清单
+
+- [`v2_final_report.json`](v2_final_report.json)：完整机器可读评测明细（含 `val_fixed` / `locked_test` 逐图逐行记录、消融结果、三阶段验证指标与权重 SHA-256）；
+- [`v2_metrics.csv`](v2_metrics.csv)：`R0–R3` 与 `V2`（初版 / 0° 优先 / 终局版）全周期对比与推理消融汇总表；
+- [`v2_groups.csv`](v2_groups.csv)：四大实拍场景（清晰 / 反光 / 弱光 / 斜拍）与 12 款未见商品逐组对比表；
+- [`v2_weights_sha256.csv`](v2_weights_sha256.csv)：V2 三套核心训练权重体积与 SHA-256 指纹表；
+- [`fig_v2_evolution.png`](fig_v2_evolution.png) / [`.svg`](fig_v2_evolution.svg)：全周期准确率演进图（`16.67% → 52.08% → 95.14%`）；
+- [`fig_v2_conditions_products.png`](fig_v2_conditions_products.png) / [`.svg`](fig_v2_conditions_products.svg)：四大实拍场景与 12 款未见商品突破对比图；
+- [`fig_v2_errors.png`](fig_v2_errors.png) / [`.svg`](fig_v2_errors.svg)：五大类错因清零演进图。

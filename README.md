@@ -7,8 +7,9 @@
 
 ## 快速导航
 
-- **[课程大作业完整报告（Word 版，15 页含独立首页）](docs/deliverables/NutriLoop_大作业报告.docx)** · [独立首页（1 页）](docs/deliverables/NutriLoop_大作业报告_独立首页.docx) · **[答辩汇报 PPT（10 页精简版）](docs/deliverables/NutriLoop_答辩汇报.pptx)**
-- **[完整实验报告（Markdown 版：R1–R3、ONNX 与 144 行终局评测）](docs/results_r1_r3.md)**
+- **[课程大作业完整报告（Word 版，含 V2 95.14% 突破章节与独立首页）](docs/deliverables/NutriLoop_大作业报告.docx)** · [独立首页（1 页）](docs/deliverables/NutriLoop_大作业报告_独立首页.docx) · **[答辩汇报 PPT（11 页精简版）](docs/deliverables/NutriLoop_答辩汇报.pptx)**
+- **[V2 两阶段高精度扩容版实验结果（`locked_test` 95.14% / `val_fixed` 100.00%）](results/v2_scale/README.md)**
+- **[R1–R3 等预算闭环对照与 ONNX 完整报告（Markdown 版）](docs/results_r1_r3.md)**
 - **[实验结果与图表总索引（`results/README.md`）](results/README.md)**
 - **[系统架构与全流程实施指南](docs/NutriLoop_实施指南与全流程方案.md)**
 - **[AI 协作清单（按大作业提交规范整理）](docs/AI协作清单.md)**
@@ -30,12 +31,14 @@ NutriLoop/
 │   ├── ml_backend/           # Label Studio 预标注 ML Backend 协议服务
 │   ├── showcase/             # 零第三方 Web 依赖的课程展示工作台（含双击启动脚本）
 │   ├── scripts/              # 数据划分、快照导出、双模型微调、门禁准入、ONNX 导出与终局评测
+│   ├── v2/                   # 【V2 高精度扩容】OFF 全量扫库、NRV 零冲突提纯、真背景合成、三阶段训练与几何闭环推理
 │   ├── tools/                # 答辩真闭环一键启动器、复核发布 CLI、采集助手与云端自动化脚本
 │   ├── configs/              # 训练超参 training.json、Label Studio 模板与 198 图登记表
-│   └── tests/                # 228 项自动化测试套件与测试夹具
+│   └── tests/                # 229 项自动化测试套件与测试夹具
 ├── results/                  # 【实验结果区】与源码彻底分离的全部定量报表、图表与核验凭据
 │   ├── README.md             # 结果总索引与核心指标速查
-│   ├── final/                # 48 图/144 行终局统一评测 JSON、去重 CSV 总表与 4 张 SVG 矢量图
+│   ├── v2_scale/             # V2 两阶段扩容版 95.14% 终局评测 JSON、CSV 总表、3 张高清对比图与权重指纹
+│   ├── final/                # 48 图/144 行 R0–R3 终局统一评测 JSON、去重 CSV 总表与 4 张 SVG 矢量图
 │   ├── onnx/                 # R0 ONNX FP32/FP16 轻量化基准测试报告
 │   ├── reproduction/         # R2_feedback & R3_feedback 历史三元组重放（replay_eval）报告
 │   ├── models_logs/          # 7 组模型训练配置、环境指纹与 600 步损失日志（loss.jsonl）
@@ -65,6 +68,10 @@ NutriLoop/
    - `R0__fp16` 权重体积从 `37.61 MB` 压缩至 **`19.06 MB`（压缩 49.3%）**，P95 时延降至 **`76.5 ms`**。
 3. **三元组历史重放 100% 一致**：
    - 基于「数据集快照 + `configs/training.json` + 代码提交 `35597ee`」对 `R2_feedback` 与 `R3_feedback` 执行 `replay_eval`，均满足 `records_identical=True`、`metrics_identical=True`（`Δ = 0`）。
+4. **V2 全量扩容与两阶段高精度工程突破（2026-12-27 · 零泄漏实拍达 `95.14%`）**：
+   - 独立于已冻结的 `R0–R3` 闭环对照资产，新增 [`code/v2/`](code/v2/) 管线：通过 Open Food Facts Search-a-licious 全量扫描 5,900+ 中文条目（硬排除 12 款 `locked_test` 与 6 款 `val_fixed` 条码防泄漏），经 GB 28050 NRV% 数学零冲突严格提纯出 **302 张**高纯真图并融合 `R1–R3` 人工精标 **31 张**（共 **333 张纯国标真图**，训练 3× 加权），再基于真实包装底纹合成 **2,000 张**强反光/弱光/大斜拍难例图。
+   - 在 CloudStudio Tesla T4 上完成三阶段充分训练（Stage 1 `YOLOv8s` 640px 整表定位 `mAP@50 = 99.4%` → Stage 2 `YOLOv8m` 960px 三行检测 **`P=100% / R=100% / mAP@50=99.5% / mAP@50-95=91.2%`** → Stage 3 `PP-OCRv4` 精调验证集 **`97.50%`**），推理端引入 `0°` 正视优先、GB 28050 行距 `H_pitch` 紧框防串行与多视图 NRV 物理闭环仲裁。
+   - 在同一套 48 张实拍 `locked_test`（144 行）上端到端严格准确率从 `R3_feedback` 的 `52.08%` 跃升至 **`95.14% (137/144)`**（**+43.06 pp**，`mAP@0.5 = 0.9526`，`val_fixed` 达 **`100.00% (18/18)`**）；清晰/反光/弱光三大条件均达 **`97.22% (35/36)`**、斜拍达 **`88.89% (32/36)`**，12 款未见实拍商品中 **8 款全场景 100%**，实现**漏框 0、单位错 0、百分比错 0**（仅 1 例数字错），中位推理延迟 `202.0 ms`。详见 [`results/v2_scale/README.md`](results/v2_scale/README.md)。
 
 ---
 
