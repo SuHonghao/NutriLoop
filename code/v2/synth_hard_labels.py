@@ -306,8 +306,8 @@ def _render_table_card(font_path: str, rng: random.Random):
     return im, target_rows, pal, (tx0, ty0, tx1, box_bot)
 
 
-def _embed_on_packaging(card: Image.Image, pal, font_path: str, mode: str, rng: random.Random):
-    """将营养成分表嵌入完整包装背景（含左侧/上方配料文字与底部条码干扰）并施加旋转/透视，输出 Stage 1 全图与精确整表框。"""
+def _embed_on_packaging(card: Image.Image, pal, font_path: str, mode: str, rng: random.Random, bg_paths: list[Path] | None = None):
+    """将营养成分表嵌入真实食品包装背景或仿真实拍底图（含配料与条码干扰）并施加旋转/透视，输出 Stage 1 全图与精确整表框。"""
     bg, fg, border, outer_bg = pal
     cw, ch = card.size
     scale = rng.uniform(0.45, 0.95)
@@ -316,7 +316,17 @@ def _embed_on_packaging(card: Image.Image, pal, font_path: str, mode: str, rng: 
 
     full_w = int(nw * rng.uniform(1.7, 2.8))
     full_h = int(nh * rng.uniform(1.6, 2.5))
-    canvas = Image.new("RGB", (full_w, full_h), outer_bg)
+    if bg_paths and rng.random() < 0.72:
+        try:
+            with Image.open(rng.choice(bg_paths)) as bg_im:
+                canvas = bg_im.convert("RGB").resize((full_w, full_h), Image.Resampling.BILINEAR)
+            # 轻度模糊背景纹理使真实感自然且突出前景营养表
+            if rng.random() < 0.5:
+                canvas = canvas.filter(ImageFilter.GaussianBlur(radius=rng.uniform(0.8, 2.2)))
+        except Exception:
+            canvas = Image.new("RGB", (full_w, full_h), outer_bg)
+    else:
+        canvas = Image.new("RGB", (full_w, full_h), outer_bg)
     draw = ImageDraw.Draw(canvas)
 
     # 背景色块与配料表干扰文字（专门训练 Stage 1 不把配料表混入营养表）
@@ -369,9 +379,10 @@ def _embed_on_packaging(card: Image.Image, pal, font_path: str, mode: str, rng: 
     return Image.fromarray(arr), [x0, y0, x1, y1]
 
 
-def generate(out_dir: Path, count: int = 1200, seed: int = 20261227):
+def generate(out_dir: Path, count: int = 1200, seed: int = 20261227, bg_dir: Path | None = None):
     fonts = _load_fonts()
     rng = random.Random(seed)
+    bg_paths = sorted(bg_dir.glob("*.jpg"))[:600] if (bg_dir and bg_dir.is_dir()) else None
     out_dir.mkdir(parents=True, exist_ok=True)
     full_dir = out_dir / "full_images"
     rect_dir = out_dir / "rect_tables"
@@ -389,8 +400,8 @@ def generate(out_dir: Path, count: int = 1200, seed: int = 20261227):
         font_path = rng.choice(fonts)
         card, rows, pal, _ = _render_table_card(font_path, rng)
 
-        # Stage 1 全图（带干扰背景、旋转透视与退化）
-        full_im, table_bbox = _embed_on_packaging(card, pal, font_path, mode, rng)
+        # Stage 1 全图（带真实包装背景、旋转透视与退化）
+        full_im, table_bbox = _embed_on_packaging(card, pal, font_path, mode, rng, bg_paths=bg_paths)
         full_file = f"{sid}_full.jpg"
         full_im.save(full_dir / full_file, format="JPEG", quality=rng.randint(72, 92))
 
@@ -454,8 +465,9 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--count", type=int, default=1200)
     p.add_argument("--seed", type=int, default=20261227)
+    p.add_argument("--bg-dir", type=Path, default=None, help="真实包装背景图目录（提升真背景泛化）")
     args = p.parse_args()
-    generate(args.out, count=args.count, seed=args.seed)
+    generate(args.out, count=args.count, seed=args.seed, bg_dir=args.bg_dir)
 
 
 if __name__ == "__main__":

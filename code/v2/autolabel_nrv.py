@@ -14,6 +14,9 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
 import math
 import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 from pathlib import Path
 import re
 import sys
@@ -30,7 +33,13 @@ from core.nrv_validator import validate
 
 LABELS = ("energy_row", "protein_row", "sodium_row")
 LABEL_ID = {k: i for i, k in enumerate(LABELS)}
-GARBLE_PAT = re.compile(r"干焦|高元|毫元|千集|蛋自|蛋日|纳\d")
+GARBLE_PAT = re.compile(r"千集|蛋日")
+NON_GB_FAST_PAT = re.compile(r"營養標示|熱量|大卡|Nutrition\s*Facts|Total\s*Fat|Serving\s*Size", re.I)
+UNIT_NORM = [
+    (re.compile(r"干焦|千售|干集"), "千焦"),
+    (re.compile(r"高元|毫元|毫免"), "毫克"),
+    (re.compile(r"蛋自质"), "蛋白质"),
+]
 
 _WORKER_OCR = None
 
@@ -44,13 +53,17 @@ def _get_worker_ocr():
 
 
 def _clean_text(label: str, text: str) -> str:
-    """规范化行文本空白与全角括号，保留原始单位写法（kJ/千焦/g/克/mg/毫克）以贴近真实包装多样性。"""
+    """规范化行文本前导边框符号、常见 OCR 单位字形与空格，保留原始国标单位写法。"""
     t = re.sub(r"\s+", " ", (text or "").strip())
-    # 确保关键字与数值之间保留标准单空格
+    # 清理行首误带入的表格线/标点/破折号（不触碰左侧配料中文文字）
+    t = re.sub(r"^[\|\[\](){}<>·•\-—_.:;,，。/\\]+", "", t).strip()
+    for pat, repl in UNIT_NORM:
+        t = pat.sub(repl, t)
+    if label == "sodium_row" and re.match(r"^纳(?=\s*\d)", t):
+        t = "钠" + t[1:]
     for kw in ("能量", "蛋白质", "钠"):
         if t.startswith(kw) and len(t) > len(kw) and t[len(kw)] != " ":
             t = kw + " " + t[len(kw):]
-    # 数值单位与百分比之间补单空格
     t = re.sub(r"(千焦|kJ|KJ|kj|克|g|G|毫克|mg|MG)([0-9]+%)", r"\1 \2", t)
     return t
 
@@ -172,12 +185,22 @@ def _process_one(task: tuple[dict, str, str]) -> dict:
         ocr = _get_worker_ocr()
         im = Image.open(src).convert("RGB")
         orig_w, orig_h = im.size
-        # 限制超高分辨率原图以加速 OCR 且保持表文字清晰
-        if max(orig_w, orig_h) > 2200:
-            s = 2200.0 / max(orig_w, orig_h)
+        # 限制超高分辨率原图至 1500px，兼顾清晰度与 3x+ CPU OCR 吞吐
+        if max(orig_w, orig_h) > 1500:
+            s = 1500.0 / max(orig_w, orig_h)
             im_work = im.resize((round(orig_w * s), round(orig_h * s)), Image.Resampling.LANCZOS)
         else:
             im_work = im
+
+        # 0.25s 快速过滤：若 0° 识别已读出 >=4 个清晰文本块但完全不含简体国标营养词（如台湾繁体大卡或纯欧美英文表），直接跳过 4 向旋转
+        fast_s = min(1.0, 960.0 / max(im_work.width, im_work.height))
+        fast_im = im_work.resize((max(1, round(im_work.width * fast_s)), max(1, round(im_work.height * fast_s)))) if fast_s < 1.0 else im_work
+        fast_raw, _ = ocr.engine(np.ascontiguousarray(np.asarray(fast_im)[:, :, ::-1]), use_cls=False)
+        fast_blocks = [str(r[1] or "") for r in (fast_raw or []) if len(str(r[1] or "").strip()) >= 2]
+        fast_txt = " ".join(fast_blocks)
+        has_gb_hint = any(k in fast_txt for k in ("能量", "营养", "蛋白", "千焦", "毫克", "参考值", "NRV"))
+        if not has_gb_hint and (NON_GB_FAST_PAT.search(fast_txt) or len(fast_blocks) >= 5):
+            return {"barcode": bc, "accepted": False, "reason": "fast_non_gb28050"}
 
         rect_im, raw_rows, meta = ocr.rectify_and_predict(im_work)
         rect_w, rect_h = rect_im.size
@@ -251,6 +274,7 @@ def main():
     p.add_argument("--data-dir", type=Path, required=True, help="collect_off_scale 输出目录")
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--max-zero-samples", type=int, default=40, help="纯水全 0 营养表最多保留条数")
+    p.add_argument("--only-cn69", action="store_true", help="仅处理中国大陆 690-699 条码或 china 销售商品")
     p.add_argument("--limit", type=int, default=0)
     args = p.parse_args()
 
@@ -274,8 +298,11 @@ def main():
         if not line.strip():
             continue
         r = json.loads(line)
-        if r.get("status", "").startswith("ok") and r["barcode"] not in done_barcodes:
-            items.append(r)
+        if not r.get("status", "").startswith("ok") or r["barcode"] in done_barcodes:
+            continue
+        if args.only_cn69 and not (r.get("is_gs1_cn") or r.get("is_china")):
+            continue
+        items.append(r)
     if args.limit > 0:
         items = items[:args.limit]
 
@@ -308,8 +335,9 @@ def main():
                 else:
                     rej_cnt += 1
                 fp.write(json.dumps(res, ensure_ascii=False) + "\n")
-                if idx % 100 == 0 or idx == len(tasks):
+                if idx % 25 == 0 or idx == len(tasks):
                     fp.flush()
+                if idx % 50 == 0 or idx == len(tasks):
                     print(
                         f"[autolabel] {idx}/{len(tasks)} | accepted={acc_cnt} (zero={zero_cnt}) | rejected={rej_cnt}",
                         flush=True,
