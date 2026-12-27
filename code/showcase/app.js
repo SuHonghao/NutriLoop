@@ -50,7 +50,7 @@
   /* =========================================================================
    * NAVIGATION: Cover Landing <-> 8-Entry Portal <-> Single Active Tool View
    * ========================================================================= */
-  const TOOLS = ['verify', 'calc', 'desensitize', 'collect', 'blind', 'queue', 'assets', 'report'];
+  const TOOLS = ['evolution', 'verify', 'calc', 'desensitize', 'collect', 'blind', 'queue', 'assets', 'report'];
 
   function openView(name, pushHash = true) {
     const mode = TOOLS.includes(name) ? 'tool' : (name === 'portal' ? 'portal' : 'landing');
@@ -81,6 +81,7 @@
       $(`pane-${t}`).hidden = t !== name;
     });
 
+    if (name === 'evolution') loadEvolutionLab();
     if (name === 'verify' && !currentItem) loadVerifyExample();
     if (name === 'calc') runQuickCalc();
     if (name === 'queue' || name === 'assets' || name === 'blind') refreshStatus();
@@ -95,9 +96,9 @@
       repoStatus = await api('status');
       serverOnline = true;
       $('srv-dot').classList.remove('offline');
-      $('srv-text').textContent = `已连接`;
+      $('srv-text').textContent = repoStatus.trial_ocr_ready ? '已连接 · OCR 就绪' : '已连接 · 仅手工补录';
       $('cover-dot').classList.remove('offline');
-      $('cover-status-text').textContent = `已连接`;
+      $('cover-status-text').textContent = repoStatus.trial_ocr_ready ? '已连接 · OCR 就绪' : '已连接 · 未装 OCR';
       if ($('cover-db-stat')) {
         $('cover-db-stat').textContent = `记录 ${repoStatus.prediction_count}`;
       }
@@ -634,6 +635,220 @@
   }
 
   /* =========================================================================
+   * TOOL 0: MODEL EVOLUTION LAB & LIVE VERSION SWITCH DEMO
+   * ========================================================================= */
+  let evoData = null;
+  let evoFilter = 'star';
+  let evoFilteredCases = [];
+  const COND_CN = { clear: '清晰', glare: '局部反光', low_light: '弱光', tilt: '斜拍' };
+  const ROW_COLORS = { energy_row: '#0f766e', protein_row: '#2563eb', sodium_row: '#d97706' };
+
+  async function loadEvolutionLab() {
+    if (!evoData) {
+      try {
+        evoData = await api('evolution-cases');
+      } catch (err) {
+        $('evo-compare-stage').innerHTML = `<div class="result-box warn">无法加载终局评测数据：${esc(err.message)}</div>`;
+        return;
+      }
+      const versions = Object.keys(evoData.models || {});
+      const fillSel = (el, val) => {
+        el.innerHTML = versions.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+        if (versions.includes(val)) el.value = val;
+      };
+      fillSel($('evo-deploy-select'), evoData.deploy?.current || 'R3_feedback');
+      fillSel($('evo-left-model'), 'R0');
+      fillSel($('evo-right-model'), 'R3_feedback');
+      renderEvoDeploy();
+      renderEvoRepro();
+      applyEvoFilter('star');
+    } else {
+      renderEvoDeploy();
+      renderEvoCompare();
+    }
+  }
+
+  function renderEvoDeploy() {
+    if (!evoData) return;
+    const cur = evoData.deploy?.current || 'R3_feedback';
+    const prev = evoData.deploy?.previous || '无';
+    const m = evoData.models[cur] || {};
+    const r0 = evoData.models['R0'] || {};
+    const speedup = r0.p95_ms ? (((r0.p95_ms - m.p95_ms) / r0.p95_ms) * 100).toFixed(1) : '0.0';
+    const shrink = r0.size_mb ? (((r0.size_mb - m.size_mb) / r0.size_mb) * 100).toFixed(1) : '0.0';
+    $('evo-deploy-select').value = cur;
+    $('evo-rollback-btn').textContent = `一键回滚（→ ${prev}）`;
+    $('evo-deploy-kpis').innerHTML = `
+      <div class="evo-kpi accent">
+        <div class="evo-kpi-label">当前线上部署版本</div>
+        <div class="evo-kpi-val">${esc(cur)}</div>
+        <div class="evo-kpi-sub">上一稳定回滚指针：${esc(prev)}</div>
+      </div>
+      <div class="evo-kpi">
+        <div class="evo-kpi-label">144 行端到端正确率</div>
+        <div class="evo-kpi-val">${esc(m.end_to_end || '—')}</div>
+        <div class="evo-kpi-sub">检测 mAP@0.5 = ${m.map_50 ?? '—'} · 漏框 ${m.missed ?? '—'} 行</div>
+      </div>
+      <div class="evo-kpi">
+        <div class="evo-kpi-label">单图 P95 / 中位时延</div>
+        <div class="evo-kpi-val">${m.p95_ms ?? '—'} ms</div>
+        <div class="evo-kpi-sub">中位 ${m.median_ms ?? '—'} ms · 较 R0 ${Number(speedup) >= 0 ? '降速 ' + speedup + '%' : '增 ' + Math.abs(speedup) + '%'}</div>
+      </div>
+      <div class="evo-kpi">
+        <div class="evo-kpi-label">模型总体积 / NRV% 护栏</div>
+        <div class="evo-kpi-val">${m.size_mb ?? '—'} MB</div>
+        <div class="evo-kpi-sub">较 R0 压缩 ${shrink}% · NRV 额外真错 +${m.nrv_extra_true ?? 0}（误报 ${m.nrv_extra_false ?? 0}）</div>
+      </div>
+    `;
+  }
+
+  function renderEvoRepro() {
+    const list = evoData?.reproduction || [];
+    if (!list.length) return;
+    $('evo-repro-strip').innerHTML = `
+      <div class="link-box-grid">
+        ${list.map((r) => `
+          <div class="mini-box">
+            <strong>✓ ${esc(r.version)} 历史三元组重放（${esc(r.mode)}）</strong>
+            <div style="font-size:12.5px;color:var(--ink-soft);">
+              records_identical = <b>${r.records_identical}</b> · metrics_identical = <b>${r.metrics_identical}</b> · Δcorrect = <b>${r.delta_correct}</b> · 耗时 ${r.elapsed_s}s
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function applyEvoFilter(filter) {
+    evoFilter = filter;
+    document.querySelectorAll('#evo-filter-bar .tab-pill').forEach((b) => {
+      b.classList.toggle('active', b.dataset.filter === filter);
+    });
+    const all = evoData?.cases || [];
+    if (filter === 'star') evoFilteredCases = all.filter((c) => c.star);
+    else if (filter === 'all') evoFilteredCases = all;
+    else evoFilteredCases = all.filter((c) => c.condition === filter);
+    if (!evoFilteredCases.length) evoFilteredCases = all;
+
+    const sel = $('evo-case-select');
+    sel.innerHTML = evoFilteredCases.map((c) => {
+      const r0 = c.by_model?.R0?.correct ?? 0;
+      const r3 = c.by_model?.R3_feedback?.correct ?? 0;
+      const cond = COND_CN[c.condition] || c.condition;
+      return `<option value="${esc(c.image_id)}">${c.star ? '★ ' : ''}${esc(c.image_id)} · ${cond}（R0 ${r0}/3 → R3反馈 ${r3}/3）</option>`;
+    }).join('');
+    renderEvoCompare();
+  }
+
+  function buildBoxSvg(item, modelVer) {
+    const [W, H] = item.canvas || [640, 480];
+    const mData = item.by_model?.[modelVer] || { predictions: [], details: {}, correct: 0 };
+    const gtRects = (item.gt_rows || []).map((r) => {
+      const [x0, y0, x1, y1] = r.bbox;
+      const col = ROW_COLORS[r.row_label] || '#334155';
+      return `
+        <rect x="${x0}" y="${y0}" width="${Math.max(4, x1 - x0)}" height="${Math.max(4, y1 - y0)}"
+              fill="none" stroke="${col}" stroke-width="${Math.max(2, W / 240)}" stroke-dasharray="10 6" opacity="0.65"/>
+        <text x="${x0 + 4}" y="${Math.max(18, y0 - 6)}" font-size="${Math.max(14, W / 38)}" fill="${col}" font-weight="600">GT:${NAMES[r.row_label]}</text>
+      `;
+    }).join('');
+
+    const predRects = (mData.predictions || []).map((p) => {
+      const [x0, y0, x1, y1] = p.bbox;
+      const col = ROW_COLORS[p.row_label] || '#111';
+      const conf = p.det_conf != null ? ` ${(p.det_conf * 100).toFixed(0)}%` : '';
+      return `
+        <rect x="${x0}" y="${y0}" width="${Math.max(4, x1 - x0)}" height="${Math.max(4, y1 - y0)}"
+              fill="${col}" fill-opacity="0.16" stroke="${col}" stroke-width="${Math.max(3, W / 180)}"/>
+        <text x="${x0 + 6}" y="${y1 + Math.max(16, W / 36)}" font-size="${Math.max(14, W / 40)}" fill="#111827" font-weight="700">${esc(NAMES[p.row_label] || p.row_label)}${conf}</text>
+      `;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" class="evo-svg-box" role="img" aria-label="${esc(modelVer)} 检测框示意图">
+        <rect width="${W}" height="${H}" fill="#f8fafc"/>
+        ${gtRects}
+        ${predRects || `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="${Math.max(20, W / 26)}" fill="#b43225" font-weight="700">未检出有效目标框（全部漏检）</text>`}
+      </svg>
+    `;
+  }
+
+  function renderEvoCompare() {
+    if (!evoData || !evoFilteredCases.length) return;
+    const iid = $('evo-case-select').value;
+    const item = evoFilteredCases.find((c) => c.image_id === iid) || evoFilteredCases[0];
+    const leftVer = $('evo-left-model').value || 'R0';
+    const rightVer = $('evo-right-model').value || 'R3_feedback';
+    const leftM = item.by_model?.[leftVer] || { correct: 0, predictions: [], details: {} };
+    const rightM = item.by_model?.[rightVer] || { correct: 0, predictions: [], details: {} };
+
+    const findPredText = (mObj, lbl) => {
+      const matches = (mObj.predictions || []).filter((p) => p.row_label === lbl);
+      if (!matches.length) return '<span style="color:var(--red);">（漏框，无预测）</span>';
+      return matches.map((p) => esc(p.text)).join(' / ');
+    };
+
+    const statusBadge = (det) => {
+      if (!det || !det.errors?.length) return '<span class="pill GREEN">✓ 正确</span>';
+      return det.errors.map((e) => `<span class="pill RED">${esc(e)}</span>`).join(' ')
+        + (det.nrv_caught ? ' <span class="pill YELLOW">NRV% 捕获</span>' : '');
+    };
+
+    $('evo-compare-stage').innerHTML = `
+      <div class="evo-stage-grid">
+        <div class="evo-card">
+          <div class="panel-head" style="margin-bottom:8px;">
+            <strong>${esc(leftVer)}</strong>
+            <span class="pill ${leftM.correct === 3 ? 'GREEN' : leftM.correct === 0 ? 'RED' : 'YELLOW'}">读对 ${leftM.correct}/3 行</span>
+          </div>
+          ${buildBoxSvg(item, leftVer)}
+          <div style="font-size:11.5px;color:var(--ink-soft);margin-top:6px;">虚线框 = 实拍真值框 (GT) · 实心框 = 模型预测框（脱敏隔离，不展示测试原片）</div>
+        </div>
+        <div class="evo-card">
+          <div class="panel-head" style="margin-bottom:8px;">
+            <strong>${esc(rightVer)}</strong>
+            <span class="pill ${rightM.correct === 3 ? 'GREEN' : rightM.correct === 0 ? 'RED' : 'YELLOW'}">读对 ${rightM.correct}/3 行</span>
+          </div>
+          ${buildBoxSvg(item, rightVer)}
+          <div style="font-size:11.5px;color:var(--ink-soft);margin-top:6px;">商品 ${esc(item.product_id)} · 拍摄条件：<b>${esc(COND_CN[item.condition] || item.condition)}</b> · 净提升 ${rightM.correct - leftM.correct >= 0 ? '+' : ''}${rightM.correct - leftM.correct} 行</div>
+        </div>
+      </div>
+
+      <table class="clean-table" style="margin-top:14px;">
+        <thead>
+          <tr>
+            <th>目标行</th>
+            <th>实拍真值标注（GT）</th>
+            <th>${esc(leftVer)} 识别与判定</th>
+            <th>${esc(rightVer)} 识别与判定</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${LABELS.map((lbl) => {
+            const gt = (item.gt_rows || []).find((r) => r.row_label === lbl);
+            const ld = leftM.details?.[lbl];
+            const rd = rightM.details?.[lbl];
+            return `
+              <tr>
+                <td><strong>${NAMES[lbl]}</strong></td>
+                <td><code>${esc(gt?.text || '—')}</code></td>
+                <td>
+                  <div>${findPredText(leftM, lbl)}</div>
+                  <div style="margin-top:4px;">${statusBadge(ld)} ${ld?.iou ? `<span style="font-size:11px;color:var(--ink-soft);">IoU ${ld.iou}</span>` : ''}</div>
+                </td>
+                <td>
+                  <div>${findPredText(rightM, lbl)}</div>
+                  <div style="margin-top:4px;">${statusBadge(rd)} ${rd?.iou ? `<span style="font-size:11px;color:var(--ink-soft);">IoU ${rd.iou}</span>` : ''}</div>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  /* =========================================================================
    * EVENT WIRING
    * ========================================================================= */
   function init() {
@@ -649,6 +864,46 @@
 
     document.querySelectorAll('[data-close]').forEach((btn) => {
       btn.addEventListener('click', () => $(btn.dataset.close).close());
+    });
+
+    // Tool 0 Evolution Lab events
+    document.querySelectorAll('#evo-filter-bar .tab-pill').forEach((btn) => {
+      btn.addEventListener('click', () => applyEvoFilter(btn.dataset.filter));
+    });
+    $('evo-case-select').addEventListener('change', renderEvoCompare);
+    $('evo-left-model').addEventListener('change', renderEvoCompare);
+    $('evo-right-model').addEventListener('change', renderEvoCompare);
+    $('evo-prev-btn').addEventListener('click', () => {
+      const sel = $('evo-case-select');
+      if (!sel.options.length) return;
+      sel.selectedIndex = (sel.selectedIndex - 1 + sel.options.length) % sel.options.length;
+      renderEvoCompare();
+    });
+    $('evo-next-btn').addEventListener('click', () => {
+      const sel = $('evo-case-select');
+      if (!sel.options.length) return;
+      sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length;
+      renderEvoCompare();
+    });
+    $('evo-switch-btn').addEventListener('click', async () => {
+      try {
+        const res = await api('demo-switch', { version: $('evo-deploy-select').value });
+        evoData.deploy = res.deploy;
+        renderEvoDeploy();
+        toast(res.message);
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+    $('evo-rollback-btn').addEventListener('click', async () => {
+      try {
+        const res = await api('demo-switch', { rollback: true });
+        evoData.deploy = res.deploy;
+        renderEvoDeploy();
+        toast(res.message);
+      } catch (err) {
+        toast(err.message);
+      }
     });
 
     // Tool 1 events
@@ -775,7 +1030,20 @@
         $('upload-modal').close();
         renderVerifyItem(res);
         refreshStatus();
-        toast('照片已完成脱敏入库，请逐行核对或补录');
+        if (repoStatus && !repoStatus.trial_ocr_ready) {
+          toast('当前环境未加载 OCR 推理包，已按手工补录模式入库；请用 .venv-trial 启动以启用自动识别');
+        } else if (!res.rows || !res.rows.length) {
+          toast('OCR 已运行，但未能自动检出能量/蛋白质/钠三行，请尝试拉近拍正或手工补录');
+        } else if (res.rectify && res.rectify.rectified) {
+          const deg = res.rectify.total_deg || 0;
+          const parts = [];
+          if (Math.abs(deg) >= 1.5) parts.push(`旋转 ${deg > 0 ? '+' : ''}${deg}°`);
+          if (res.rectify.perspective) parts.push('3D 透视拉平');
+          else if (res.rectify.cropped) parts.push('聚焦表区');
+          toast(`已自动校正（${parts.join(' + ')}），识别出 ${res.rows.length} 行，请逐行核对`);
+        } else {
+          toast(`OCR 已识别出 ${res.rows.length} 行，请逐行核对`);
+        }
       } catch (err) {
         toast(err.message);
       }

@@ -7,7 +7,8 @@
 
 ## 快速导航
 
-- **[完整实验报告（R1–R3 双分支、ONNX 轻量化与 144 行终局评测）](docs/results_r1_r3.md)**
+- **[课程大作业完整报告（Word 版，15 页含独立首页）](docs/deliverables/NutriLoop_大作业报告.docx)** · [独立首页（1 页）](docs/deliverables/NutriLoop_大作业报告_独立首页.docx) · **[答辩汇报 PPT（10 页精简版）](docs/deliverables/NutriLoop_答辩汇报.pptx)**
+- **[完整实验报告（Markdown 版：R1–R3、ONNX 与 144 行终局评测）](docs/results_r1_r3.md)**
 - **[实验结果与图表总索引（`results/README.md`）](results/README.md)**
 - **[系统架构与全流程实施指南](docs/NutriLoop_实施指南与全流程方案.md)**
 - **[AI 协作清单（按大作业提交规范整理）](docs/AI协作清单.md)**
@@ -84,12 +85,14 @@ NutriLoop/
 
 ## 快速启动与运行验证
 
-### 1. 启动课程展示工作台（零外部 Web 依赖，直接浏览结果与交互演示）
+### 1. 启动课程展示与进化对比产品工作台（免 GPU、零第三方 Web 依赖）
 
-双击 [`code/showcase/启动展示页.command`](code/showcase/启动展示页.command)，或在仓库根目录执行：
+内置 **「进化效果对比台」**（支持 48 图锁定实拍测试集跨版本检测框与读数对比、`R0`→`R3` / `ONNX FP32/FP16` 一键热切换与回滚演示、历史重放凭证与四联图表）及升级后的 **「标签上传核对」**（支持 0°–360° 全向视角校准、3D 四点透视拉平、表区自动聚焦裁切、GB 28050 NRV% 校验与报错回流队列）。
+
+双击 [`code/showcase/启动展示页.command`](code/showcase/启动展示页.command)（自动选用 `.venv-trial` 启用 OCR），或在仓库根目录执行：
 
 ```bash
-python3 code/showcase/server.py --port 8788
+.venv-trial/bin/python code/showcase/server.py --port 8788
 # 浏览器访问 http://127.0.0.1:8788/showcase/
 ```
 

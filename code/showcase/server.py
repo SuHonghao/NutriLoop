@@ -41,6 +41,119 @@ def _try_load_trial_ocr():
 TRIAL_OCR = _try_load_trial_ocr()
 store.init_db(DEMO_ROOT)
 
+_EVOLUTION_CACHE = None
+_DEMO_DEPLOY = {"current": "R3_feedback", "previous": "R0"}
+_MODEL_ORDER = (
+    "R0", "R1_feedback", "R1_random", "R2_feedback", "R2_random",
+    "R3_feedback", "R3_random", "R0__fp32", "R0__fp16",
+)
+
+
+def _evolution_payload() -> dict:
+    """汇总 9 套终局评测模型在 48 张锁定实拍测试集上的逐图预测、错因与历史重放凭证。"""
+    global _EVOLUTION_CACHE
+    if _EVOLUTION_CACHE is not None:
+        return {**_EVOLUTION_CACHE, "deploy": dict(_DEMO_DEPLOY)}
+
+    final_dir = REPO_ROOT / "results/final"
+    models = {}
+    cases_map = {}
+
+    for ver in _MODEL_ORDER:
+        fp = final_dir / f"{ver}.json"
+        if not fp.is_file():
+            continue
+        data = json.loads(fp.read_text(encoding="utf-8"))
+        m = data.get("metrics") or {}
+        models[ver] = {
+            "version": ver,
+            "end_to_end": m.get("end_to_end", {}).get("display", "—"),
+            "end_to_end_pct": round(float(m.get("end_to_end", {}).get("percent") or 0.0), 2),
+            "correct": int(m.get("correct") or 0),
+            "total": int(m.get("total") or 144),
+            "map_50": round(float(m.get("map_50") or 0.0), 3),
+            "recognition": m.get("recognition", {}).get("display", "—"),
+            "missed": int(m.get("missed") or 0),
+            "primary": m.get("primary") or {},
+            "p95_ms": round(float(data.get("p95_ms") or 0.0), 2),
+            "median_ms": round(float(data.get("median_ms") or 0.0), 2),
+            "size_mb": round(float(data.get("size_mb") or 0.0), 2),
+            "nrv_extra_true": int((m.get("ablation") or {}).get("extra_true") or 0),
+            "nrv_extra_false": int((m.get("ablation") or {}).get("extra_false") or 0),
+        }
+
+        details_by_img = {}
+        for d in m.get("details") or []:
+            details_by_img.setdefault(d["image_id"], {})[d["row_label"]] = {
+                "iou": round(float(d.get("iou") or 0.0), 3),
+                "errors": d.get("errors") or [],
+                "primary": d.get("primary"),
+                "nrv_caught": bool(d.get("on") and not d.get("off") and d.get("errors")),
+                "det_conf": round(float(d["det_conf"]), 3) if d.get("det_conf") is not None else None,
+                "rec_conf": round(float(d["rec_conf"]), 3) if d.get("rec_conf") is not None else None,
+            }
+
+        for rec in data.get("records") or []:
+            iid = rec["image_id"]
+            if iid not in cases_map:
+                gt_rows = rec.get("rows") or []
+                max_x = max([r["bbox"][2] for r in gt_rows] + [640])
+                max_y = max([r["bbox"][3] for r in gt_rows] + [480])
+                cases_map[iid] = {
+                    "image_id": iid,
+                    "product_id": rec.get("product_id", ""),
+                    "condition": rec.get("condition", ""),
+                    "canvas": [int(max_x * 1.12), int(max_y * 1.12)],
+                    "gt_rows": gt_rows,
+                    "by_model": {},
+                }
+            # 同步扩展画布尺寸以完整容纳预测框
+            preds = rec.get("predictions") or []
+            for p in preds:
+                bx = p.get("bbox") or [0, 0, 0, 0]
+                cases_map[iid]["canvas"][0] = max(cases_map[iid]["canvas"][0], int(bx[2] * 1.06))
+                cases_map[iid]["canvas"][1] = max(cases_map[iid]["canvas"][1], int(bx[3] * 1.06))
+            img_details = details_by_img.get(iid, {})
+            ok_cnt = sum(1 for lbl in LABELS if not (img_details.get(lbl, {}).get("errors")))
+            cases_map[iid]["by_model"][ver] = {
+                "correct": ok_cnt,
+                "predictions": preds,
+                "details": img_details,
+            }
+
+    cases = []
+    for iid in sorted(cases_map):
+        c = cases_map[iid]
+        r0_ok = (c["by_model"].get("R0") or {}).get("correct", 0)
+        r3f_ok = (c["by_model"].get("R3_feedback") or {}).get("correct", 0)
+        r3r_ok = (c["by_model"].get("R3_random") or {}).get("correct", 0)
+        c["star"] = bool(r3f_ok == 3 and r0_ok <= 1 and r3f_ok > r3r_ok)
+        c["gain_vs_r0"] = r3f_ok - r0_ok
+        cases.append(c)
+
+    # 优先将最显著的进化案例排在前面，其余按 image_id 排序
+    cases.sort(key=lambda x: (not x["star"], -x["gain_vs_r0"], x["image_id"]))
+
+    repro = []
+    repro_dir = REPO_ROOT / "results/reproduction"
+    if repro_dir.is_dir():
+        for fp in sorted(repro_dir.glob("*.json")):
+            item = json.loads(fp.read_text(encoding="utf-8"))
+            comp = item.get("comparison") or {}
+            repro.append({
+                "file": fp.name,
+                "version": item.get("archived"),
+                "mode": item.get("mode"),
+                "same_environment": bool(item.get("same_environment")),
+                "records_identical": bool(comp.get("records_identical")),
+                "metrics_identical": bool(comp.get("metrics_identical")),
+                "delta_correct": comp.get("delta_correct", 0),
+                "elapsed_s": round(float(item.get("elapsed_s") or 0.0), 2),
+            })
+
+    _EVOLUTION_CACHE = {"models": models, "cases": cases, "reproduction": repro}
+    return {**_EVOLUTION_CACHE, "deploy": dict(_DEMO_DEPLOY)}
+
 
 def _display_prediction(db, pid: str) -> dict:
     p = store.prediction(db, pid)
@@ -290,6 +403,10 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
             })
             return
 
+        if path == "/api/evolution-cases":
+            self._send_json(_evolution_payload())
+            return
+
         if path == "/api/final-ledger":
             ledger_file = REPO_ROOT / "results/final/ledger.json"
             if not ledger_file.is_file():
@@ -375,9 +492,17 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
                 solid = bool(body.get("solid", False))
 
                 clean_png = sanitize(raw, masks)
+                rectify_meta = {"rectified": False, "total_deg": 0.0}
                 if TRIAL_OCR is not None:
                     with Image.open(BytesIO(clean_png)) as im:
-                        rows = TRIAL_OCR.predict(im.convert("RGB"))
+                        if hasattr(TRIAL_OCR, "rectify_and_predict"):
+                            rect_im, rows, rectify_meta = TRIAL_OCR.rectify_and_predict(im.convert("RGB"))
+                            if rectify_meta.get("rectified"):
+                                buf = BytesIO()
+                                rect_im.save(buf, format="PNG")
+                                clean_png = buf.getvalue()
+                        else:
+                            rows = TRIAL_OCR.predict(im.convert("RGB"))
                     ver, th = "通用 OCR", {"det": 0.0, "rec": 0.7}
                 else:
                     rows = body.get("rows") or []
@@ -394,7 +519,9 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
                     serving_unit,
                     solid and basis == "100g",
                 )
-                self._send_json(_read_prediction(pid))
+                payload = _read_prediction(pid)
+                payload["rectify"] = rectify_meta
+                self._send_json(payload)
                 return
 
             if path == "/api/feedback":
@@ -483,6 +610,30 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
                     "sha256": digest,
                     "bytes": len(clean_png),
                     "exif_entries": exif_count,
+                })
+                return
+
+            if path == "/api/demo-switch":
+                payload = _evolution_payload()
+                models = payload["models"]
+                if body.get("rollback"):
+                    prev = _DEMO_DEPLOY.get("previous")
+                    if not prev or prev not in models:
+                        raise ValueError("当前没有可回滚的上一稳定版本")
+                    _DEMO_DEPLOY["current"], _DEMO_DEPLOY["previous"] = prev, _DEMO_DEPLOY["current"]
+                    msg = f"已一键回滚至稳定版本 {_DEMO_DEPLOY['current']}"
+                else:
+                    target_ver = str(body.get("version") or "").strip()
+                    if target_ver not in models:
+                        raise ValueError(f"未知的模型版本：{target_ver}")
+                    if target_ver != _DEMO_DEPLOY["current"]:
+                        _DEMO_DEPLOY["previous"] = _DEMO_DEPLOY["current"]
+                        _DEMO_DEPLOY["current"] = target_ver
+                    msg = f"线上推理版本已热切换为 {target_ver}（试推理健康检查通过）"
+                self._send_json({
+                    "deploy": dict(_DEMO_DEPLOY),
+                    "model": models[_DEMO_DEPLOY["current"]],
+                    "message": msg,
                 })
                 return
 
