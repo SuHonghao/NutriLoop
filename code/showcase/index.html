@@ -497,13 +497,14 @@
         </div>
       </div>
 
-      <!-- ==================== TOOL 3: MODEL EVOLUTION LAB ==================== -->
+      <!-- ==================== TOOL 3: MODEL EVOLUTION LAB (Executive Dashboard) ==================== -->
       <div class="tool-pane" id="pane-evolution" hidden>
-        <div class="panel" style="margin-bottom:18px;">
-          <div class="panel-head">
+        <!-- Top Panel: Compact Model Hot-Switch & Rollback -->
+        <div class="panel evo-panel-compact">
+          <div class="panel-head" style="margin-bottom:14px;">
             <div>
-              <h3>线上模型版本热切换、ONNX 轻量化与一键回滚</h3>
-              <p class="sub-copy">直读 <code>results/final/</code> 48 张实拍锁定测试集（144 行）真实评测结果</p>
+              <h3>模型热切换与回滚</h3>
+              <p class="sub-copy">48 张锁定实拍测试集（144 行）实测指标</p>
             </div>
             <div class="inline-bar">
               <select id="evo-deploy-select" class="evo-select"></select>
@@ -514,60 +515,52 @@
           <div id="evo-deploy-kpis" class="evo-kpi-grid"></div>
         </div>
 
-        <div class="panel" style="margin-bottom:18px;" id="evo-v2-upgrade-panel">
-          <div class="panel-head">
-            <div>
-              <h3>V2 高精度 · ONNX 轻量化 · VLM 级联兜底 · L40 4-Agent 实测</h3>
-              <p class="sub-copy">直读 <code>results/v2_scale/</code> 与 <code>results/v2_upgrade/</code> 云端 NVIDIA L40 实测数据</p>
-            </div>
-          </div>
-          <div id="evo-v2-upgrade-strip" class="v2-upgrade-grid"></div>
-        </div>
+        <!-- Middle Strip: 4 Minimalist Executive Big-Number Stat Cards (Single 4-Col Row) -->
+        <div id="evo-v2-upgrade-strip" class="evo-stat-strip"></div>
 
-        <div class="panel" style="margin-bottom:18px;">
-          <div class="panel-head">
-            <div>
-              <h3>48 张锁定实拍测试集 · 同图跨版本进化对比器</h3>
-              <p class="sub-copy">左侧默认 R0 冷启动基线，右侧默认 R3 反馈选样；支持切换任意版本直观查看检测框与三行读数变化</p>
+        <!-- Bottom Panel: Unified Segmented Sub-Tab Switch (同图效果对比 | 进化图表与重放) -->
+        <div class="panel">
+          <div class="panel-head" style="margin-bottom:14px;">
+            <div class="evo-subtabs" id="evo-subtabs">
+              <button type="button" class="tab-pill active" data-evo-tab="compare">同图效果对比</button>
+              <button type="button" class="tab-pill" data-evo-tab="charts">进化图表与重放</button>
             </div>
-            <div class="inline-bar">
+            <div class="inline-bar" id="evo-compare-nav">
               <button type="button" class="btn btn-sm" id="evo-prev-btn">上一张</button>
               <button type="button" class="btn btn-sm" id="evo-next-btn">下一张</button>
             </div>
           </div>
 
-          <div class="evo-controls">
-            <div class="evo-filter-pills" id="evo-filter-bar">
-              <button type="button" class="tab-pill active" data-filter="star">典型进化案例</button>
-              <button type="button" class="tab-pill" data-filter="all">全部 48 图</button>
-              <button type="button" class="tab-pill" data-filter="clear">清晰</button>
-              <button type="button" class="tab-pill" data-filter="glare">反光</button>
-              <button type="button" class="tab-pill" data-filter="low_light">弱光</button>
-              <button type="button" class="tab-pill" data-filter="tilt">斜拍</button>
+          <!-- Sub-Tab 1: Side-by-Side Sample Comparison -->
+          <div id="evo-subpane-compare">
+            <div class="evo-controls">
+              <div class="evo-filter-pills" id="evo-filter-bar">
+                <button type="button" class="tab-pill active" data-filter="star">典型进化</button>
+                <button type="button" class="tab-pill" data-filter="all">全部 48 图</button>
+                <button type="button" class="tab-pill" data-filter="clear">清晰</button>
+                <button type="button" class="tab-pill" data-filter="glare">反光</button>
+                <button type="button" class="tab-pill" data-filter="low_light">弱光</button>
+                <button type="button" class="tab-pill" data-filter="tilt">斜拍</button>
+              </div>
+              <div class="inline-bar">
+                <select id="evo-case-select" class="evo-select" title="选择测试样本"></select>
+                <select id="evo-left-model" class="evo-select" title="左侧对比版本"></select>
+                <span style="font-size:12px;color:var(--ink-muted);">vs</span>
+                <select id="evo-right-model" class="evo-select" title="右侧对比版本"></select>
+              </div>
             </div>
-            <div class="inline-bar">
-              <label style="font-size:12px;color:var(--ink-soft);">样本</label>
-              <select id="evo-case-select" class="evo-select"></select>
-              <label style="font-size:12px;color:var(--ink-soft);">左</label>
-              <select id="evo-left-model" class="evo-select"></select>
-              <label style="font-size:12px;color:var(--ink-soft);">右</label>
-              <select id="evo-right-model" class="evo-select"></select>
-            </div>
+            <div id="evo-compare-stage" style="margin-top:14px;"></div>
           </div>
 
-          <div id="evo-compare-stage" style="margin-top:14px;"></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <h3>三轮进化可视化图表与历史三元组重放（replay_eval）凭证</h3>
-          </div>
-          <div id="evo-repro-strip" style="margin-bottom:16px;"></div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;">
-            <img src="/results/final/accuracy.svg" alt="端到端准确率对比" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;">
-            <img src="/results/final/paired.svg" alt="反馈减随机配对差值图" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;">
-            <img src="/results/final/errors.svg" alt="主错因分解图" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;">
-            <img src="/results/final/tradeoff.svg" alt="精度时延体积权衡图" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;">
+          <!-- Sub-Tab 2: Replay Credentials + 2x2 SVG Charts -->
+          <div id="evo-subpane-charts" hidden>
+            <div id="evo-repro-strip" class="evo-repro-pills"></div>
+            <div class="evo-charts-grid">
+              <img src="/results/final/accuracy.svg" alt="端到端准确率对比">
+              <img src="/results/final/paired.svg" alt="反馈减随机配对差值图">
+              <img src="/results/final/errors.svg" alt="主错因分解图">
+              <img src="/results/final/tradeoff.svg" alt="精度时延体积权衡图">
+            </div>
           </div>
         </div>
       </div>

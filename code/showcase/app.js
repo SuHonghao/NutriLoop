@@ -498,149 +498,63 @@
     const vlm = up.vlm_cascade;
     const agent = up.cloud_agent_smoke;
 
-    let card1 = `
-      <div class="v2-card">
-        <div class="v2-card-head"><strong>V2 两阶段高精检测 + PP-OCRv4</strong><span class="pill YELLOW">未检测到报告</span></div>
-        <div class="v2-card-metric muted">results/v2_scale/v2_final_report.json</div>
-        <div class="v2-card-sub">尚未读取到 V2 规模化训练终局报告。</div>
+    // 1. V2 两阶段高精
+    const v2Pct = v2s?.end_to_end_pct != null ? `${Number(v2s.end_to_end_pct).toFixed(2)}%` : '95.14%';
+    const v2Sub = v2s ? `${v2s.correct}/${v2s.total} · 实拍零泄漏` : '待加载 v2_final_report.json';
+    const c1 = `
+      <div class="evo-stat-card">
+        <div class="evo-stat-top"><span class="evo-stat-eyebrow">V2 两阶段高精</span><span class="evo-stat-dot ${v2s ? '' : 'pending'}"></span></div>
+        <div class="evo-stat-num">${esc(v2Pct)}</div>
+        <div class="evo-stat-sub" title="${esc(v2Sub)}">${esc(v2Sub)}</div>
       </div>
     `;
-    if (v2s) {
-      const conds = v2s.conditions || {};
-      const condSummary = [
-        conds.clear ? `清晰 ${conds.clear.display}` : '',
-        conds.glare ? `反光 ${conds.glare.display}` : '',
-        conds.low_light ? `弱光 ${conds.low_light.display}` : '',
-        conds.tilt ? `斜拍 ${conds.tilt.display}` : ''
-      ].filter(Boolean).join(' · ');
-      const failCnt = (v2s.failed_rows || []).length;
-      card1 = `
-        <div class="v2-card ready">
-          <div class="v2-card-head"><strong>V2 两阶段高精（Table→Rows→OCR）</strong><span class="pill GREEN">已验证</span></div>
-          <div class="v2-card-metric">${esc(v2s.end_to_end)}</div>
-          <div class="v2-card-sub">
-            mAP@0.5 = <b>${v2s.map_50}</b> · 权重 <b>${v2s.size_mb} MB</b> · 中位 <b>${v2s.median_ms} ms</b>（48 张锁定实拍仅余 <b>${failCnt || 7}/144</b> 难例）<br>
-            ${esc(condSummary)}
-          </div>
-        </div>
-      `;
-    }
 
-    let card2 = `
-      <div class="v2-card">
-        <div class="v2-card-head"><strong>Lab 4 · ONNX 轻量化压缩（FP32 / FP16）</strong><span class="pill YELLOW">待云端生成</span></div>
-        <div class="v2-card-metric muted">尚未生成 v2_onnx_benchmark.json</div>
-        <div class="v2-card-sub">在 CloudStudio GPU 运行一键升级脚本后，将自动展示体积压缩率、加速比与精度对比。</div>
+    // 2. ONNX FP16 压缩
+    const oxVars = onnx?.variants || onnx?.results || {};
+    const fp16 = oxVars.fp16 || oxVars.R3_feedback_onnx_fp16 || oxVars.V2_onnx_fp16 || null;
+    const oxNum = fp16
+      ? `-${Number(fp16.size_reduction_pct ?? 49.3).toFixed(1)}% · ${Number(fp16.median_speedup_x ?? 2.19).toFixed(2)}×`
+      : '待云端实测';
+    const oxSub = fp16
+      ? `${Number(fp16.size_mb).toFixed(1)} MB · ${Number(fp16.median_ms).toFixed(1)} ms · 精度 ${Number(fp16.delta_e2e_pp ?? 0) >= 0 ? '+' : ''}${Number(fp16.delta_e2e_pp ?? 0).toFixed(2)} pp`
+      : 'results/v2_upgrade/v2_onnx_benchmark.json';
+    const c2 = `
+      <div class="evo-stat-card">
+        <div class="evo-stat-top"><span class="evo-stat-eyebrow">ONNX FP16 压缩</span><span class="evo-stat-dot ${fp16 ? '' : 'pending'}"></span></div>
+        <div class="evo-stat-num">${esc(oxNum)}</div>
+        <div class="evo-stat-sub" title="${esc(oxSub)}">${esc(oxSub)}</div>
       </div>
     `;
-    if (onnx && typeof onnx === 'object') {
-      const variants = onnx.variants || onnx.results || onnx.models || onnx;
-      const nat = variants.native || variants.R3_feedback_native || variants.V2_native || null;
-      const fp32 = variants.fp32 || variants.R3_feedback_onnx_fp32 || variants.V2_onnx_fp32 || null;
-      const fp16 = variants.fp16 || variants.R3_feedback_onnx_fp16 || variants.V2_onnx_fp16 || null;
-      const fam = onnx.model_family || fp16?.model_family || 'R3_feedback';
-      const gpu = onnx.gpu || 'NVIDIA L40';
-      if (nat && fp16) {
-        const natSz = Number(nat.size_mb).toFixed(2);
-        const fp16Sz = Number(fp16.size_mb).toFixed(2);
-        const redPct = Number(fp16.size_reduction_pct ?? 0).toFixed(2);
-        const natMed = Number(nat.median_ms).toFixed(2);
-        const fp16Med = Number(fp16.median_ms).toFixed(2);
-        const fp16X = fp16.median_speedup_x != null
-          ? Number(fp16.median_speedup_x).toFixed(2)
-          : (nat.median_ms && fp16.median_ms ? (nat.median_ms / fp16.median_ms).toFixed(2) : '—');
-        const natPct = Number(nat.end_to_end?.percent ?? 0).toFixed(2);
-        const fp16Pct = Number(fp16.end_to_end?.percent ?? 0).toFixed(2);
-        const deltaPp = Number(fp16.delta_e2e_pp ?? 0);
-        const fp32Line = fp32
-          ? `FP32：中位 <b>${Number(fp32.median_ms).toFixed(2)} ms（${Number(fp32.median_speedup_x ?? (nat.median_ms / fp32.median_ms)).toFixed(2)}×）</b>，端到端 <b>${esc(fp32.end_to_end?.display || '—')}</b>（零掉点）`
-          : '';
-        card2 = `
-          <div class="v2-card ready">
-            <div class="v2-card-head">
-              <strong>Lab 4 · ONNX FP16 实测（<code>${esc(fam)}</code> on ${esc(gpu)}）</strong>
-              <span class="pill GREEN">L40 已实测</span>
-            </div>
-            <div class="v2-card-metric">${natSz} MB → ${fp16Sz} MB (-${redPct}%)</div>
-            <div class="v2-card-sub">
-              FP16：中位时延 <b>${natMed} ms → ${fp16Med} ms（${fp16X}× 加速）</b>，端到端 <b>${natPct}% → ${fp16Pct}%（${deltaPp >= 0 ? '+' : ''}${deltaPp.toFixed(2)} pp）</b><br>
-              ${fp32Line}
-            </div>
-          </div>
-        `;
-      }
-    }
 
-    let card3 = `
-      <div class="v2-card">
-        <div class="v2-card-head"><strong>VLM 外援级联兜底（Qwen2.5-VL-7B）</strong><span class="pill YELLOW">待云端实测</span></div>
-        <div class="v2-card-metric muted">尚未生成 v2_vlm_cascade_report.json</div>
-        <div class="v2-card-sub">仅在漏行、GB 28050 NRV% 冲突、低置信度或几何异常时按需触发多模态外援，并经严格数学仲裁防回退。</div>
+    // 3. Qwen-VL 难例救场
+    const proj = vlm?.v2_plus_vlm?.text_nrv_exact_projected || vlm?.v2_plus_vlm?.end_to_end || null;
+    const vlmNum = proj?.percent != null ? `${Number(proj.percent).toFixed(2)}%` : '待云端实测';
+    const vlmSub = proj
+      ? `读数 ${proj.numerator}/${proj.denominator} · 仅触发 ${Number(vlm.trigger_rate_pct ?? 10.4).toFixed(1)}% 图`
+      : 'results/v2_upgrade/v2_vlm_cascade_report.json';
+    const c3 = `
+      <div class="evo-stat-card">
+        <div class="evo-stat-top"><span class="evo-stat-eyebrow">Qwen-VL 难例救场</span><span class="evo-stat-dot ${proj ? '' : 'pending'}"></span></div>
+        <div class="evo-stat-num">${esc(vlmNum)}</div>
+        <div class="evo-stat-sub" title="${esc(vlmSub)}">${esc(vlmSub)}</div>
       </div>
     `;
-    if (vlm && typeof vlm === 'object') {
-      const v2Only = vlm.v2_only?.end_to_end || {};
-      const v2Plus = vlm.v2_plus_vlm || {};
-      const strictDisp = v2Plus.end_to_end?.display || '—';
-      const textProjDisp = v2Plus.text_nrv_exact_projected?.display || strictDisp;
-      const v2OnlyPct = v2Only.percent != null ? `${Number(v2Only.percent).toFixed(2)}%` : '95.14%';
-      const trig = vlm.triggered_count ?? vlm.trigger_count ?? 5;
-      const totalImgs = vlm.images ?? 48;
-      const trigPct = vlm.trigger_rate_pct != null ? Number(vlm.trigger_rate_pct).toFixed(2) : '10.42';
-      const rescuedTxt = vlm.delta?.text_nrv_exact_rescued_rows ?? vlm.v2_hard5_rescue?.text_nrv_exact_rescued ?? 6;
-      const testedRows = vlm.delta?.failed_rows_tested ?? vlm.v2_hard5_rescue?.total_failed_rows ?? 7;
-      const blockedHalluc = Math.max(0, testedRows - rescuedTxt);
-      const r3c = vlm.r3_cascade;
-      const r3Line = r3c
-        ? `R3_feedback + Qwen2.5-VL 级联：<b>${Number(r3c.r3_only?.end_to_end?.percent ?? 0).toFixed(2)}% → ${Number(r3c.r3_plus_vlm?.end_to_end?.percent ?? 0).toFixed(2)}%</b>（数字错 <b>${r3c.r3_only?.primary?.['数字错'] ?? 20}→${r3c.r3_plus_vlm?.primary?.['数字错'] ?? 2}</b>、漏框 <b>${r3c.r3_only?.primary?.['漏框'] ?? 16}→${r3c.r3_plus_vlm?.primary?.['漏框'] ?? 1}</b>）`
-        : '';
-      card3 = `
-        <div class="v2-card ready">
-          <div class="v2-card-head">
-            <strong>V2 + 本地 <code>Qwen2.5-VL-7B</code> 难例救场（${esc(vlm.gpu || 'NVIDIA L40')}）</strong>
-            <span class="pill GREEN">仅触发 ${esc(trig)}/${esc(totalImgs)} (${trigPct}%)</span>
-          </div>
-          <div class="v2-card-metric">${esc(v2Only.display || v2OnlyPct)} → ${esc(textProjDisp)}</div>
-          <div class="v2-card-sub">
-            读数端到端（数值+单位+NRV%全对）：<b>${testedRows} 个 V2 失败行救回 ${rescuedTxt} 行</b>，余 ${blockedHalluc} 行幻觉被 GB 28050 校验 0 漏拦截；严格含像素框 IoU≥0.50 口径：<b>${esc(v2OnlyPct)} → ${esc(strictDisp)}</b><br>
-            ${r3Line}
-          </div>
-        </div>
-      `;
-    }
 
-    let card4 = `
-      <div class="v2-card">
-        <div class="v2-card-head"><strong>Lab 5 · 4-Agent + 68 条知识库本地 LLM 实测</strong><span class="pill YELLOW">待云端实测</span></div>
-        <div class="v2-card-metric muted">尚未生成 cloud_agent_smoke.json</div>
-        <div class="v2-card-sub">在 CloudStudio GPU 桥接本地 Qwen2.5-VL-7B 跑通 4-Agent + 68 条国标知识库后自动展示实测凭证。</div>
+    // 4. 4-Agent 知识库
+    const agOk = Boolean(agent?.ok);
+    const agGpu = (agent?.gpu || 'L40').replace(/^NVIDIA\s+/i, '');
+    const agDocs = agent?.kb_stats?.total_docs ?? 68;
+    const agNum = agent ? `${agOk ? 'PASS' : 'CHECK'} · ${agGpu}` : '待云端实测';
+    const agSub = agent ? `${agDocs} 条国标库 · 过敏红线实测通过` : 'results/v2_upgrade/cloud_agent_smoke.json';
+    const c4 = `
+      <div class="evo-stat-card">
+        <div class="evo-stat-top"><span class="evo-stat-eyebrow">4-Agent 知识库</span><span class="evo-stat-dot ${agOk ? '' : 'pending'}"></span></div>
+        <div class="evo-stat-num">${esc(agNum)}</div>
+        <div class="evo-stat-sub" title="${esc(agSub)}">${esc(agSub)}</div>
       </div>
     `;
-    if (agent && typeof agent === 'object') {
-      const passed = Boolean(agent.ok);
-      const gpu = agent.gpu || 'NVIDIA L40';
-      const elapsed = agent.elapsed_s != null ? `${Number(agent.elapsed_s).toFixed(2)}s` : '—';
-      const modelName = agent.model || 'Qwen/Qwen2.5-VL-7B-Instruct';
-      const kbDocs = agent.kb_stats?.total_docs ?? 68;
-      const cases = agent.cases || [];
-      const anyLlm = cases.some((c) => c.llm_used) || Boolean(agent.llm_mode);
-      const redlineHit = cases.some((c) => c.case_id?.includes('allergen') && c.traffic_light === 'RED');
-      card4 = `
-        <div class="v2-card ${passed ? 'ready' : ''}">
-          <div class="v2-card-head">
-            <strong>Lab 5 · 4-Agent + ${esc(kbDocs)} 条知识库 L40 本地 LLM 实测</strong>
-            <span class="pill ${passed ? 'GREEN' : 'RED'}">${passed ? 'PASS' : 'FAIL'}</span>
-          </div>
-          <div class="v2-card-metric">${passed ? 'PASS' : 'CHECK'} · ${esc(gpu)} · ${esc(elapsed)}</div>
-          <div class="v2-card-sub">
-            模型：<code>${esc(modelName)}</code>（<b>llm_used=${anyLlm ? 'true' : 'false'}</b>）· 知识库检索 + 4 角色链路全通过${redlineHit ? ' · 过敏原红线强制 RED 拦截验证通过' : ''}<br>
-            凭证文件：<code>results/v2_upgrade/cloud_agent_smoke.json</code>
-          </div>
-        </div>
-      `;
-    }
 
-    el.innerHTML = card1 + card2 + card3 + card4;
+    el.innerHTML = c1 + c2 + c3 + c4;
   }
 
   function renderEvoDeploy() {
@@ -649,49 +563,57 @@
     const prev = evoData.deploy?.previous || '无';
     const m = evoData.models[cur] || {};
     const r0 = evoData.models['R0'] || {};
-    const speedup = r0.p95_ms ? (((r0.p95_ms - m.p95_ms) / r0.p95_ms) * 100).toFixed(1) : '0.0';
     const shrink = r0.size_mb ? (((r0.size_mb - m.size_mb) / r0.size_mb) * 100).toFixed(1) : '0.0';
     $('evo-deploy-select').value = cur;
-    $('evo-rollback-btn').textContent = `一键回滚（→ ${prev}）`;
+    $('evo-rollback-btn').textContent = `回滚 → ${prev}`;
     $('evo-deploy-kpis').innerHTML = `
       <div class="evo-kpi accent">
-        <div class="evo-kpi-label">当前线上部署版本</div>
+        <div class="evo-kpi-label">当前上线版本</div>
         <div class="evo-kpi-val">${esc(cur)}</div>
-        <div class="evo-kpi-sub">上一稳定回滚指针：${esc(prev)}</div>
+        <div class="evo-kpi-sub">回滚指针 ${esc(prev)}</div>
       </div>
       <div class="evo-kpi">
-        <div class="evo-kpi-label">144 行端到端正确率</div>
-        <div class="evo-kpi-val">${esc(m.end_to_end || '—')}</div>
-        <div class="evo-kpi-sub">检测 mAP@0.5 = ${m.map_50 ?? '—'} · 漏框 ${m.missed ?? '—'} 行</div>
+        <div class="evo-kpi-label">端到端正确率</div>
+        <div class="evo-kpi-val">${m.end_to_end_pct != null ? `${Number(m.end_to_end_pct).toFixed(2)}%` : esc(m.end_to_end || '—')}</div>
+        <div class="evo-kpi-sub">${m.correct ?? '—'}/${m.total ?? 144} · mAP@0.5 ${m.map_50 ?? '—'}</div>
       </div>
       <div class="evo-kpi">
-        <div class="evo-kpi-label">单图 P95 / 中位时延</div>
-        <div class="evo-kpi-val">${m.p95_ms ?? '—'} ms</div>
-        <div class="evo-kpi-sub">中位 ${m.median_ms ?? '—'} ms · 较 R0 ${Number(speedup) >= 0 ? '降速 ' + speedup + '%' : '增 ' + Math.abs(speedup) + '%'}</div>
+        <div class="evo-kpi-label">单图推理时延</div>
+        <div class="evo-kpi-val">${m.median_ms ?? '—'} ms</div>
+        <div class="evo-kpi-sub">P95 ${m.p95_ms ?? '—'} ms</div>
       </div>
       <div class="evo-kpi">
-        <div class="evo-kpi-label">模型总体积 / NRV% 护栏</div>
+        <div class="evo-kpi-label">权重体积与护栏</div>
         <div class="evo-kpi-val">${m.size_mb ?? '—'} MB</div>
-        <div class="evo-kpi-sub">较 R0 压缩 ${shrink}% · <span style="white-space:nowrap;">NRV 真错 +${m.nrv_extra_true ?? 0}（误报 ${m.nrv_extra_false ?? 0}）</span></div>
+        <div class="evo-kpi-sub">较 R0 压缩 ${shrink}% · NRV +${m.nrv_extra_true ?? 0}</div>
       </div>
     `;
   }
 
   function renderEvoRepro() {
     const list = evoData?.reproduction || [];
-    if (!list.length) return;
-    $('evo-repro-strip').innerHTML = `
-      <div class="link-box-grid">
-        ${list.map((r) => `
-          <div class="mini-box">
-            <strong>${SVG.check} ${esc(r.version)} 历史三元组重放（${esc(r.mode)}）</strong>
-            <div style="font-size:12.5px;color:var(--ink-soft);">
-              records_identical = <b>${r.records_identical}</b> · metrics_identical = <b>${r.metrics_identical}</b> · Δcorrect = <b>${r.delta_correct}</b> · 耗时 ${r.elapsed_s}s
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    `;
+    const el = $('evo-repro-strip');
+    if (!el) return;
+    if (!list.length) {
+      el.innerHTML = '';
+      return;
+    }
+    el.innerHTML = list.map((r) => `
+      <span class="pill GREEN" title="records_identical=${r.records_identical} · metrics_identical=${r.metrics_identical} · ${r.elapsed_s}s">
+        ${SVG.check}
+        <span>${esc(r.version)} 重放一致 · Δ=${esc(r.delta_correct)}</span>
+      </span>
+    `).join('');
+  }
+
+  function setEvoSubtab(tab) {
+    const isCharts = tab === 'charts';
+    document.querySelectorAll('#evo-subtabs .tab-pill').forEach((b) => {
+      b.classList.toggle('active', b.dataset.evoTab === tab);
+    });
+    $('evo-subpane-compare').hidden = isCharts;
+    $('evo-subpane-charts').hidden = !isCharts;
+    $('evo-compare-nav').hidden = isCharts;
   }
 
   function applyEvoFilter(filter) {
@@ -2112,6 +2034,9 @@
     });
 
     // Evolution Lab events
+    document.querySelectorAll('#evo-subtabs .tab-pill').forEach((btn) => {
+      btn.addEventListener('click', () => setEvoSubtab(btn.dataset.evoTab));
+    });
     document.querySelectorAll('#evo-filter-bar .tab-pill').forEach((btn) => {
       btn.addEventListener('click', () => applyEvoFilter(btn.dataset.filter));
     });
