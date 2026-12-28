@@ -14,6 +14,54 @@
   const ERRORS = ['漏框', '框错行', '数字错', '单位错', '百分比错', '标签疑点'];
   const QWEN_DASHSCOPE_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
 
+  const SVG = {
+    spark: '<svg class="icon" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/></svg>',
+    check: '<svg class="icon" style="width:12px;height:12px;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>',
+    alert: '<svg class="icon icon-md" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    trash: '<svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>',
+    doc: '<svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    award: '<svg class="icon icon-md" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>',
+    salt: '<svg class="icon" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+    run: '<svg class="icon" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
+    protein: '<svg class="icon" viewBox="0 0 24 24"><path d="M12 22c4.4 0 7-3.6 7-8.2C19 8.2 15.5 2 12 2S5 8.2 5 13.8C5 18.4 7.6 22 12 22z"/></svg>',
+    cube: '<svg class="icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+    chevron: '<svg class="icon" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>'
+  };
+
+  function equivSvgFor(label) {
+    const t = String(label || '');
+    if (t.includes('盐') || t.includes('钠')) return SVG.salt;
+    if (t.includes('跑') || t.includes('消耗') || t.includes('运动') || t.includes('燃')) return SVG.run;
+    if (t.includes('蛋白') || t.includes('蛋')) return SVG.protein;
+    return SVG.cube;
+  }
+
+  function renderScoreRing(score, trafficLight, trafficLabel) {
+    const val = Math.max(0, Math.min(100, Number(score) || 0));
+    const r = 40;
+    const circ = 2 * Math.PI * r;
+    const offset = circ * (1 - val / 100);
+    const strokeCol = trafficLight === 'GREEN' ? '#0f7657' : (trafficLight === 'RED' ? '#c22727' : '#b4690e');
+    return `
+      <div class="score-ring-wrap">
+        <div class="score-ring">
+          <svg viewBox="0 0 96 96" aria-label="综合评分 ${val}">
+            <circle class="score-ring-track" cx="48" cy="48" r="${r}"/>
+            <circle class="score-ring-progress" cx="48" cy="48" r="${r}"
+                    stroke="${strokeCol}"
+                    stroke-dasharray="${circ.toFixed(2)}"
+                    stroke-dashoffset="${offset.toFixed(2)}"/>
+          </svg>
+          <div class="score-ring-center">
+            <b>${esc(score ?? '—')}</b>
+            <span>/ 100</span>
+          </div>
+        </div>
+        <span class="pill ${esc(trafficLight)}">${esc(trafficLabel || trafficLight)}</span>
+      </div>
+    `;
+  }
+
   let serverOnline = false;
   let repoStatus = null;
   let currentItem = null;
@@ -112,7 +160,7 @@
       $('v-cnt-pred').textContent = repoStatus.prediction_count;
       $('v-cnt-review').textContent = repoStatus.pending_review;
       $('v-cnt-sync').textContent = repoStatus.pending_sync;
-      $('tag-verify').textContent = repoStatus.trial_ocr_ready ? 'RapidOCR · 闭环' : '核对 · 闭环';
+      $('tag-verify').textContent = repoStatus.trial_ocr_ready ? 'OCR · 闭环' : '核对 · 闭环';
       renderVerifyQueue();
     } catch (_) {
       serverOnline = false;
@@ -624,7 +672,7 @@
       <div class="evo-kpi">
         <div class="evo-kpi-label">模型总体积 / NRV% 护栏</div>
         <div class="evo-kpi-val">${m.size_mb ?? '—'} MB</div>
-        <div class="evo-kpi-sub">较 R0 压缩 ${shrink}% · NRV 额外真错 +${m.nrv_extra_true ?? 0}（误报 ${m.nrv_extra_false ?? 0}）</div>
+        <div class="evo-kpi-sub">较 R0 压缩 ${shrink}% · <span style="white-space:nowrap;">NRV 真错 +${m.nrv_extra_true ?? 0}（误报 ${m.nrv_extra_false ?? 0}）</span></div>
       </div>
     `;
   }
@@ -636,7 +684,7 @@
       <div class="link-box-grid">
         ${list.map((r) => `
           <div class="mini-box">
-            <strong>✓ ${esc(r.version)} 历史三元组重放（${esc(r.mode)}）</strong>
+            <strong>${SVG.check} ${esc(r.version)} 历史三元组重放（${esc(r.mode)}）</strong>
             <div style="font-size:12.5px;color:var(--ink-soft);">
               records_identical = <b>${r.records_identical}</b> · metrics_identical = <b>${r.metrics_identical}</b> · Δcorrect = <b>${r.delta_correct}</b> · 耗时 ${r.elapsed_s}s
             </div>
@@ -662,7 +710,7 @@
       const r0 = c.by_model?.R0?.correct ?? 0;
       const r3 = c.by_model?.R3_feedback?.correct ?? 0;
       const cond = COND_CN[c.condition] || c.condition;
-      return `<option value="${esc(c.image_id)}">${c.star ? '★ ' : ''}${esc(c.image_id)} · ${cond}（R0 ${r0}/3 → R3反馈 ${r3}/3）</option>`;
+      return `<option value="${esc(c.image_id)}">${c.star ? '[典型] ' : ''}${esc(c.image_id)} · ${cond}（R0 ${r0}/3 → R3反馈 ${r3}/3）</option>`;
     }).join('');
     renderEvoCompare();
   }
@@ -716,7 +764,7 @@
     };
 
     const statusBadge = (det) => {
-      if (!det || !det.errors?.length) return '<span class="pill GREEN">✓ 正确</span>';
+      if (!det || !det.errors?.length) return `<span class="pill GREEN">${SVG.check} 正确</span>`;
       return det.errors.map((e) => `<span class="pill RED">${esc(e)}</span>`).join(' ')
         + (det.nrv_caught ? ' <span class="pill YELLOW">NRV% 捕获</span>' : '');
     };
@@ -873,8 +921,33 @@
     const el = $('adv-bio-live');
     if (!el) return;
     const m = computeLocalBiometricsPreview();
-    const bmiTxt = m.bmi != null ? `BMI ${m.bmi.toFixed(1)} ${m.bmiCat}` : '请输入身高体重';
-    el.textContent = `${bmiTxt} · 热量 ${m.dailyEnergy} kJ · 蛋白 ${m.dailyProtein} g · 钠 ≤${m.dailySodium} mg`;
+    const bmiWarn = m.bmi != null && (m.bmi < 18.5 || m.bmi >= 24.0);
+    el.innerHTML = `
+      <div class="bio-kpi">
+        <span>体质指数 BMI</span>
+        <strong>${m.bmi != null ? m.bmi.toFixed(1) : '—'}${m.bmiCat ? `<em class="${bmiWarn ? 'warn' : ''}">${esc(m.bmiCat)}</em>` : ''}</strong>
+      </div>
+      <span class="bio-divider"></span>
+      <div class="bio-kpi">
+        <span>基础代谢 BMR</span>
+        <strong>${m.bmr != null ? `${m.bmr} kcal` : '—'}</strong>
+      </div>
+      <span class="bio-divider"></span>
+      <div class="bio-kpi">
+        <span>每日推荐热量</span>
+        <strong>${m.dailyEnergy} kJ</strong>
+      </div>
+      <span class="bio-divider"></span>
+      <div class="bio-kpi">
+        <span>蛋白质目标</span>
+        <strong>${m.dailyProtein} g</strong>
+      </div>
+      <span class="bio-divider"></span>
+      <div class="bio-kpi">
+        <span>每日控钠上限</span>
+        <strong>≤ ${m.dailySodium} mg</strong>
+      </div>
+    `;
   }
 
   function getSelectedAllergens() {
@@ -1025,7 +1098,7 @@
     $('adv-allergens').innerHTML = opts.map((item) => {
       const val = typeof item === 'string' ? item : (item.name || item.id || String(item));
       const shortLbl = val === '海鲜/甲壳类' ? '海鲜' : val;
-      return `<label><input type="checkbox" value="${esc(val)}" ${prev.has(val) ? 'checked' : ''}> ${esc(shortLbl)}</label>`;
+      return `<label><input type="checkbox" value="${esc(val)}" ${prev.has(val) ? 'checked' : ''}><span class="allergen-check">${SVG.check}</span><span>${esc(shortLbl)}</span></label>`;
     }).join('');
   }
 
@@ -1149,12 +1222,12 @@
     listEl.innerHTML = advItems.map((it) => {
       const checks = (it.checks && Object.keys(it.checks).length) ? it.checks : computeLocalChecks(it);
       const badge = (() => {
-        if (it.state === 'ocr_running') return '<span class="pill YELLOW">本地代码识别中…</span>';
-        if (it.state === 'vlm_running') return '<span class="pill YELLOW">VLM Check 复核中…</span>';
-        if (it.state === 'vlm_done') return '<span class="pill GREEN">✨ 已 VLM 复核</span>';
+        if (it.state === 'ocr_running') return '<span class="pill YELLOW">代码识别中…</span>';
+        if (it.state === 'vlm_running') return '<span class="pill YELLOW">VLM 复核中…</span>';
+        if (it.state === 'vlm_done') return '<span class="pill GREEN">已 VLM 复核</span>';
         if (it.needsVlmCheck) return '<span class="pill YELLOW">建议 VLM Check</span>';
         if (it.source === 'local_ocr') return '<span class="pill GREEN">本地代码识别</span>';
-        return '<span class="pill" style="background:var(--surface-subtle);color:var(--ink-soft);">文字样例</span>';
+        return '<span class="pill NEUTRAL">演示文字样例</span>';
       })();
       const cardCls = it.state === 'vlm_done' ? 'vlm-done' : (it.needsVlmCheck ? 'needs-vlm' : '');
       const u = it.basis === '100mL' ? 'mL' : (it.basis === 'serving' ? (it.serving_unit || 'g') : 'g');
@@ -1168,50 +1241,54 @@
           <div class="ocr-card-media">
             ${it.thumbUrl
               ? `<img src="${esc(it.thumbUrl)}" alt="${esc(it.snack_name)}" class="ocr-thumb">`
-              : `<div class="ocr-thumb-placeholder">演示文本样例<br>（无图片）</div>`}
+              : `<div class="ocr-thumb-placeholder">${SVG.doc}<span>文字样例</span></div>`}
             ${badge}
-            ${it.filename ? `<div class="ocr-filename">${esc(it.filename)}</div>` : ''}
+            ${it.filename ? `<div class="ocr-filename" title="${esc(it.filename)}">${esc(it.filename)}</div>` : ''}
           </div>
 
           <div class="ocr-card-body">
-            <div class="ocr-meta-row">
-              <input type="text" class="ocr-name-input" data-field="snack_name" value="${esc(it.snack_name)}" placeholder="零食名称">
-              <select data-field="basis" title="计量基准">
-                <option value="100g" ${it.basis === '100g' ? 'selected' : ''}>每 100 g</option>
-                <option value="100mL" ${it.basis === '100mL' ? 'selected' : ''}>每 100 mL</option>
-                <option value="serving" ${it.basis === 'serving' ? 'selected' : ''}>每份</option>
-              </select>
-              <input type="number" class="ocr-portion-input" data-field="portion" value="${esc(it.portion)}" min="0.01" max="100000" step="any" title="食用量">
-              <span style="font-size:12px;color:var(--ink-soft);">${esc(u)}</span>
+            <div class="ocr-card-top">
+              <div class="ocr-meta-row">
+                <input type="text" class="ocr-name-input" data-field="snack_name" value="${esc(it.snack_name)}" placeholder="零食名称">
+                <select data-field="basis" title="计量基准">
+                  <option value="100g" ${it.basis === '100g' ? 'selected' : ''}>每 100 g</option>
+                  <option value="100mL" ${it.basis === '100mL' ? 'selected' : ''}>每 100 mL</option>
+                  <option value="serving" ${it.basis === 'serving' ? 'selected' : ''}>每份</option>
+                </select>
+                <input type="number" class="ocr-portion-input" data-field="portion" value="${esc(it.portion)}" min="0.01" max="100000" step="any" title="食用量">
+                <span style="font-size:12px;color:var(--ink-soft);">${esc(u)}</span>
+              </div>
             </div>
 
             <div class="ocr-readings-row">
-              <div class="ocr-reading-cell" title="能量行（GB 28050 状态）">
+              <div class="ocr-reading-cell" title="能量行（GB 28050 校验状态）">
                 <span class="status-dot ${dotOf('energy_row')}"></span>
                 <input type="text" data-field="energy_row" value="${esc(it.energy_row)}" placeholder="能量 ... 千焦 ...%">
               </div>
-              <div class="ocr-reading-cell" title="蛋白质行（GB 28050 状态）">
+              <div class="ocr-reading-cell" title="蛋白质行（GB 28050 校验状态）">
                 <span class="status-dot ${dotOf('protein_row')}"></span>
                 <input type="text" data-field="protein_row" value="${esc(it.protein_row)}" placeholder="蛋白质 ... 克 ...%">
               </div>
-              <div class="ocr-reading-cell" title="钠行（GB 28050 状态）">
+              <div class="ocr-reading-cell" title="钠行（GB 28050 校验状态）">
                 <span class="status-dot ${dotOf('sodium_row')}"></span>
                 <input type="text" data-field="sodium_row" value="${esc(it.sodium_row)}" placeholder="钠 ... 毫克 ...%">
               </div>
             </div>
 
-            <textarea class="ocr-ing-textarea" rows="2" data-field="ingredients_text" placeholder="识别出的配料表（也可手动粘贴或点击右侧 VLM Check 补全）">${esc(it.ingredients_text)}</textarea>
+            <textarea class="ocr-ing-textarea" rows="2" data-field="ingredients_text" placeholder="识别出的配料表（也可手动粘贴或点击 VLM Check 自动补全）">${esc(it.ingredients_text)}</textarea>
 
-            ${it.vlmDiffNote ? `<div class="ocr-diff-note ${it.vlmDiffWarn ? 'warn' : ''}">${esc(it.vlmDiffNote)}</div>` : ''}
-          </div>
-
-          <div class="ocr-card-actions">
-            ${it.imageBase64 ? `
-              <button type="button" class="btn btn-sm ${it.needsVlmCheck ? 'btn-amber' : 'btn-ai'}" data-vlm-check="${esc(it.id)}" ${it.state === 'ocr_running' || it.state === 'vlm_running' ? 'disabled' : ''}>
-                ${it.state === 'vlm_running' ? '复核中…' : '✨ VLM Check'}
-              </button>
-            ` : ''}
-            <button type="button" class="btn btn-sm" data-remove-item="${esc(it.id)}">× 删除</button>
+            <div class="ocr-card-foot">
+              ${it.vlmDiffNote ? `<div class="ocr-diff-note ${it.vlmDiffWarn ? 'warn' : ''}">${esc(it.vlmDiffNote)}</div>` : '<span></span>'}
+              <div class="ocr-card-actions">
+                ${it.imageBase64 ? `
+                  <button type="button" class="btn btn-sm ${it.needsVlmCheck ? 'btn-amber' : 'btn-ai'}" data-vlm-check="${esc(it.id)}" ${it.state === 'ocr_running' || it.state === 'vlm_running' ? 'disabled' : ''}>
+                    ${SVG.spark}
+                    <span>${it.state === 'vlm_running' ? '复核中…' : 'VLM Check'}</span>
+                  </button>
+                ` : ''}
+                <button type="button" class="btn btn-sm btn-ghost" data-remove-item="${esc(it.id)}" title="移除此项">${SVG.trash}</button>
+              </div>
+            </div>
           </div>
         </div>
       `;
@@ -1353,7 +1430,7 @@
       });
       if (!res.ok) {
         item.state = 'ready';
-        item.vlmDiffNote = res.vlm_error || res.notice || '请先点击顶部「⚙ API 设置」填入阿里云通义千问 DashScope Key';
+        item.vlmDiffNote = res.vlm_error || res.notice || '请先点击顶部「API 设置」填入阿里云通义千问 DashScope Key';
         item.vlmDiffWarn = true;
         renderAdvItems();
         toast(item.vlmDiffNote);
@@ -1380,8 +1457,8 @@
       const changes = res.vlm_changes || [];
       const ms = res.elapsed_ms != null ? `${Math.round(res.elapsed_ms)}ms` : '';
       item.vlmDiffNote = changes.length
-        ? `✨ VLM 修正 ${changes.length} 项（${ms}）：${changes.join('；')}`
-        : `✨ VLM 核验一致（${ms}，无需修改）`;
+        ? `VLM 修正 ${changes.length} 项（${ms}）：${changes.join('；')}`
+        : `VLM 核验一致（${ms}，无需修改）`;
       item.vlmDiffWarn = false;
       renderAdvItems();
       toast(changes.length ? `VLM Check 已修正 ${changes.length} 项` : 'VLM Check 核验一致');
@@ -1398,15 +1475,16 @@
     const targets = advItems.filter((x) => Boolean(x.imageBase64));
     if (!targets.length) return toast('当前列表中没有待复核的图片');
     const btn = $('adv-vlm-all-btn');
+    const prevHtml = btn.innerHTML;
     btn.disabled = true;
     for (let i = 0; i < targets.length; i += 1) {
-      btn.textContent = `✨ VLM 复核中 (${i + 1}/${targets.length})…`;
+      btn.textContent = `VLM 复核中 (${i + 1}/${targets.length})…`;
       await runSingleVlmCheck(targets[i].id);
       if (targets[i].vlmDiffWarn && targets[i].vlmDiffNote.includes('API Key')) {
         break;
       }
     }
-    btn.textContent = '✨ 全部执行 VLM Check';
+    btn.innerHTML = prevHtml;
     btn.disabled = false;
   }
 
@@ -1475,7 +1553,7 @@
   function renderCompactPipeline(trace, llmUsed, llmSource) {
     const enginePill = $('adv-engine-pill');
     enginePill.textContent = llmUsed ? `LLM 增强 · ${llmSource || 'Qwen'}` : `离线知识库 · ${llmSource || 'offline_kb'}`;
-    enginePill.className = `pill ${llmUsed ? 'GREEN' : 'YELLOW'}`;
+    enginePill.className = `pill ${llmUsed ? 'GREEN' : 'NEUTRAL'}`;
 
     if (!trace || !trace.length) return;
     $('adv-pipeline').innerHTML = trace.map((step, idx) => {
@@ -1484,10 +1562,12 @@
         ? 'alert'
         : (st.includes('warn') || st.includes('repair') || st.includes('rescue') ? 'warn' : 'ok');
       const ms = step.elapsed_ms != null ? `${Number(step.elapsed_ms).toFixed(1)}ms` : '';
+      const num = String(idx + 1).padStart(2, '0');
       return `
-        ${idx > 0 ? '<span class="agent-arrow">→</span>' : ''}
+        ${idx > 0 ? '<span class="agent-connector"></span>' : ''}
         <span class="agent-pill ${cls}" title="${esc(step.summary || '')}">
-          ${idx + 1}. ${esc(step.agent_name || step.role || step.agent_id)}
+          <span class="step-dot"></span>
+          <span>${num} ${esc(step.agent_name || step.role || step.agent_id)}</span>
           ${ms ? `<small>${esc(ms)}</small>` : ''}
         </span>
       `;
@@ -1511,125 +1591,142 @@
     const auditBadgeTxt = audit.allergen_redline ? '过敏红线拦截' : (audit.repaired ? '已自动修正' : (audit.passed !== false ? 'PASS' : '发现风险'));
 
     return `
-      <div class="verdict-banner ${tl}">
-        <div class="verdict-score">
-          <b>${esc(res.score ?? '—')}</b>
-          <span>${esc(res.traffic_label || tl)}</span>
-        </div>
-        <div class="verdict-copy">
-          <h4>${esc(res.snack_name || '本次零食')} · ${esc(res.headline || '')}</h4>
-          <p>${esc(res.summary || '')}</p>
-        </div>
-      </div>
-
       ${hasRedline ? `
         <div class="allergen-banner">
-          <strong>🚨 过敏原红色警戒：已强制判定为红灯</strong>
-          命中声明过敏原：<b>${esc(allergenHits.join('、') || (audit.warnings || []).join('；'))}</b>
-        </div>
-      ` : ''}
-
-      ${eqs.length ? `
-        <div class="equiv-grid">
-          ${eqs.map((e) => `
-            <div class="equiv-card">
-              <div class="equiv-top"><span>${esc(e.icon || '•')}</span><span>${esc(e.label || '')}</span></div>
-              <div class="equiv-val">${esc(e.value || '')}</div>
-              <div class="equiv-detail">${esc(e.detail || '')}</div>
-            </div>
-          `).join('')}
-        </div>
-      ` : ''}
-
-      ${bullets.length ? `
-        <div style="margin-bottom:12px;">
-          <strong style="font-size:13.5px;display:block;margin-bottom:6px;">Agent 个体化建议</strong>
-          <ul class="advice-list">${bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
-        </div>
-      ` : ''}
-
-      ${alts.length ? `
-        <div class="alt-strip" style="margin-bottom:12px;">
-          <strong>更适合你的替代选择：</strong>
-          <div class="alt-tags">${alts.map((a) => `<span class="alt-tag">${esc(a)}</span>`).join('')}</div>
-        </div>
-      ` : ''}
-
-      <div style="margin-top:12px;">
-        <div class="inline-bar" style="justify-content:space-between;margin-bottom:8px;">
-          <strong style="font-size:13.5px;">配料表逐项风险拆解（纯净度 ${esc(ing.purity_score ?? '—')}/100）</strong>
-          <span class="sub-copy" style="margin:0;">共解析 ${esc(ing.count ?? items.length)} 项配料</span>
-        </div>
-        ${top3.length ? `
-          <div class="top3-box">
-            <strong>GB 7718 主力前三位：</strong>${top3.map((t, i) => `<b>${i + 1}. ${esc(t)}</b>`).join(' → ')}
-            ${ing.top3_warning ? `<div style="margin-top:4px;color:var(--amber);font-weight:600;">⚠️ ${esc(ing.top3_warning)}</div>` : ''}
+          ${SVG.alert}
+          <div>
+            <strong>过敏原红色警戒：已强制判定为红灯</strong>
+            命中声明过敏原：<b>${esc(allergenHits.join('、') || (audit.warnings || []).join('；'))}</b>
           </div>
-        ` : ''}
-        ${items.length ? `
-          <div class="ing-chips">
-            ${items.map((it) => {
-              const rl = String(it.risk_level || 'safe').toLowerCase();
-              const meta = RISK_CN[rl] || RISK_CN.safe;
-              return `
-                <div class="ing-chip ${esc(rl)}">
-                  <div class="ing-chip-head">
-                    <span>#${esc(it.rank ?? '')} ${esc(it.name || '')}</span>
-                    <span class="pill ${meta.pill}" style="font-size:10.5px;padding:1px 6px;">${meta.label}</span>
-                    ${it.standard_ref ? `<span class="kb-ref">${esc(it.standard_ref)}</span>` : ''}
-                  </div>
-                  ${it.explanation ? `<div class="ing-chip-desc">${esc(it.explanation)}</div>` : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        ` : '<p class="sub-copy">暂无配料表文字；可在第 2 栏点击「VLM Check」自动提取包装配料表，或手动粘贴后重新生成。</p>'}
-      </div>
+        </div>
+      ` : ''}
 
-      <details class="adv-subdetails">
-        <summary>
-          <span>国标知识库出处引用（RAG Citations · ${cits.length} 条）与安全审计回执</span>
-          <span class="pill ${auditBadgeCls}">${auditBadgeTxt}</span>
-        </summary>
-        <div style="margin-top:10px;">
-          ${cits.length ? `
-            <div class="kb-list" style="margin-bottom:10px;">
-              ${cits.map((c) => `
-                <div class="kb-item">
-                  <div class="kb-item-head">
-                    <strong>${esc(c.title || c.doc_id || '')}</strong>
-                    ${c.standard_ref ? `<span class="kb-ref">${esc(c.standard_ref)}</span>` : ''}
-                  </div>
-                  <div>${esc(c.snippet || '')}</div>
+      <div class="verdict-hero ${tl}">
+        ${renderScoreRing(res.score, tl, res.traffic_label || tl)}
+        <div class="verdict-right">
+          <h4>${esc(res.snack_name || '本次零食')} · ${esc(res.headline || '')}</h4>
+          <p>${esc(res.summary || '')}</p>
+          ${eqs.length ? `
+            <div class="equiv-grid">
+              ${eqs.map((e) => `
+                <div class="equiv-card">
+                  <div class="equiv-top">${equivSvgFor(e.label)}<span>${esc(e.label || '')}</span></div>
+                  <div class="equiv-val">${esc(e.value || '')}</div>
+                  <div class="equiv-detail">${esc(e.detail || '')}</div>
                 </div>
               `).join('')}
             </div>
           ` : ''}
-          ${(audit.checks || []).length ? `
-            <div class="audit-checks">
-              ${audit.checks.map((ck) => {
-                const ok = ck.passed !== false && ck.ok !== false && ck.status !== 'FAIL';
+        </div>
+      </div>
+
+      <div class="advice-ing-grid">
+        <div class="sub-card">
+          <div class="sub-card-head">
+            <h5>个体化行动建议</h5>
+            <span class="pill NEUTRAL">${bullets.length} 条</span>
+          </div>
+          ${bullets.length ? `
+            <ol class="advice-list">
+              ${bullets.map((b, i) => `<li><span class="advice-idx">${i + 1}</span><span>${esc(b)}</span></li>`).join('')}
+            </ol>
+          ` : '<p class="sub-copy">暂无额外建议。</p>'}
+
+          ${alts.length ? `
+            <div class="alt-strip">
+              <span>更契合当前画像的替代选择</span>
+              <div class="alt-tags">${alts.map((a) => `<span class="alt-tag">${esc(a)}</span>`).join('')}</div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="sub-card">
+          <div class="sub-card-head">
+            <h5>配料表逐项风险拆解</h5>
+            <span class="pill ${hasRedline ? 'RED' : ((ing.purity_score ?? 0) >= 75 ? 'GREEN' : 'YELLOW')}">纯净度 ${esc(ing.purity_score ?? '—')}/100</span>
+          </div>
+          ${top3.length ? `
+            <div class="top3-box">
+              <strong>GB 7718 主力前三位：</strong>${top3.map((t, i) => `<b>${i + 1}. ${esc(t)}</b>`).join(' → ')}
+              ${ing.top3_warning ? `<div style="margin-top:4px;color:var(--amber);font-weight:600;">留意：${esc(ing.top3_warning)}</div>` : ''}
+            </div>
+          ` : ''}
+          ${items.length ? `
+            <div class="ing-chips">
+              ${items.map((it) => {
+                const rl = String(it.risk_level || 'safe').toLowerCase();
+                const meta = RISK_CN[rl] || RISK_CN.safe;
                 return `
-                  <div class="audit-row">
-                    <span><b>${esc(ck.name || ck.rule || '审计项')}</b> — ${esc(ck.detail || ck.message || '')}</span>
-                    <span class="pill ${ok ? 'GREEN' : 'RED'}">${ok ? 'PASS' : '拦截/修正'}</span>
+                  <div class="ing-chip ${esc(rl)}" title="${esc(it.explanation || '')}">
+                    <div class="ing-chip-head">
+                      <span>#${esc(it.rank ?? '')} ${esc(it.name || '')}</span>
+                      <span class="pill ${meta.pill}" style="font-size:10.5px;padding:1px 6px;">${meta.label}</span>
+                      ${it.standard_ref ? `<span class="kb-ref">${esc(it.standard_ref)}</span>` : ''}
+                    </div>
+                    ${it.explanation ? `<div class="ing-chip-desc">${esc(it.explanation)}</div>` : ''}
                   </div>
                 `;
               }).join('')}
             </div>
-          ` : ''}
-          ${res.notice ? `<div class="audit-notice">${esc(res.notice)}</div>` : ''}
+          ` : '<p class="sub-copy">暂无配料表文字；可在第 02 步点击 VLM Check 自动提取包装配料表，或手动粘贴后重新生成。</p>'}
         </div>
-      </details>
+      </div>
+
+      <div class="adv-subdetails-row">
+        <details class="adv-subdetails">
+          <summary>
+            <span>国标知识库依据（RAG · ${cits.length} 条）</span>
+            ${SVG.chevron}
+          </summary>
+          <div style="margin-top:10px;">
+            ${cits.length ? `
+              <div class="kb-list">
+                ${cits.map((c) => `
+                  <div class="kb-item">
+                    <div class="kb-item-head">
+                      <strong>${esc(c.title || c.doc_id || '')}</strong>
+                      ${c.standard_ref ? `<span class="kb-ref">${esc(c.standard_ref)}</span>` : ''}
+                    </div>
+                    <div>${esc(c.snippet || '')}</div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : '<p class="sub-copy">暂无额外引用条款。</p>'}
+          </div>
+        </details>
+
+        <details class="adv-subdetails">
+          <summary>
+            <span>安全审计回执（Agent 04）</span>
+            <span class="pill ${auditBadgeCls}">${auditBadgeTxt}</span>
+          </summary>
+          <div style="margin-top:10px;">
+            ${(audit.checks || []).length ? `
+              <div class="audit-checks">
+                ${audit.checks.map((ck) => {
+                  const ok = ck.passed !== false && ck.ok !== false && ck.status !== 'FAIL';
+                  return `
+                    <div class="audit-row">
+                      <span><b>${esc(ck.name || ck.rule || '审计项')}</b> — ${esc(ck.detail || ck.message || '')}</span>
+                      <span class="pill ${ok ? 'GREEN' : 'RED'}">${ok ? 'PASS' : '拦截/修正'}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+            ${res.notice ? `<div class="audit-notice">${esc(res.notice)}</div>` : ''}
+          </div>
+        </details>
+      </div>
     `;
   }
 
   async function runAgentAdvice() {
     if (!advItems.length) {
-      return toast('请先在第 2 栏上传至少 1 张包装图，或从右上角选择一个演示文字样例');
+      return toast('请先在第 02 步上传至少 1 张包装图，或从右上角选择一个演示文字样例');
     }
     const btn = $('adv-run-btn');
-    const prevTxt = btn.textContent;
+    const prevHtml = btn.innerHTML;
     btn.disabled = true;
     btn.textContent = 'Agent 正在生成建议…';
 
@@ -1649,7 +1746,6 @@
         $('adv-result-stage').innerHTML = buildSingleAdvisoryHtml(res);
         toast(`建议已生成：${res.traffic_label || res.traffic_light}（${res.score} 分）`);
       } else {
-        // Batch mode (>=2 snacks): run advisory per snack, rank, and compare top-2 via /api/agent/pk
         const payloads = advItems.map(buildSnackPayloadFromItem);
         const results = [];
         for (let i = 0; i < payloads.length; i += 1) {
@@ -1662,7 +1758,6 @@
           results.push({ payload: payloads[i], adv: r });
         }
 
-        // Rank: non-allergen first, then score desc
         results.sort((a, b) => {
           const aRed = a.adv.safety_audit?.allergen_redline ? 1 : 0;
           const bRed = b.adv.safety_audit?.allergen_redline ? 1 : 0;
@@ -1681,8 +1776,8 @@
               llm_config: llmCfg
             });
             pkHtml = `
-              <div style="margin-top:8px;font-size:12.6px;color:#1b4332;">
-                <strong>Top-2 深度 PK：</strong>${esc(pk.reason || '')}
+              <div style="margin-top:8px;font-size:12.6px;color:var(--ink-secondary);">
+                <strong>前两名深度对比：</strong>${esc(pk.reason || '')}
               </div>
             `;
           } catch (_) {
@@ -1696,14 +1791,15 @@
         const bannerHtml = safeRanked.length
           ? `
             <div class="batch-rank-banner">
-              <h4>🏆 批量优选冠军：${esc(safeRanked[0].adv.snack_name)}（${esc(safeRanked[0].adv.score)} 分 · ${esc(safeRanked[0].adv.traffic_label)}）</h4>
-              <div style="font-size:13px;">共对比 <b>${results.length}</b> 款零食${results.length - safeRanked.length > 0 ? `，已自动排除 <b>${results.length - safeRanked.length}</b> 款触发过敏原红线的产品` : ''}。</div>
+              <h4>${SVG.award}<span>批量优选第 1 名：${esc(safeRanked[0].adv.snack_name)}（${esc(safeRanked[0].adv.score)} 分 · ${esc(safeRanked[0].adv.traffic_label)}）</span></h4>
+              <div style="font-size:13px;color:var(--ink-secondary);">共对比 <b>${results.length}</b> 款零食${results.length - safeRanked.length > 0 ? `，已自动排除 <b>${results.length - safeRanked.length}</b> 款触发过敏原红线的产品` : ''}。</div>
               ${pkHtml}
             </div>
           `
           : `
             <div class="allergen-banner">
-              <strong>🚨 批量检测警示：本次全部 ${results.length} 款零食均命中您的过敏原红线，均不建议食用！</strong>
+              ${SVG.alert}
+              <div><strong>批量检测警示：本次全部 ${results.length} 款零食均命中您的过敏原红线，均不建议食用。</strong></div>
             </div>
           `;
 
@@ -1711,17 +1807,20 @@
           const r = entry.adv;
           const isRedline = Boolean(r.safety_audit?.allergen_redline);
           const cls = isRedline ? 'blocked' : (idx === 0 ? 'best' : '');
-          const rankLabel = isRedline ? '🚨 过敏剔除' : (idx === 0 ? '🥇 最推荐' : `#${idx + 1}`);
+          const rankHtml = isRedline
+            ? '<span class="pill RED">过敏剔除</span>'
+            : `<span class="rank-tag ${idx === 0 ? 'top' : ''}">#${idx + 1}</span>`;
           return `
             <details class="batch-item-details ${cls}" ${idx === 0 ? 'open' : ''}>
               <summary class="batch-item-summary">
                 <div class="inline-bar">
-                  <strong>${rankLabel} · ${esc(r.snack_name)}</strong>
+                  ${rankHtml}
+                  <strong>${esc(r.snack_name)}</strong>
                   <span class="pill ${esc(r.traffic_light || 'YELLOW')}">${esc(r.traffic_label || r.traffic_light)} · ${esc(r.score)} 分</span>
                 </div>
-                <span class="sub-copy" style="margin:0;">${esc(r.headline || '')}（点击展开详情）</span>
+                <span class="sub-copy" style="margin:0;">${esc(r.headline || '')}</span>
               </summary>
-              <div style="margin-top:12px;">${buildSingleAdvisoryHtml(r)}</div>
+              <div style="margin-top:14px;">${buildSingleAdvisoryHtml(r)}</div>
             </details>
           `;
         }).join('');
@@ -1734,7 +1833,7 @@
       toast('生成失败：' + err.message);
     } finally {
       btn.disabled = false;
-      btn.textContent = prevTxt;
+      btn.innerHTML = prevHtml;
     }
   }
 
@@ -1747,7 +1846,7 @@
       const res = await api('agent/test-qwen', { llm_config: getLlmConfig() });
       out.className = `result-box ${res.ok ? '' : 'warn'}`;
       out.innerHTML = `
-        <strong>${res.ok ? '✓ 连通性测试通过' : '⚠️ 连通性未通过'}</strong>
+        <strong>${res.ok ? '连通性测试通过' : '连通性未通过'}</strong>
         （${esc(res.provider || '')} · 文本 <code>${esc(res.model || '—')}</code> · 视觉 <code>${esc(res.vlm_model || '—')}</code>${res.elapsed_ms != null ? ` · ${Number(res.elapsed_ms).toFixed(0)} ms` : ''}）<br>
         ${esc(res.message || '')}
       `;
@@ -1818,7 +1917,7 @@
     if (!currentItem) return;
     const btn = $('v-vlm-rescue-btn');
     const out = $('v-vlm-out');
-    const prevTxt = btn.textContent;
+    const prevHtml = btn.innerHTML;
     btn.disabled = true;
     btn.textContent = 'Qwen-VL 复核中…';
     out.hidden = false;
@@ -1836,7 +1935,7 @@
         out.innerHTML = `
           <div class="result-box warn">
             <strong>Qwen-VL 外援尚未配置（已检出疑难原因：${reasons || '存在待核对行'}）</strong><br>
-            ${esc(res.detail || '请先在 AI 营养顾问 →「⚙ API 设置」填入通义千问 DashScope Key。')}
+            ${esc(res.detail || '请先在 AI 营养顾问 →「API 设置」填入通义千问 DashScope Key。')}
             <div style="margin-top:8px;">
               <button type="button" class="btn btn-sm" id="v-goto-vlm-cfg">前往配置通义千问 Key →</button>
             </div>
@@ -1889,7 +1988,7 @@
       out.innerHTML = `<div class="result-box warn">Qwen-VL 外援复核失败：${esc(err.message)}</div>`;
     } finally {
       btn.disabled = false;
-      btn.textContent = prevTxt;
+      btn.innerHTML = prevHtml;
     }
   }
 
@@ -2057,9 +2156,14 @@
     new ResizeObserver(drawVerifyBoxes).observe($('v-img'));
     $('v-load-example').addEventListener('click', loadVerifyExample);
     $('v-vlm-rescue-btn').addEventListener('click', runVerifyVlmRescue);
-    $('v-queue-refresh-btn').addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
+    $('v-queue-toggle-btn').addEventListener('click', () => {
+      const body = $('v-queue-body');
+      const btn = $('v-queue-toggle-btn');
+      const expanded = btn.getAttribute('aria-expanded') !== 'false';
+      btn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+      body.hidden = expanded;
+    });
+    $('v-queue-refresh-btn').addEventListener('click', () => {
       refreshStatus();
     });
     $('v-send-advisor-btn').addEventListener('click', () => {
