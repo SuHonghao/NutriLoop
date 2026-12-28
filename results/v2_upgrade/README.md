@@ -69,6 +69,8 @@
 
 ## 四、目录文件清单
 
+- [`fig_v25_l40_summary.png`](fig_v25_l40_summary.png) / [`.svg`](fig_v25_l40_summary.svg)：300 DPI 双联对比图（左：全周期演进与 L40 本地 `Qwen2.5-VL-7B` 难例救场 `16.67% → 95.14% → 95.83% / 99.31%`；右：Lab 4 NVIDIA L40 `R3_feedback` ONNX FP32/FP16 压缩与加速）；
+- [`ui_advisor_v28.png`](ui_advisor_v28.png) / [`ui_evolution_v28.png`](ui_evolution_v28.png)：V2.8.1 极简展示工作台实机截图（「AI 营养顾问」3 栏顺序流与「进化效果对比」一屏极简看板）；
 - [`v2_onnx_benchmark.csv`](v2_onnx_benchmark.csv)：`R3_feedback` Native vs ONNX FP32 vs ONNX FP16 的 L40 压缩率、加速比与精度汇总 CSV（可直接导入报告表格）；
 - [`v2_onnx_benchmark.json`](v2_onnx_benchmark.json)：Lab 4 ONNX L40 完整机器可读评测明细（含分阶段体积、分条件/分商品指标与 Showcase UI 兼容字段）；
 - [`v2_vlm_cascade_report.json`](v2_vlm_cascade_report.json)：本地 `Qwen2.5-VL-7B-Instruct` 对 V2 5 张失败实拍图 / 7 个失败行的逐行救场明细，以及 `R3_feedback + Qwen2.5-VL` 48 图全量级联汇总；

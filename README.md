@@ -7,7 +7,7 @@
 
 ## 快速导航
 
-- **[课程大作业完整报告（Word 版，含 V2 95.14% 突破章节与独立首页）](docs/deliverables/NutriLoop_大作业报告.docx)** · [独立首页（1 页）](docs/deliverables/NutriLoop_大作业报告_独立首页.docx) · **[答辩汇报 PPT（11 页精简版）](docs/deliverables/NutriLoop_答辩汇报.pptx)**
+- **[课程大作业完整报告（Word 版，21 页 · 含 V2 95.14% 与 V2.5–V2.8.1 L40 实测）](docs/deliverables/NutriLoop_大作业报告.docx)** · [独立首页（1 页）](docs/deliverables/NutriLoop_大作业报告_独立首页.docx) · **[答辩汇报 PPT（6 页精华版）](docs/deliverables/NutriLoop_答辩汇报.pptx)**
 - **[V2 两阶段高精度扩容版实验结果（`locked_test` 95.14% / `val_fixed` 100.00%）](results/v2_scale/README.md)**
 - **[V2.5 CloudStudio L40 实测报告（ONNX 2.19×–2.25× 加速 + Qwen2.5-VL 难例救场 99.31% 读数 + 4-Agent 68 条知识库）](results/v2_upgrade/README.md)**
 - **[R1–R3 等预算闭环对照与 ONNX 完整报告（Markdown 版）](docs/results_r1_r3.md)**

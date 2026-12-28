@@ -458,6 +458,7 @@
   let evoData = null;
   let evoFilter = 'star';
   let evoFilteredCases = [];
+  let evoZoomMode = 'focus';
   const COND_CN = { clear: '清晰', glare: '局部反光', low_light: '弱光', tilt: '斜拍' };
   const ROW_COLORS = { energy_row: '#0f766e', protein_row: '#2563eb', sodium_row: '#d97706' };
 
@@ -637,35 +638,227 @@
     renderEvoCompare();
   }
 
-  function buildBoxSvg(item, modelVer) {
+  function computeEvoViewBox(item, leftVer, rightVer) {
     const [W, H] = item.canvas || [640, 480];
+    const [origW, origH] = item.photo_size || [W, H];
+    const gtRows = item.gt_rows || [];
+
+    if (!item.has_photo || evoZoomMode === 'full' || !gtRows.length) {
+      return { vx: 0, vy: 0, vw: W, vh: H, origW, origH, zoomed: false };
+    }
+
+    let gtX0 = Infinity;
+    let gtY0 = Infinity;
+    let gtX1 = -Infinity;
+    let gtY1 = -Infinity;
+    gtRows.forEach((r) => {
+      const [x0, y0, x1, y1] = r.bbox || [0, 0, 0, 0];
+      gtX0 = Math.min(gtX0, x0);
+      gtY0 = Math.min(gtY0, y0);
+      gtX1 = Math.max(gtX1, x1);
+      gtY1 = Math.max(gtY1, y1);
+    });
+    const gtW = Math.max(40, gtX1 - gtX0);
+    const gtH = Math.max(40, gtY1 - gtY0);
+
+    // Reasonable clamp zone around GT so outlier false-positive boxes don't zoom all the way out
+    const limX0 = Math.max(0, gtX0 - gtW * 0.65);
+    const limX1 = Math.min(W, gtX1 + gtW * 0.65);
+    const limY0 = Math.max(0, gtY0 - gtH * 0.85);
+    const limY1 = Math.min(H, gtY1 + gtH * 0.85);
+
+    let x0 = gtX0;
+    let y0 = gtY0;
+    let x1 = gtX1;
+    let y1 = gtY1;
+
+    [leftVer, rightVer].forEach((ver) => {
+      const preds = item.by_model?.[ver]?.predictions || [];
+      preds.forEach((p) => {
+        const [bx0, by0, bx1, by1] = p.bbox || [0, 0, 0, 0];
+        const cx = (bx0 + bx1) / 2;
+        const cy = (by0 + by1) / 2;
+        if (cx >= limX0 && cx <= limX1 && cy >= limY0 && cy <= limY1) {
+          x0 = Math.min(x0, Math.max(limX0, bx0));
+          y0 = Math.min(y0, Math.max(limY0, by0));
+          x1 = Math.max(x1, Math.min(limX1, bx1));
+          y1 = Math.max(y1, Math.min(limY1, by1));
+        }
+      });
+    });
+
+    const rw = Math.max(40, x1 - x0);
+    const rh = Math.max(40, y1 - y0);
+    const padX = Math.max(48, rw * 0.28);
+    const padY = Math.max(48, rh * 0.45);
+    let vx0 = x0 - padX;
+    let vy0 = y0 - padY;
+    let vx1 = x1 + padX;
+    let vy1 = y1 + padY;
+
+    // Keep clean readable landscape aspect ratio (1.30 .. 2.05) inside container
+    let vw = vx1 - vx0;
+    let vh = vy1 - vy0;
+    const minRatio = 1.32;
+    const maxRatio = 2.05;
+    if (vw / vh < minRatio) {
+      const targetW = Math.min(W, vh * minRatio);
+      const cx = (vx0 + vx1) / 2;
+      vx0 = cx - targetW / 2;
+      vx1 = cx + targetW / 2;
+      vw = vx1 - vx0;
+    } else if (vw / vh > maxRatio) {
+      const targetH = Math.min(H, vw / maxRatio);
+      const cy = (vy0 + vy1) / 2;
+      vy0 = cy - targetH / 2;
+      vy1 = cy + targetH / 2;
+      vh = vy1 - vy0;
+    }
+
+    // Clamp cleanly to [0..W, 0..H] preserving crop size where possible
+    if (vx0 < 0) {
+      vx1 = Math.min(W, vx1 - vx0);
+      vx0 = 0;
+    }
+    if (vx1 > W) {
+      vx0 = Math.max(0, vx0 - (vx1 - W));
+      vx1 = W;
+    }
+    if (vy0 < 0) {
+      vy1 = Math.min(H, vy1 - vy0);
+      vy0 = 0;
+    }
+    if (vy1 > H) {
+      vy0 = Math.max(0, vy0 - (vy1 - H));
+      vy1 = H;
+    }
+
+    return {
+      vx: Math.round(vx0),
+      vy: Math.round(vy0),
+      vw: Math.max(60, Math.round(vx1 - vx0)),
+      vh: Math.max(60, Math.round(vy1 - vy0)),
+      origW,
+      origH,
+      zoomed: true,
+    };
+  }
+
+  function svgPillLabel(x, y, text, { bg, fg, stroke = null, fontSize = 14, strokeW = 1, align = 'left' }) {
+    // Approximate visual width: CJK char ~1.0em, ASCII char ~0.6em
+    let emUnits = 0;
+    for (const ch of text) {
+      emUnits += ch.charCodeAt(0) > 127 ? 1.02 : 0.60;
+    }
+    const padX = fontSize * 0.42;
+    const h = fontSize * 1.42;
+    const w = emUnits * fontSize + padX * 2;
+    const rx = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+    const ry = y;
+    const r = Math.min(h / 2, fontSize * 0.34);
+    const strokeAttr = stroke ? `stroke="${stroke}" stroke-width="${strokeW.toFixed(1)}"` : '';
+    return `
+      <g class="evo-svg-tag">
+        <rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r.toFixed(1)}" fill="${bg}" ${strokeAttr}/>
+        <text x="${(rx + padX).toFixed(1)}" y="${(ry + h * 0.72).toFixed(1)}" font-size="${fontSize.toFixed(1)}" fill="${fg}" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif">${esc(text)}</text>
+      </g>
+    `;
+  }
+
+  function buildBoxSvg(item, modelVer, vb) {
+    const [W, H] = item.canvas || [640, 480];
+    const { vx, vy, vw, vh, origW, origH } = vb || { vx: 0, vy: 0, vw: W, vh: H, origW: W, origH: H };
     const mData = item.by_model?.[modelVer] || { predictions: [], details: {}, correct: 0 };
+    const hasPhoto = Boolean(item.has_photo && item.photo_url);
+
+    const strokeW = Math.max(2, vw * 0.0042);
+    const predStrokeW = Math.max(2.6, vw * 0.0052);
+    const dashA = (vw * 0.014).toFixed(1);
+    const dashB = (vw * 0.0085).toFixed(1);
+    const fontSize = Math.max(12, vw * 0.022);
+    const pillH = fontSize * 1.42;
+    const gap = Math.max(3, vw * 0.004);
+
     const gtRects = (item.gt_rows || []).map((r) => {
       const [x0, y0, x1, y1] = r.bbox;
       const col = ROW_COLORS[r.row_label] || '#334155';
+      const rw = Math.max(4, x1 - x0);
+      const rh = Math.max(4, y1 - y0);
+      const gtText = `GT:${NAMES[r.row_label] || r.row_label}`;
+      const gtFont = fontSize * 0.86;
+      const gtH = gtFont * 1.42;
+      let gtEm = 0;
+      for (const ch of gtText) gtEm += ch.charCodeAt(0) > 127 ? 1.02 : 0.60;
+      const gtW = gtEm * gtFont + gtFont * 0.84;
+      const fitsLeft = (x0 - gap - gtW) >= (vx + gap);
+      const tagX = fitsLeft ? (x0 - gap) : x0;
+      const tagY = fitsLeft
+        ? Math.max(vy + gap, Math.min(vy + vh - gtH - gap, y0 + (rh - gtH) / 2))
+        : ((y0 - gtH - gap) >= vy ? (y0 - gtH - gap) : (y0 + gap));
+      const halo = hasPhoto
+        ? `<rect x="${x0}" y="${y0}" width="${rw}" height="${rh}" fill="none" stroke="#ffffff" stroke-opacity="0.80" stroke-width="${(strokeW * 1.85).toFixed(1)}" stroke-dasharray="${dashA} ${dashB}"/>`
+        : '';
       return `
-        <rect x="${x0}" y="${y0}" width="${Math.max(4, x1 - x0)}" height="${Math.max(4, y1 - y0)}"
-              fill="none" stroke="${col}" stroke-width="${Math.max(2, W / 240)}" stroke-dasharray="10 6" opacity="0.65"/>
-        <text x="${x0 + 4}" y="${Math.max(18, y0 - 6)}" font-size="${Math.max(14, W / 38)}" fill="${col}" font-weight="600">GT:${NAMES[r.row_label]}</text>
+        ${halo}
+        <rect x="${x0}" y="${y0}" width="${rw}" height="${rh}"
+              fill="none" stroke="${col}" stroke-width="${strokeW.toFixed(1)}" stroke-dasharray="${dashA} ${dashB}" opacity="0.92"/>
+        ${svgPillLabel(tagX, tagY, gtText, {
+          bg: 'rgba(255,255,255,0.94)',
+          fg: col,
+          stroke: col,
+          fontSize: gtFont,
+          strokeW: Math.max(1, strokeW * 0.45),
+          align: fitsLeft ? 'right' : 'left',
+        })}
       `;
     }).join('');
 
     const predRects = (mData.predictions || []).map((p) => {
       const [x0, y0, x1, y1] = p.bbox;
-      const col = ROW_COLORS[p.row_label] || '#111';
+      const col = ROW_COLORS[p.row_label] || '#0f172a';
+      const rw = Math.max(4, x1 - x0);
+      const rh = Math.max(4, y1 - y0);
       const conf = p.det_conf != null ? ` ${(p.det_conf * 100).toFixed(0)}%` : '';
+      const tagY = (y1 + gap + pillH) <= (vy + vh) ? (y1 + gap) : Math.max(vy + gap, y0 - pillH - gap);
+      const halo = hasPhoto
+        ? `<rect x="${x0}" y="${y0}" width="${rw}" height="${rh}" fill="none" stroke="#ffffff" stroke-opacity="0.72" stroke-width="${(predStrokeW * 1.65).toFixed(1)}"/>`
+        : '';
       return `
-        <rect x="${x0}" y="${y0}" width="${Math.max(4, x1 - x0)}" height="${Math.max(4, y1 - y0)}"
-              fill="${col}" fill-opacity="0.16" stroke="${col}" stroke-width="${Math.max(3, W / 180)}"/>
-        <text x="${x0 + 6}" y="${y1 + Math.max(16, W / 36)}" font-size="${Math.max(14, W / 40)}" fill="#111827" font-weight="700">${esc(NAMES[p.row_label] || p.row_label)}${conf}</text>
+        ${halo}
+        <rect x="${x0}" y="${y0}" width="${rw}" height="${rh}"
+              fill="${col}" fill-opacity="${hasPhoto ? '0.18' : '0.15'}" stroke="${col}" stroke-width="${predStrokeW.toFixed(1)}"/>
+        ${svgPillLabel(x1, tagY, `${NAMES[p.row_label] || p.row_label}${conf}`, {
+          bg: col,
+          fg: '#ffffff',
+          stroke: hasPhoto ? 'rgba(255,255,255,0.85)' : null,
+          fontSize: fontSize * 0.92,
+          strokeW: Math.max(1, strokeW * 0.42),
+          align: 'right',
+        })}
       `;
     }).join('');
 
+    const bgLayer = hasPhoto
+      ? `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#0f172a"/>
+         <image href="${esc(item.photo_url)}" x="0" y="0" width="${origW}" height="${origH}" preserveAspectRatio="none" />`
+      : `<rect width="${W}" height="${H}" fill="#f8fafc"/>`;
+
+    const emptyBanner = !predRects
+      ? svgPillLabel(vx + vw / 2, vy + vh / 2 - fontSize * 0.9, '未检出有效目标框（全部漏检）', {
+          bg: 'rgba(185,28,28,0.92)',
+          fg: '#ffffff',
+          stroke: 'rgba(255,255,255,0.85)',
+          fontSize: fontSize * 1.08,
+          strokeW: Math.max(1.2, strokeW * 0.5),
+          align: 'center',
+        })
+      : '';
+
     return `
-      <svg viewBox="0 0 ${W} ${H}" class="evo-svg-box" role="img" aria-label="${esc(modelVer)} 检测框示意图">
-        <rect width="${W}" height="${H}" fill="#f8fafc"/>
+      <svg viewBox="${vx} ${vy} ${vw} ${vh}" class="evo-svg-box ${hasPhoto ? 'has-photo' : ''}" role="img" aria-label="${esc(modelVer)} 检测框示意图">
+        ${bgLayer}
         ${gtRects}
-        ${predRects || `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="${Math.max(20, W / 26)}" fill="#b43225" font-weight="700">未检出有效目标框（全部漏检）</text>`}
+        ${predRects || emptyBanner}
       </svg>
     `;
   }
@@ -678,6 +871,7 @@
     const rightVer = $('evo-right-model').value || 'R3_feedback';
     const leftM = item.by_model?.[leftVer] || { correct: 0, predictions: [], details: {} };
     const rightM = item.by_model?.[rightVer] || { correct: 0, predictions: [], details: {} };
+    const vb = computeEvoViewBox(item, leftVer, rightVer);
 
     const findPredText = (mObj, lbl) => {
       const matches = (mObj.predictions || []).filter((p) => p.row_label === lbl);
@@ -691,22 +885,42 @@
         + (det.nrv_caught ? ' <span class="pill YELLOW">NRV% 捕获</span>' : '');
     };
 
+    const leftCaption = item.has_photo
+      ? '实拍脱敏原图 · 虚线框 = 实拍真值 (GT) · 实心框 = 模型预测框'
+      : '本机未挂载实拍原图，当前展示脱敏坐标框 · 虚线框 = 实拍真值 (GT) · 实心框 = 模型预测框';
+
+    const photoBarHtml = item.has_photo
+      ? `
+        <div class="evo-photo-bar">
+          <div class="evo-photo-meta">
+            <span class="evo-photo-dot"></span>
+            <span>已加载脱敏实拍原图 <strong>${esc(item.image_id)}.png</strong>（${vb.origW}×${vb.origH} px · ${esc(COND_CN[item.condition] || item.condition)}）</span>
+          </div>
+          <div class="evo-zoom-toggle" role="group" aria-label="视角切换">
+            <button type="button" class="tab-pill ${evoZoomMode === 'focus' ? 'active' : ''}" data-evo-zoom="focus">聚焦营养表</button>
+            <button type="button" class="tab-pill ${evoZoomMode === 'full' ? 'active' : ''}" data-evo-zoom="full">查看全图</button>
+          </div>
+        </div>
+      `
+      : '';
+
     $('evo-compare-stage').innerHTML = `
+      ${photoBarHtml}
       <div class="evo-stage-grid">
         <div class="evo-card">
           <div class="panel-head" style="margin-bottom:8px;">
             <strong>${esc(leftVer)}</strong>
             <span class="pill ${leftM.correct === 3 ? 'GREEN' : leftM.correct === 0 ? 'RED' : 'YELLOW'}">读对 ${leftM.correct}/3 行</span>
           </div>
-          ${buildBoxSvg(item, leftVer)}
-          <div style="font-size:11.5px;color:var(--ink-soft);margin-top:6px;">虚线框 = 实拍真值框 (GT) · 实心框 = 模型预测框（脱敏隔离，不展示测试原片）</div>
+          ${buildBoxSvg(item, leftVer, vb)}
+          <div style="font-size:11.5px;color:var(--ink-soft);margin-top:6px;">${leftCaption}</div>
         </div>
         <div class="evo-card">
           <div class="panel-head" style="margin-bottom:8px;">
             <strong>${esc(rightVer)}</strong>
             <span class="pill ${rightM.correct === 3 ? 'GREEN' : rightM.correct === 0 ? 'RED' : 'YELLOW'}">读对 ${rightM.correct}/3 行</span>
           </div>
-          ${buildBoxSvg(item, rightVer)}
+          ${buildBoxSvg(item, rightVer, vb)}
           <div style="font-size:11.5px;color:var(--ink-soft);margin-top:6px;">商品 ${esc(item.product_id)} · 拍摄条件：<b>${esc(COND_CN[item.condition] || item.condition)}</b> · 净提升 ${rightM.correct - leftM.correct >= 0 ? '+' : ''}${rightM.correct - leftM.correct} 行</div>
         </div>
       </div>
@@ -743,6 +957,16 @@
         </tbody>
       </table>
     `;
+
+    $('evo-compare-stage').querySelectorAll('[data-evo-zoom]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.evoZoom === 'full' ? 'full' : 'focus';
+        if (nextMode !== evoZoomMode) {
+          evoZoomMode = nextMode;
+          renderEvoCompare();
+        }
+      });
+    });
   }
 
   /* =========================================================================

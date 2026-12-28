@@ -13,6 +13,7 @@ import json
 import mimetypes
 import os
 from pathlib import Path
+import re
 import sys
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -45,11 +46,55 @@ store.init_db(DEMO_ROOT)
 
 _ORCHESTRATOR = None
 _EVOLUTION_CACHE = None
+_EVOLUTION_CACHE_KEY = None
+_EVOLUTION_IMAGE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{2,40}$")
 _DEMO_DEPLOY = {"current": "R3_feedback", "previous": "R0"}
 _MODEL_ORDER = (
     "R0", "R1_feedback", "R1_random", "R2_feedback", "R2_random",
     "R3_feedback", "R3_random", "R0__fp32", "R0__fp16",
 )
+
+
+def _resolve_evolution_image(image_id: str) -> Path | None:
+    """按优先级查找本地脱敏实拍评测原图（严格防路径穿越）。"""
+    if not image_id or not _EVOLUTION_IMAGE_ID_RE.fullmatch(image_id):
+        return None
+    search_dirs: list[Path] = []
+    env_dir = str(os.environ.get("NUTRILOOP_TEST_IMAGES_DIR") or "").strip()
+    if env_dir:
+        search_dirs.append(Path(env_dir))
+    search_dirs.append(REPO_ROOT / "data_assets/desensitized")
+    search_dirs.append(REPO_ROOT.parent / "nl-app/data_assets/desensitized")
+
+    fname = f"{image_id}.png"
+    for base in search_dirs:
+        try:
+            base_resolved = base.resolve()
+            if not base_resolved.is_dir():
+                continue
+            cand = (base_resolved / fname).resolve()
+            if cand.is_relative_to(base_resolved) and cand.is_file():
+                return cand
+        except OSError:
+            continue
+    return None
+
+
+def _load_locked_test_dims() -> dict[str, list[int]]:
+    """读取 locked_test.json 中记录的图像原始宽高，作为未挂载原图时的画布回退尺寸。"""
+    dims: dict[str, list[int]] = {}
+    gt_path = REPO_ROOT / "data_assets/ground_truth_eval/locked_test.json"
+    raw = _load_json_if_exists(gt_path)
+    if isinstance(raw, list):
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            iid = str(item.get("image_id") or "").strip()
+            w = item.get("width")
+            h = item.get("height")
+            if iid and isinstance(w, (int, float)) and isinstance(h, (int, float)) and w > 0 and h > 0:
+                dims[iid] = [int(w), int(h)]
+    return dims
 
 
 def _get_orchestrator():
@@ -102,12 +147,14 @@ def _v2_upgrade_payload() -> dict:
 
 def _evolution_payload() -> dict:
     """汇总 9 套终局评测模型 + V2 高精度及升级评测（ONNX / VLM 级联）结果。"""
-    global _EVOLUTION_CACHE
+    global _EVOLUTION_CACHE, _EVOLUTION_CACHE_KEY
     v2_upgrade = _v2_upgrade_payload()
-    if _EVOLUTION_CACHE is not None:
+    cache_key = str(os.environ.get("NUTRILOOP_TEST_IMAGES_DIR") or "").strip()
+    if _EVOLUTION_CACHE is not None and _EVOLUTION_CACHE_KEY == cache_key:
         return {**_EVOLUTION_CACHE, "deploy": dict(_DEMO_DEPLOY), "v2_upgrade": v2_upgrade}
 
     final_dir = REPO_ROOT / "results/final"
+    gt_dims = _load_locked_test_dims()
     models = {}
     cases_map = {}
 
@@ -149,22 +196,50 @@ def _evolution_payload() -> dict:
             iid = rec["image_id"]
             if iid not in cases_map:
                 gt_rows = rec.get("rows") or []
-                max_x = max([r["bbox"][2] for r in gt_rows] + [640])
-                max_y = max([r["bbox"][3] for r in gt_rows] + [480])
+                photo_path = _resolve_evolution_image(iid)
+                has_photo = False
+                photo_url = None
+                photo_size = None
+                if photo_path is not None:
+                    try:
+                        with Image.open(photo_path) as im:
+                            pw, ph = im.size
+                        if pw > 0 and ph > 0:
+                            has_photo = True
+                            photo_url = f"/api/evolution-image/{iid}"
+                            photo_size = [int(pw), int(ph)]
+                    except Exception:
+                        pass
+                if photo_size is not None:
+                    canvas = [photo_size[0], photo_size[1]]
+                elif iid in gt_dims:
+                    canvas = [gt_dims[iid][0], gt_dims[iid][1]]
+                    photo_size = [gt_dims[iid][0], gt_dims[iid][1]]
+                else:
+                    max_x = max([r["bbox"][2] for r in gt_rows] + [640])
+                    max_y = max([r["bbox"][3] for r in gt_rows] + [480])
+                    canvas = [int(max_x * 1.12), int(max_y * 1.12)]
                 cases_map[iid] = {
                     "image_id": iid,
                     "product_id": rec.get("product_id", ""),
                     "condition": rec.get("condition", ""),
-                    "canvas": [int(max_x * 1.12), int(max_y * 1.12)],
+                    "canvas": canvas,
+                    "has_photo": has_photo,
+                    "photo_url": photo_url,
+                    "photo_size": photo_size,
                     "gt_rows": gt_rows,
                     "by_model": {},
                 }
-            # 同步扩展画布尺寸以完整容纳预测框
+            # 同步扩展画布尺寸：有真实原图时仅在预测框超出原图边界时才扩展
             preds = rec.get("predictions") or []
             for p in preds:
                 bx = p.get("bbox") or [0, 0, 0, 0]
-                cases_map[iid]["canvas"][0] = max(cases_map[iid]["canvas"][0], int(bx[2] * 1.06))
-                cases_map[iid]["canvas"][1] = max(cases_map[iid]["canvas"][1], int(bx[3] * 1.06))
+                if cases_map[iid]["has_photo"]:
+                    cases_map[iid]["canvas"][0] = max(cases_map[iid]["canvas"][0], int(bx[2]))
+                    cases_map[iid]["canvas"][1] = max(cases_map[iid]["canvas"][1], int(bx[3]))
+                else:
+                    cases_map[iid]["canvas"][0] = max(cases_map[iid]["canvas"][0], int(bx[2] * 1.06))
+                    cases_map[iid]["canvas"][1] = max(cases_map[iid]["canvas"][1], int(bx[3] * 1.06))
             img_details = details_by_img.get(iid, {})
             ok_cnt = sum(1 for lbl in LABELS if not (img_details.get(lbl, {}).get("errors")))
             cases_map[iid]["by_model"][ver] = {
@@ -226,6 +301,7 @@ def _evolution_payload() -> dict:
         }
 
     _EVOLUTION_CACHE = {"models": models, "cases": cases, "reproduction": repro}
+    _EVOLUTION_CACHE_KEY = cache_key
     return {**_EVOLUTION_CACHE, "deploy": dict(_DEMO_DEPLOY), "v2_upgrade": v2_upgrade}
 
 
@@ -621,6 +697,24 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/evolution-cases":
             self._send_json(_evolution_payload())
+            return
+
+        if path.startswith("/api/evolution-image/"):
+            image_id = path.removeprefix("/api/evolution-image/").strip("/")
+            img_path = _resolve_evolution_image(image_id)
+            if img_path is None:
+                self._send_json({"detail": "实拍原图未在本地挂载"}, 404)
+                return
+            try:
+                data = img_path.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "private, max-age=300")
+                self.end_headers()
+                self.wfile.write(data)
+            except OSError as exc:
+                self._send_json({"detail": str(exc)}, 404)
             return
 
         if path == "/api/agent/presets":
