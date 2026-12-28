@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import base64
 import csv
+import errno
 import hashlib
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -907,14 +908,55 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
             self._send_json({"detail": str(exc)}, 422)
 
 
+class ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def _bind_server(
+    host: str,
+    port: int,
+    *,
+    auto_port: bool = False,
+    max_port_offset: int = 20,
+) -> tuple[ReusableThreadingHTTPServer, int]:
+    """绑定展示页 HTTP 服务；启用 auto_port 时若默认端口被占用则自动顺延探测后续最多 20 个端口。"""
+    end_port = port + max_port_offset if auto_port else port
+    last_exc: OSError | None = None
+    for candidate in range(port, end_port + 1):
+        try:
+            server = ReusableThreadingHTTPServer((host, candidate), ShowcaseHandler)
+            actual_port = int(server.server_address[1])
+            return server, actual_port
+        except OSError as exc:
+            if auto_port and exc.errno in (errno.EADDRINUSE, 48, 98):
+                last_exc = exc
+                continue
+            raise
+    assert last_exc is not None
+    raise last_exc
+
+
 def main():
     parser = argparse.ArgumentParser(description="NutriLoop Web 应用入口服务")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8788)
+    parser.add_argument(
+        "--auto-port",
+        action="store_true",
+        help="若指定端口已被占用，自动顺延探测后续最多 20 个可用端口",
+    )
     args = parser.parse_args()
-    server = ThreadingHTTPServer((args.host, args.port), ShowcaseHandler)
-    print(f"NutriLoop 应用前端已就绪: http://{args.host}:{args.port}/showcase/", flush=True)
-    server.serve_forever()
+    server, actual_port = _bind_server(args.host, args.port, auto_port=args.auto_port)
+    if actual_port != args.port:
+        print(f"提示：端口 {args.port} 已被占用，已自动切换至可用端口 {actual_port}", flush=True)
+    print(f"NutriLoop 应用前端已就绪: http://{args.host}:{actual_port}/showcase/", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
 
 
 if __name__ == "__main__":
