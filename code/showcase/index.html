@@ -183,30 +183,47 @@
             </div>
 
             <div id="adv-qwen-fields" class="form-grid" hidden>
-              <div class="adv-row-3">
+              <div class="adv-row-2">
                 <label class="field">
                   <span>对话模型（LLM）</span>
                   <select id="adv-qwen-model">
                     <option value="qwen-plus" selected>qwen-plus</option>
+                    <option value="qwen-plus-latest">qwen-plus-latest</option>
                     <option value="qwen-max">qwen-max</option>
                     <option value="qwen-turbo">qwen-turbo</option>
+                    <option value="qwen-turbo-latest">qwen-turbo-latest</option>
                   </select>
                 </label>
                 <label class="field">
-                  <span>识图复核模型（VLM Check）</span>
-                  <select id="adv-qwen-vlm-model">
-                    <option value="qwen-vl-max" selected>qwen-vl-max</option>
-                    <option value="qwen-vl-plus">qwen-vl-plus</option>
-                    <option value="qwen2.5-vl-72b-instruct">qwen2.5-vl-72b-instruct</option>
+                  <span>识图复核模型（VLM Check，可自填）</span>
+                  <input type="text" id="adv-qwen-vlm-model" list="qwen-vlm-models" value="qwen-vl-max-latest" autocomplete="off" placeholder="输入或选择已开通模型，如 qwen-vl-plus">
+                  <datalist id="qwen-vlm-models">
+                    <option value="qwen-vl-max-latest"></option>
+                    <option value="qwen-vl-plus-latest"></option>
+                    <option value="qwen3-vl-plus"></option>
+                    <option value="qwen3-vl-flash"></option>
+                    <option value="qwen-vl-max"></option>
+                    <option value="qwen-vl-plus"></option>
+                    <option value="qwen2.5-vl-72b-instruct"></option>
+                    <option value="qwen2.5-vl-7b-instruct"></option>
+                  </datalist>
+                </label>
+              </div>
+              <div class="adv-row-2">
+                <label class="field">
+                  <span>百炼地域节点</span>
+                  <select id="adv-qwen-region">
+                    <option value="https://dashscope.aliyuncs.com/compatible-mode/v1" selected>北京国内站（dashscope.aliyuncs.com）</option>
+                    <option value="https://dashscope-intl.aliyuncs.com/compatible-mode/v1">新加坡国际站（dashscope-intl.aliyuncs.com）</option>
                   </select>
                 </label>
-                <label class="field" style="flex:1.5;">
+                <label class="field">
                   <span>DashScope API Key（单 Key 复用）</span>
                   <input type="password" id="adv-qwen-key" autocomplete="off" placeholder="sk-...">
                 </label>
               </div>
               <div class="qwen-hint-row">
-                <span>默认接口：<code>https://dashscope.aliyuncs.com/compatible-mode/v1</code></span>
+                <span>当前接口：<code id="adv-qwen-endpoint-hint">https://dashscope.aliyuncs.com/compatible-mode/v1</code>（404 自动发现可用模型）</span>
                 <button type="button" class="btn btn-sm btn-ai" id="adv-test-qwen-btn">测试连通性</button>
               </div>
             </div>

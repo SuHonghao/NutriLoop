@@ -32,6 +32,29 @@ QWEN_DASHSCOPE_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 DEFAULT_QWEN_LLM_MODEL = "qwen-plus"
 DEFAULT_QWEN_VLM_MODEL = "qwen-vl-max"
 
+QWEN_VL_FALLBACK_MODELS: tuple[str, ...] = (
+    "qwen-vl-max-latest",
+    "qwen-vl-plus-latest",
+    "qwen3-vl-plus",
+    "qwen-vl-max",
+    "qwen-vl-plus",
+    "qwen2.5-vl-72b-instruct",
+    "qwen2.5-vl-7b-instruct",
+    "qwen3-vl-flash",
+)
+QWEN_TEXT_FALLBACK_MODELS: tuple[str, ...] = (
+    "qwen-plus-latest",
+    "qwen-plus",
+    "qwen-turbo-latest",
+    "qwen-turbo",
+    "qwen-max",
+    "qwen3-max",
+)
+
+# 进程级工作模型缓存：(normalized_base_url, "vl" | "text") -> working_model_id
+_WORKING_MODEL_CACHE: dict[tuple[str, str], str] = {}
+_MAX_404_RETRIES = 6
+
 _ING_HEADER_RE = re.compile(
     r"(?:配\s*料\s*表|主\s*要\s*配\s*料|配\s*料|主\s*要\s*原\s*料|原\s*料|(?<!营养)成\s*分\s*表|(?<!营养)成\s*分)\s*[:：]?\s*",
     re.I,
@@ -361,6 +384,130 @@ def _chat_completions_url(base_url: str) -> str:
     return f"{u}/chat/completions"
 
 
+def _models_list_url(base_url: str) -> str:
+    u = base_url.rstrip("/")
+    if u.endswith("/chat/completions"):
+        u = u[: -len("/chat/completions")]
+    return f"{u}/models"
+
+
+def _cache_base_key(base_url: str) -> str:
+    u = (base_url or "").strip().rstrip("/")
+    if u.endswith("/chat/completions"):
+        u = u[: -len("/chat/completions")]
+    return u.lower()
+
+
+def _is_model_not_found(status_code: int | None, body_text: str) -> bool:
+    """判断 OpenAI / DashScope 错误是否属于模型不存在（HTTP 404 或 model_not_found / Model not exist）。"""
+    low = (body_text or "").lower()
+    if status_code == 404:
+        return True
+    if "model_not_found" in low or "model not exist" in low or "does not exist" in low:
+        return True
+    return False
+
+
+def _discover_endpoint_models(base_url: str, api_key: str = "", timeout_s: float = 5.0) -> list[str]:
+    """安全探测 `GET {base_url}/models` 获取当前账号可用模型 ID 列表，任何异常静默返回空列表。"""
+    if not base_url:
+        return []
+    headers = {"Accept": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    req = url_request.Request(_models_list_url(base_url), headers=headers, method="GET")
+    try:
+        with url_request.urlopen(req, timeout=timeout_s) as resp:
+            body = json.loads(resp.read().decode("utf-8", errors="replace"))
+    except Exception:
+        return []
+    items = body.get("data") if isinstance(body, dict) else None
+    if not isinstance(items, list):
+        return []
+    out: list[str] = []
+    seen: set[str] = set()
+    for it in items:
+        mid = str(it.get("id") if isinstance(it, dict) else it or "").strip()
+        if mid and mid not in seen:
+            seen.add(mid)
+            out.append(mid)
+    return out
+
+
+def _filter_vl_models(model_ids: list[str]) -> list[str]:
+    """筛选视觉/多模态模型 ID（包含 vl 或 omni），并优先排列常见 Qwen-VL 系列。"""
+    vl = [m for m in model_ids if any(k in m.lower() for k in ("vl", "omni"))]
+    priority = {m: i for i, m in enumerate(QWEN_VL_FALLBACK_MODELS)}
+    vl.sort(key=lambda m: (priority.get(m, 100), 0 if "max" in m.lower() or "plus" in m.lower() else 1, m))
+    return vl
+
+
+def _filter_text_models(model_ids: list[str]) -> list[str]:
+    """筛选对话文本模型 ID（排除纯 vl / embedding / audio / image-gen 模型）。"""
+    skip = ("vl", "embed", "tts", "asr", "audio", "wanx", "image", "flux", "rerank")
+    text = [m for m in model_ids if not any(k in m.lower() for k in skip)]
+    priority = {m: i for i, m in enumerate(QWEN_TEXT_FALLBACK_MODELS)}
+    text.sort(key=lambda m: (priority.get(m, 100), m))
+    return text
+
+
+def _build_404_fallback_candidates(
+    base_url: str,
+    api_key: str,
+    failed_model: str,
+    kind: str,
+    *,
+    max_retries: int = _MAX_404_RETRIES,
+) -> tuple[list[str], list[str]]:
+    """按「/models 探测结果 → 内置回退表」去重构造 404 候选列表，返回 (candidates, discovered_filtered)。"""
+    discovered_all = _discover_endpoint_models(base_url, api_key, timeout_s=5.0)
+    discovered = _filter_vl_models(discovered_all) if kind == "vl" else _filter_text_models(discovered_all)
+    defaults = QWEN_VL_FALLBACK_MODELS if kind == "vl" else QWEN_TEXT_FALLBACK_MODELS
+
+    cands: list[str] = []
+    seen: set[str] = {failed_model} if failed_model else set()
+    for m in (*discovered, *defaults):
+        if m and m not in seen:
+            seen.add(m)
+            cands.append(m)
+        if len(cands) >= max_retries:
+            break
+    return cands, discovered
+
+
+def _format_all_404_message(kind: str, tried_models: list[str], base_url: str) -> str:
+    tried_str = "、".join(tried_models) if tried_models else "无"
+    if kind == "vl":
+        return (
+            f"VLM 视觉模型均返回 404（已尝试：{tried_str}；当前地址：{base_url}）。"
+            "请检查：① 阿里云百炼控制台是否已开通对应视觉模型（如 qwen-vl-plus / qwen-vl-max-latest / qwen3-vl-plus）；"
+            "② API Key 所属地域是否为中国北京（dashscope.aliyuncs.com）或新加坡国际站（dashscope-intl.aliyuncs.com）；"
+            "③ 或在顶部「⚙ API 设置」中手动填写账号已开通的视觉模型名。"
+        )
+    return (
+        f"文本对话模型均返回 404（已尝试：{tried_str}；当前地址：{base_url}）。"
+        "请检查阿里云百炼控制台是否已开通 qwen-plus / qwen-turbo 及 Key 所属地域（北京或新加坡国际站），"
+        "或在「⚙ API 设置」中手填已开通的模型名。"
+    )
+
+
+def clear_working_model_cache() -> None:
+    """清空进程级工作模型缓存（主要用于单元测试隔离）。"""
+    _WORKING_MODEL_CACHE.clear()
+
+
+def _resolve_cached_model(base_url: str, requested_model: str, kind: str) -> str:
+    """若上次已为该端点缓存了可用的替代模型（且本次请求是默认回退集内模型），直接优先使用以省去 404 往返。"""
+    key = (_cache_base_key(base_url), kind)
+    cached = _WORKING_MODEL_CACHE.get(key)
+    if not cached:
+        return requested_model
+    defaults = QWEN_VL_FALLBACK_MODELS if kind == "vl" else QWEN_TEXT_FALLBACK_MODELS
+    if requested_model in defaults or not requested_model:
+        return cached
+    return requested_model
+
+
 def _resize_max_side(im: Image.Image, max_side: int = 1280) -> Image.Image:
     w, h = im.size
     longest = max(w, h)
@@ -405,7 +552,7 @@ def _call_vlm_extract(
     model: str,
     basis_hint: str = "auto",
     timeout_s: float = 35.0,
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], str]:
     resized = _resize_max_side(im, max_side=1280)
     buf = BytesIO()
     resized.save(buf, format="JPEG", quality=92)
@@ -436,38 +583,81 @@ def _call_vlm_extract(
         '  "ingredients_text": "完整配料表原文（按原包装顺序用、分隔；若图中未拍到配料表则留空字符串）"\n'
         "}"
     )
-    payload = {
-        "model": model,
-        "temperature": 0.0,
-        "max_tokens": 700,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {
-                "role": "user",
-                "content": [
-                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
-                    {"type": "text", "text": user_prompt},
-                ],
-            },
-        ],
-    }
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
-    req = url_request.Request(
-        _chat_completions_url(base_url),
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
-    try:
+    endpoint = _chat_completions_url(base_url)
+
+    def _send_once(target_model: str) -> dict[str, Any]:
+        payload = {
+            "model": target_model,
+            "temperature": 0.0,
+            "max_tokens": 700,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+                        {"type": "text", "text": user_prompt},
+                    ],
+                },
+            ],
+        }
+        req = url_request.Request(
+            endpoint,
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
         with url_request.urlopen(req, timeout=timeout_s) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
+            return json.loads(resp.read().decode("utf-8"))
+
+    first_model = _resolve_cached_model(base_url, model, "vl")
+    tried: list[str] = []
+    body: dict[str, Any] | None = None
+    used_model = first_model
+
+    # 1) 首次尝试（优先使用缓存或用户请求模型）
+    try:
+        tried.append(first_model)
+        body = _send_once(first_model)
     except url_error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:300]
-        raise RuntimeError(f"VLM HTTP {exc.code}: {detail}") from exc
+        if api_key:
+            detail = detail.replace(api_key, "***")
+        if not _is_model_not_found(exc.code, detail):
+            raise RuntimeError(f"VLM HTTP {exc.code}: {detail}") from exc
+        # 缓存若失效先清除，再触发自动探测与回退
+        _WORKING_MODEL_CACHE.pop((_cache_base_key(base_url), "vl"), None)
+        fallback_cands, _ = _build_404_fallback_candidates(base_url, api_key, first_model, "vl")
+        # 若用户显式传了非默认模型但缓存覆盖了它，也补回用户原模型
+        if model and model not in tried and model not in fallback_cands:
+            fallback_cands.insert(0, model)
+            fallback_cands = fallback_cands[:_MAX_404_RETRIES]
+
+        for cand in fallback_cands:
+            tried.append(cand)
+            try:
+                body = _send_once(cand)
+                used_model = cand
+                break
+            except url_error.HTTPError as exc2:
+                detail2 = exc2.read().decode("utf-8", errors="replace")[:300]
+                if api_key:
+                    detail2 = detail2.replace(api_key, "***")
+                if _is_model_not_found(exc2.code, detail2):
+                    continue
+                raise RuntimeError(f"VLM HTTP {exc2.code} ({cand}): {detail2}") from exc2
+            except Exception as exc2:
+                err_s = str(exc2).replace(api_key, "***") if api_key else str(exc2)
+                raise RuntimeError(f"VLM 请求失败 ({cand}): {err_s}") from exc2
+
+        if body is None:
+            raise RuntimeError(_format_all_404_message("vl", tried, base_url)) from exc
     except Exception as exc:
-        raise RuntimeError(f"VLM 请求失败: {exc}") from exc
+        err_s = str(exc).replace(api_key, "***") if api_key else str(exc)
+        raise RuntimeError(f"VLM 请求失败: {err_s}") from exc
 
     choices = body.get("choices") or []
     if not choices:
@@ -478,7 +668,10 @@ def _call_vlm_extract(
     parsed = _parse_json_object(str(content or ""))
     if not parsed:
         raise RuntimeError("VLM 返回内容无法解析为合法 JSON")
-    return parsed
+
+    # 缓存该端点实际可用的 VL 模型 ID
+    _WORKING_MODEL_CACHE[(_cache_base_key(base_url), "vl")] = used_model
+    return parsed, used_model
 
 
 def _row_nrv_quality(label: str, text: str, basis: str) -> tuple[int, int, int]:
@@ -662,7 +855,7 @@ def extract_label_and_ingredients(
     if should_call_vlm:
         vlm_model_used = ep["vlm_model"]
         try:
-            vlm_obj = _call_vlm_extract(
+            vlm_obj, vlm_model_used = _call_vlm_extract(
                 im,
                 base_url=ep["vlm_base_url"],
                 api_key=ep["vlm_api_key"],
@@ -975,12 +1168,14 @@ def extract_label_and_ingredients(
 
 
 def test_qwen_connection(llm_config: Any = None) -> dict[str, Any]:
-    """向已配置的 Qwen / OpenAI 兼容端点发送轻量 `max_tokens=16` 探针，绝不记录或返回原始 API Key。"""
+    """同时探测文本 LLM 与视觉 VLM 可用性（带 404 自动发现与回退），绝不记录或返回原始 API Key。"""
     t0 = perf_counter()
     ep = _resolve_endpoints(llm_config)
     provider = ep["provider"]
     base_url = ep["llm_base_url"] or ep["vlm_base_url"]
+    vlm_base_url = ep["vlm_base_url"] or base_url
     api_key = ep["llm_api_key"] or ep["vlm_api_key"]
+    vlm_api_key = ep["vlm_api_key"] or api_key
     model = ep["llm_model"] or DEFAULT_QWEN_LLM_MODEL
     vlm_model = ep["vlm_model"] or DEFAULT_QWEN_VLM_MODEL
 
@@ -991,6 +1186,7 @@ def test_qwen_connection(llm_config: Any = None) -> dict[str, Any]:
             "base_url": base_url,
             "model": model,
             "vlm_model": vlm_model,
+            "available_vl_models": [],
             "elapsed_ms": round((perf_counter() - t0) * 1000.0, 2),
             "message": "当前处于离线模式或未配置接口地址，请选择通义千问 / 自定义模式并填写 API Key。",
         }
@@ -1003,59 +1199,110 @@ def test_qwen_connection(llm_config: Any = None) -> dict[str, Any]:
             "base_url": base_url,
             "model": model,
             "vlm_model": vlm_model,
+            "available_vl_models": [],
             "elapsed_ms": round((perf_counter() - t0) * 1000.0, 2),
             "message": "请先填写阿里云百炼 DashScope API Key（sk-...）后再测试连通性。",
         }
 
-    payload = {
-        "model": model,
-        "temperature": 0.0,
-        "max_tokens": 16,
-        "messages": [
-            {"role": "user", "content": "请回复 OK"},
-        ],
-    }
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-    req = url_request.Request(
-        _chat_completions_url(base_url),
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
-    try:
-        with url_request.urlopen(req, timeout=min(ep["timeout_s"], 15.0)) as resp:
+    timeout_ping = min(ep["timeout_s"], 12.0)
+
+    def _ping_text_model(target_url: str, target_key: str, target_model: str) -> str:
+        payload = {
+            "model": target_model,
+            "temperature": 0.0,
+            "max_tokens": 16,
+            "messages": [{"role": "user", "content": "请回复 OK"}],
+        }
+        headers = {"Content-Type": "application/json"}
+        if target_key:
+            headers["Authorization"] = f"Bearer {target_key}"
+        req = url_request.Request(
+            _chat_completions_url(target_url),
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        with url_request.urlopen(req, timeout=timeout_ping) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         choices = body.get("choices") or []
-        reply = ""
-        if choices:
-            content = choices[0].get("message", {}).get("content", "")
-            reply = str(content or "").strip()[:40]
-        elapsed_ms = round((perf_counter() - t0) * 1000.0, 2)
-        return {
-            "ok": True,
-            "provider": provider,
-            "base_url": base_url,
-            "model": model,
-            "vlm_model": vlm_model,
-            "elapsed_ms": elapsed_ms,
-            "message": f"连通成功（{model} + 识图 {vlm_model}，耗时 {elapsed_ms} ms，回复：{reply or 'OK'}）",
-        }
+        if not choices:
+            return "OK"
+        content = choices[0].get("message", {}).get("content", "")
+        if isinstance(content, list):
+            content = "".join(p.get("text", "") for p in content if isinstance(p, dict))
+        return str(content or "").strip()[:40] or "OK"
+
+    # 1) 测试文本 LLM 连通性（404 自动回退）
+    working_llm = _resolve_cached_model(base_url, model, "text")
+    tried_llm: list[str] = []
+    reply = ""
+    try:
+        tried_llm.append(working_llm)
+        reply = _ping_text_model(base_url, api_key, working_llm)
     except url_error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")[:180]
-        # 绝不在错误信息中回显密钥
         if api_key:
             detail = detail.replace(api_key, "***")
-        return {
-            "ok": False,
-            "provider": provider,
-            "base_url": base_url,
-            "model": model,
-            "vlm_model": vlm_model,
-            "elapsed_ms": round((perf_counter() - t0) * 1000.0, 2),
-            "message": f"接口鉴权或调用失败（HTTP {exc.code}）：{detail}",
-        }
+        if not _is_model_not_found(exc.code, detail):
+            return {
+                "ok": False,
+                "provider": provider,
+                "base_url": base_url,
+                "model": working_llm,
+                "vlm_model": vlm_model,
+                "available_vl_models": [],
+                "elapsed_ms": round((perf_counter() - t0) * 1000.0, 2),
+                "message": f"接口鉴权或调用失败（HTTP {exc.code}）：{detail}",
+            }
+        _WORKING_MODEL_CACHE.pop((_cache_base_key(base_url), "text"), None)
+        cands, _ = _build_404_fallback_candidates(base_url, api_key, working_llm, "text")
+        found_llm = False
+        for cand in cands:
+            tried_llm.append(cand)
+            try:
+                reply = _ping_text_model(base_url, api_key, cand)
+                working_llm = cand
+                found_llm = True
+                break
+            except url_error.HTTPError as exc2:
+                d2 = exc2.read().decode("utf-8", errors="replace")[:180]
+                if api_key:
+                    d2 = d2.replace(api_key, "***")
+                if _is_model_not_found(exc2.code, d2):
+                    continue
+                return {
+                    "ok": False,
+                    "provider": provider,
+                    "base_url": base_url,
+                    "model": cand,
+                    "vlm_model": vlm_model,
+                    "available_vl_models": [],
+                    "elapsed_ms": round((perf_counter() - t0) * 1000.0, 2),
+                    "message": f"接口鉴权或调用失败（HTTP {exc2.code}）：{d2}",
+                }
+            except Exception as exc2:
+                err_msg = str(exc2).replace(api_key, "***") if api_key else str(exc2)
+                return {
+                    "ok": False,
+                    "provider": provider,
+                    "base_url": base_url,
+                    "model": cand,
+                    "vlm_model": vlm_model,
+                    "available_vl_models": [],
+                    "elapsed_ms": round((perf_counter() - t0) * 1000.0, 2),
+                    "message": f"连接失败：{err_msg}",
+                }
+        if not found_llm:
+            return {
+                "ok": False,
+                "provider": provider,
+                "base_url": base_url,
+                "model": working_llm,
+                "vlm_model": vlm_model,
+                "available_vl_models": [],
+                "elapsed_ms": round((perf_counter() - t0) * 1000.0, 2),
+                "message": _format_all_404_message("text", tried_llm, base_url),
+            }
     except Exception as exc:
         err_msg = str(exc)
         if api_key:
@@ -1064,11 +1311,71 @@ def test_qwen_connection(llm_config: Any = None) -> dict[str, Any]:
             "ok": False,
             "provider": provider,
             "base_url": base_url,
-            "model": model,
+            "model": working_llm,
             "vlm_model": vlm_model,
+            "available_vl_models": [],
             "elapsed_ms": round((perf_counter() - t0) * 1000.0, 2),
             "message": f"连接失败：{err_msg}",
         }
+
+    _WORKING_MODEL_CACHE[(_cache_base_key(base_url), "text")] = working_llm
+
+    # 2) 探测视觉 VLM 可用性（先查 GET /models，再按需轻量探针确认）
+    discovered_all = _discover_endpoint_models(vlm_base_url, vlm_api_key, timeout_s=4.0)
+    available_vl = _filter_vl_models(discovered_all)
+    working_vlm = _resolve_cached_model(vlm_base_url, vlm_model, "vl")
+    vlm_status_note = ""
+
+    if available_vl:
+        if working_vlm in available_vl:
+            _WORKING_MODEL_CACHE[(_cache_base_key(vlm_base_url), "vl")] = working_vlm
+        else:
+            # 请求模型不在当前账号列表内，自动选中首个可用视觉模型并缓存
+            working_vlm = available_vl[0]
+            _WORKING_MODEL_CACHE[(_cache_base_key(vlm_base_url), "vl")] = working_vlm
+            vlm_status_note = f"（已自动切换为账号可用视觉模型 {working_vlm}）"
+    else:
+        # /models 接口不可用或未返回视觉列表时，发一次极轻探针核验当前 VLM 模型是否 404
+        vlm_probe_cands = [working_vlm] + [m for m in QWEN_VL_FALLBACK_MODELS if m != working_vlm][: _MAX_404_RETRIES]
+        vlm_ok = False
+        for vc in vlm_probe_cands:
+            try:
+                _ping_text_model(vlm_base_url, vlm_api_key, vc)
+                if vc != working_vlm:
+                    vlm_status_note = f"（原 {working_vlm} 不可用，已自动匹配 {vc}）"
+                working_vlm = vc
+                _WORKING_MODEL_CACHE[(_cache_base_key(vlm_base_url), "vl")] = working_vlm
+                available_vl = [vc]
+                vlm_ok = True
+                break
+            except url_error.HTTPError as exc_v:
+                dv = exc_v.read().decode("utf-8", errors="replace")[:180]
+                if _is_model_not_found(exc_v.code, dv):
+                    continue
+                # 400 多为纯文本请求发给仅接受图片的 VL 模型，恰恰证明该模型 ID 存在！
+                if exc_v.code == 400:
+                    working_vlm = vc
+                    _WORKING_MODEL_CACHE[(_cache_base_key(vlm_base_url), "vl")] = working_vlm
+                    available_vl = [vc]
+                    vlm_ok = True
+                    break
+                break
+            except Exception:
+                break
+        if not vlm_ok:
+            vlm_status_note = "（警告：视觉模型未在当前账号/地域命中，VLM Check 可能需在百炼控制台开通 qwen-vl-plus / qwen3-vl-plus 或核对地域）"
+
+    elapsed_ms = round((perf_counter() - t0) * 1000.0, 2)
+    return {
+        "ok": True,
+        "provider": provider,
+        "base_url": base_url,
+        "model": working_llm,
+        "vlm_model": working_vlm,
+        "available_vl_models": available_vl[:10],
+        "elapsed_ms": elapsed_ms,
+        "message": f"连通成功（文本 {working_llm} + 识图 {working_vlm}{vlm_status_note}，耗时 {elapsed_ms} ms，回复：{reply}）",
+    }
 
 
 test_qwen_connection.__test__ = False

@@ -685,43 +685,92 @@ class VLMRescuer:
         return f"{u}/chat/completions"
 
     def _call_openai(self, im: Image.Image, system_prompt: str, user_prompt: str) -> str:
+        from core.label_extractor import (
+            _MAX_404_RETRIES,
+            _WORKING_MODEL_CACHE,
+            _build_404_fallback_candidates,
+            _cache_base_key,
+            _format_all_404_message,
+            _is_model_not_found,
+            _resolve_cached_model,
+        )
+
         if not self.base_url:
             raise RuntimeError("未配置 VLM base_url（请设置 NUTRILOOP_VLM_BASE_URL 或在界面填写）")
         buf = BytesIO()
         im.save(buf, format="JPEG", quality=92)
         b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-        payload = {
-            "model": self.model,
-            "temperature": 0.0,
-            "max_tokens": self.max_new_tokens,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
-                        {"type": "text", "text": user_prompt},
-                    ],
-                },
-            ],
-        }
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
-        req = url_request.Request(
-            self._endpoint_url(),
-            data=json.dumps(payload).encode("utf-8"),
-            headers=headers,
-            method="POST",
-        )
-        try:
+        endpoint = self._endpoint_url()
+
+        def _send_once(target_model: str) -> dict:
+            payload = {
+                "model": target_model,
+                "temperature": 0.0,
+                "max_tokens": self.max_new_tokens,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+                            {"type": "text", "text": user_prompt},
+                        ],
+                    },
+                ],
+            }
+            req = url_request.Request(
+                endpoint,
+                data=json.dumps(payload).encode("utf-8"),
+                headers=headers,
+                method="POST",
+            )
             with url_request.urlopen(req, timeout=self.timeout_s) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
+                return json.loads(resp.read().decode("utf-8"))
+
+        first_model = _resolve_cached_model(self.base_url, self.model, "vl")
+        tried = [first_model]
+        body = None
+        used_model = first_model
+        try:
+            body = _send_once(first_model)
         except url_error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:400]
-            raise RuntimeError(f"VLM HTTP {exc.code}: {detail}") from exc
+            if self.api_key:
+                detail = detail.replace(self.api_key, "***")
+            if not _is_model_not_found(exc.code, detail):
+                raise RuntimeError(f"VLM HTTP {exc.code}: {detail}") from exc
+            _WORKING_MODEL_CACHE.pop((_cache_base_key(self.base_url), "vl"), None)
+            cands, _ = _build_404_fallback_candidates(self.base_url, self.api_key, first_model, "vl")
+            if self.model and self.model not in tried and self.model not in cands:
+                cands.insert(0, self.model)
+                cands = cands[:_MAX_404_RETRIES]
+            for cand in cands:
+                tried.append(cand)
+                try:
+                    body = _send_once(cand)
+                    used_model = cand
+                    break
+                except url_error.HTTPError as exc2:
+                    d2 = exc2.read().decode("utf-8", errors="replace")[:400]
+                    if self.api_key:
+                        d2 = d2.replace(self.api_key, "***")
+                    if _is_model_not_found(exc2.code, d2):
+                        continue
+                    raise RuntimeError(f"VLM HTTP {exc2.code} ({cand}): {d2}") from exc2
+                except Exception as exc2:
+                    err_s = str(exc2).replace(self.api_key, "***") if self.api_key else str(exc2)
+                    raise RuntimeError(f"VLM 请求失败 ({cand}): {err_s}") from exc2
+            if body is None:
+                raise RuntimeError(_format_all_404_message("vl", tried, self.base_url)) from exc
         except Exception as exc:
-            raise RuntimeError(f"VLM 请求失败: {exc}") from exc
+            err_s = str(exc).replace(self.api_key, "***") if self.api_key else str(exc)
+            raise RuntimeError(f"VLM 请求失败: {err_s}") from exc
+
+        _WORKING_MODEL_CACHE[(_cache_base_key(self.base_url), "vl")] = used_model
+        self.model = used_model
 
         choices = body.get("choices") or []
         if not choices:

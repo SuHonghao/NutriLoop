@@ -1121,14 +1121,15 @@
     const mode = $('adv-llm-provider')?.value || 'offline';
     if (mode === 'qwen') {
       const apiKey = ($('adv-qwen-key')?.value || '').trim();
-      const model = $('adv-qwen-model')?.value || 'qwen-plus';
-      const vlmModel = $('adv-qwen-vlm-model')?.value || 'qwen-vl-max';
+      const baseUrl = ($('adv-qwen-region')?.value || QWEN_DASHSCOPE_URL).trim();
+      const model = ($('adv-qwen-model')?.value || 'qwen-plus').trim();
+      const vlmModel = ($('adv-qwen-vlm-model')?.value || 'qwen-vl-max-latest').trim();
       return {
         provider: 'qwen',
-        base_url: QWEN_DASHSCOPE_URL,
+        base_url: baseUrl,
         api_key: apiKey,
         model,
-        vlm_base_url: QWEN_DASHSCOPE_URL,
+        vlm_base_url: baseUrl,
         vlm_api_key: apiKey,
         vlm_model: vlmModel
       };
@@ -1187,6 +1188,10 @@
     $('adv-custom-fields').hidden = mode !== 'custom';
     const badge = $('adv-llm-badge');
     const qKey = ($('adv-qwen-key')?.value || '').trim();
+    const qRegion = ($('adv-qwen-region')?.value || QWEN_DASHSCOPE_URL).trim();
+    if ($('adv-qwen-endpoint-hint')) {
+      $('adv-qwen-endpoint-hint').textContent = qRegion;
+    }
     const envQwen = Boolean(advisorPresets?.llm_status?.qwen_configured);
 
     if (mode === 'qwen') {
@@ -1288,10 +1293,13 @@
 
       if (!advisorReady && llmSt.qwen_configured && $('adv-llm-provider').value === 'offline') {
         $('adv-llm-provider').value = 'qwen';
+        if (llmSt.base_url && $('adv-qwen-region') && [...$('adv-qwen-region').options].some((o) => o.value === llmSt.base_url)) {
+          $('adv-qwen-region').value = llmSt.base_url;
+        }
         if (llmSt.model && [...$('adv-qwen-model').options].some((o) => o.value === llmSt.model)) {
           $('adv-qwen-model').value = llmSt.model;
         }
-        if (llmSt.vlm_model && [...$('adv-qwen-vlm-model').options].some((o) => o.value === llmSt.vlm_model)) {
+        if (llmSt.vlm_model && $('adv-qwen-vlm-model')) {
           $('adv-qwen-vlm-model').value = llmSt.vlm_model;
         }
       }
@@ -1987,14 +1995,46 @@
     const out = $('adv-conn-out');
     out.hidden = false;
     out.className = 'result-box';
-    out.textContent = '正在测试接口连通性…';
+    out.textContent = '正在测试接口连通性并探测可用视觉模型…';
     try {
+      const prevVlm = ($('adv-qwen-vlm-model')?.value || '').trim();
       const res = await api('agent/test-qwen', { llm_config: getLlmConfig() });
+      const availVl = Array.isArray(res.available_vl_models) ? res.available_vl_models.filter(Boolean) : [];
+      const resolvedVlm = String(res.vlm_model || availVl[0] || '').trim();
+
+      if ($('adv-llm-provider')?.value === 'qwen') {
+        const dl = $('qwen-vlm-models');
+        if (dl && availVl.length) {
+          const existing = new Set([...dl.options].map((o) => o.value));
+          availVl.forEach((m) => {
+            if (!existing.has(m)) {
+              const opt = document.createElement('option');
+              opt.value = m;
+              dl.appendChild(opt);
+              existing.add(m);
+            }
+          });
+        }
+        if (resolvedVlm && $('adv-qwen-vlm-model') && (res.ok || availVl.length)) {
+          $('adv-qwen-vlm-model').value = resolvedVlm;
+          if (resolvedVlm !== prevVlm || res.ok) {
+            toast(`已自动匹配可用视觉模型：${resolvedVlm}`);
+          }
+        }
+        if (res.model && $('adv-qwen-model') && [...$('adv-qwen-model').options].some((o) => o.value === res.model)) {
+          $('adv-qwen-model').value = res.model;
+        }
+      }
+
+      const availLine = availVl.length
+        ? `<br><span style="font-size:11.5px;color:var(--ink-soft);">已探测账号可用视觉模型：${availVl.slice(0, 6).map((m) => `<code>${esc(m)}</code>`).join(' · ')}</span>`
+        : '';
       out.className = `result-box ${res.ok ? '' : 'warn'}`;
       out.innerHTML = `
         <strong>${res.ok ? '连通性测试通过' : '连通性未通过'}</strong>
-        （${esc(res.provider || '')} · 文本 <code>${esc(res.model || '—')}</code> · 视觉 <code>${esc(res.vlm_model || '—')}</code>${res.elapsed_ms != null ? ` · ${Number(res.elapsed_ms).toFixed(0)} ms` : ''}）<br>
+        （${esc(res.provider || '')} · 文本 <code>${esc(res.model || '—')}</code> · 视觉 <code>${esc(resolvedVlm || '—')}</code>${res.elapsed_ms != null ? ` · ${Number(res.elapsed_ms).toFixed(0)} ms` : ''}）<br>
         ${esc(res.message || '')}
+        ${availLine}
       `;
       updateEngineConfigUI();
     } catch (err) {
@@ -2239,7 +2279,7 @@
 
     // Advisor Section 3 & API / KB Drawers
     $('adv-run-btn').addEventListener('click', runAgentAdvice);
-    ['adv-llm-provider', 'adv-qwen-model', 'adv-qwen-vlm-model', 'adv-qwen-key', 'adv-custom-url', 'adv-custom-model'].forEach((id) => {
+    ['adv-llm-provider', 'adv-qwen-region', 'adv-qwen-model', 'adv-qwen-vlm-model', 'adv-qwen-key', 'adv-custom-url', 'adv-custom-model'].forEach((id) => {
       $(id).addEventListener('change', updateEngineConfigUI);
       $(id).addEventListener('input', updateEngineConfigUI);
     });

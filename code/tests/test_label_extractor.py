@@ -22,11 +22,19 @@ import pytest
 
 from core.label_extractor import (
     QWEN_DASHSCOPE_BASE_URL,
+    clear_working_model_cache,
     extract_label_and_ingredients,
     infer_basis_from_ocr_lines,
     parse_ingredients_from_ocr_lines,
     test_qwen_connection as check_qwen_connection,
 )
+
+
+@pytest.fixture(autouse=True)
+def _reset_working_model_cache():
+    clear_working_model_cache()
+    yield
+    clear_working_model_cache()
 
 
 def _sample_png_bytes(size=(640, 480)) -> bytes:
@@ -39,8 +47,8 @@ class _MockHTTPResponse:
     def __init__(self, payload: dict):
         self._raw = json.dumps(payload).encode("utf-8")
 
-    def read(self):
-        return self._raw
+    def read(self, n: int | None = None):
+        return self._raw if n is None else self._raw[:n]
 
     def __enter__(self):
         return self
@@ -269,6 +277,8 @@ def test_qwen_connection_success_and_error_redacts_api_key(monkeypatch):
     secret = "sk-super-secret-do-not-leak"
 
     def _ok_urlopen(req, timeout=15):
+        if req.full_url.endswith("/models"):
+            return _MockHTTPResponse({"data": [{"id": "qwen-plus"}, {"id": "qwen-vl-max"}]})
         body = json.loads(req.data.decode("utf-8"))
         assert body["max_tokens"] == 16
         assert req.full_url == f"{QWEN_DASHSCOPE_BASE_URL}/chat/completions"
@@ -280,6 +290,7 @@ def test_qwen_connection_success_and_error_redacts_api_key(monkeypatch):
     assert ok_res["provider"] == "qwen"
     assert ok_res["model"] == "qwen-plus"
     assert ok_res["vlm_model"] == "qwen-vl-max"
+    assert "qwen-vl-max" in ok_res["available_vl_models"]
     assert secret not in json.dumps(ok_res)
 
     def _err_urlopen(req, timeout=15):
@@ -412,4 +423,154 @@ def test_extract_vlm_check_upgrades_broken_rows_protects_green_and_handles_uncon
     assert res["vlm_check_reasons"] == []
     assert any("钠行" in c and "钠 680毫克 34%" in c for c in res["vlm_changes"])
     assert any("补全配料表" in c and "6 项" in c for c in res["vlm_changes"])
+
+
+# ---------------------------------------------------------------------------
+# 5. DashScope 404 model_not_found Auto-Discovery, Fallback & Caching
+# ---------------------------------------------------------------------------
+
+def test_dashscope_404_auto_discovery_fallback_and_cache(monkeypatch):
+    calls: list[tuple[str, str | None]] = []
+
+    def _fake_urlopen(req, timeout=30):
+        if req.full_url.endswith("/models"):
+            calls.append(("GET /models", None))
+            return _MockHTTPResponse({
+                "data": [
+                    {"id": "qwen-plus"},
+                    {"id": "qwen3-vl-plus"},
+                    {"id": "qwen-vl-plus"},
+                ]
+            })
+        body = json.loads(req.data.decode("utf-8"))
+        model = body["model"]
+        calls.append(("POST /chat/completions", model))
+        if model == "qwen-vl-max":
+            err_body = json.dumps({
+                "error": {"message": "Model not exist.", "type": "invalid_request_error", "code": "model_not_found"}
+            }).encode("utf-8")
+            raise url_error.HTTPError(req.full_url, 404, "Not Found", {}, BytesIO(err_body))
+        if model == "qwen3-vl-plus":
+            return _MockHTTPResponse({
+                "choices": [{
+                    "message": {
+                        "content": json.dumps({
+                            "snack_name": "苏打饼干",
+                            "basis": "100g",
+                            "energy_row": "能量 1680千焦 20%",
+                            "protein_row": "蛋白质 7.2克 12%",
+                            "sodium_row": "钠 680毫克 34%",
+                            "ingredients_text": "小麦粉、植物油、食用盐",
+                        })
+                    }
+                }]
+            })
+        raise AssertionError(f"Unexpected model tried: {model}")
+
+    monkeypatch.setattr("core.label_extractor.url_request.urlopen", _fake_urlopen)
+
+    # First call: qwen-vl-max -> 404 -> GET /models -> qwen3-vl-plus succeeds & caches!
+    res1 = extract_label_and_ingredients(
+        _sample_png_bytes(),
+        llm_config={"provider": "qwen", "api_key": "sk-test-404"},
+        mode="vlm_check",
+    )
+    assert res1["ok"] is True
+    assert res1["vlm_used"] is True
+    assert res1["vlm_model"] == "qwen3-vl-plus"
+    assert calls == [
+        ("POST /chat/completions", "qwen-vl-max"),
+        ("GET /models", None),
+        ("POST /chat/completions", "qwen3-vl-plus"),
+    ]
+
+    # Second call: immediately uses cached qwen3-vl-plus with ZERO extra 404 roundtrips!
+    calls.clear()
+    res2 = extract_label_and_ingredients(
+        _sample_png_bytes(),
+        llm_config={"provider": "qwen", "api_key": "sk-test-404"},
+        mode="vlm_check",
+    )
+    assert res2["ok"] is True
+    assert res2["vlm_model"] == "qwen3-vl-plus"
+    assert calls == [("POST /chat/completions", "qwen3-vl-plus")]
+
+
+def test_dashscope_all_404_returns_actionable_chinese_message(monkeypatch):
+    def _all_404(req, timeout=30):
+        if req.full_url.endswith("/models"):
+            raise url_error.HTTPError(req.full_url, 404, "Not Found", {}, BytesIO(b"{}"))
+        err_body = json.dumps({
+            "error": {"message": "Model not exist.", "type": "invalid_request_error", "code": "model_not_found"}
+        }).encode("utf-8")
+        raise url_error.HTTPError(req.full_url, 404, "Not Found", {}, BytesIO(err_body))
+
+    monkeypatch.setattr("core.label_extractor.url_request.urlopen", _all_404)
+    res = extract_label_and_ingredients(
+        _sample_png_bytes(),
+        llm_config={"provider": "qwen", "api_key": "sk-all-404"},
+        mode="vlm_check",
+    )
+    assert res["ok"] is False
+    assert res["vlm_used"] is False
+    msg = res["vlm_error"] or ""
+    assert "404" in msg
+    assert "阿里云百炼控制台" in msg
+    assert "dashscope-intl.aliyuncs.com" in msg
+    assert "sk-all-404" not in msg
+
+
+def test_vlm_cascade_and_multi_agent_404_fallback(monkeypatch):
+    from core.multi_agent import LLMConfig, OpenAICompatClient
+    from v2.vlm_cascade import VLMRescuer
+
+    # 1) VLMRescuer 404 fallback
+    def _vlm_fallback_urlopen(req, timeout=30):
+        if req.full_url.endswith("/models"):
+            return _MockHTTPResponse({"data": [{"id": "qwen-vl-plus"}]})
+        body = json.loads(req.data.decode("utf-8"))
+        if body["model"] == "qwen-vl-max":
+            err_body = json.dumps({"error": {"code": "model_not_found", "message": "Model not exist."}}).encode()
+            raise url_error.HTTPError(req.full_url, 404, "Not Found", {}, BytesIO(err_body))
+        return _MockHTTPResponse({
+            "choices": [{
+                "message": {
+                    "content": json.dumps({
+                        "energy_row": {"text": "能量 1527千焦 18%", "bbox_norm_1000": [500, 495, 772, 520]},
+                    })
+                }
+            }]
+        })
+
+    monkeypatch.setattr("core.label_extractor.url_request.urlopen", _vlm_fallback_urlopen)
+    monkeypatch.setattr("v2.vlm_cascade.url_request.urlopen", _vlm_fallback_urlopen)
+    rescuer = VLMRescuer(
+        backend="openai",
+        base_url=QWEN_DASHSCOPE_BASE_URL,
+        api_key="sk-rescuer",
+        model="qwen-vl-max",
+    )
+    out = rescuer.rescue(Image.new("RGB", (640, 800), (255, 255, 255)))
+    assert out["energy_row"]["text"] == "能量 1527千焦 18%"
+    assert rescuer.model == "qwen-vl-plus"
+
+    # 2) OpenAICompatClient text LLM 404 fallback
+    def _text_fallback_urlopen(req, timeout=12):
+        if req.full_url.endswith("/models"):
+            return _MockHTTPResponse({"data": [{"id": "qwen-turbo-latest"}]})
+        body = json.loads(req.data.decode("utf-8"))
+        if body["model"] == "qwen-plus":
+            err_body = json.dumps({"error": {"code": "model_not_found", "message": "Model not exist."}}).encode()
+            raise url_error.HTTPError(req.full_url, 404, "Not Found", {}, BytesIO(err_body))
+        return _MockHTTPResponse({
+            "choices": [{"message": {"content": json.dumps({"headline": "测试通过", "summary": "OK"})}}]
+        })
+
+    monkeypatch.setattr("core.label_extractor.url_request.urlopen", _text_fallback_urlopen)
+    monkeypatch.setattr("core.multi_agent.urllib_request.urlopen", _text_fallback_urlopen)
+    client = OpenAICompatClient(LLMConfig.from_dict({"provider": "qwen", "api_key": "sk-text"}))
+    parsed, err = client.chat_json("system", {"hello": "world"})
+    assert err is None
+    assert parsed == {"headline": "测试通过", "summary": "OK"}
+    assert client.config.model == "qwen-turbo-latest"
 

@@ -552,6 +552,14 @@ class OpenAICompatClient:
         if not self.is_configured():
             return None, "offline"
 
+        from core.label_extractor import (
+            _WORKING_MODEL_CACHE,
+            _build_404_fallback_candidates,
+            _cache_base_key,
+            _is_model_not_found,
+            _resolve_cached_model,
+        )
+
         base = self.config.resolved_base_url().rstrip("/")
         endpoint = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
         api_key = self.config.resolved_api_key() or ("ollama" if self.config.provider == "ollama" else "local")
@@ -559,55 +567,87 @@ class OpenAICompatClient:
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}",
         }
-        base_body: dict[str, Any] = {
-            "model": self.config.resolved_model(),
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
-            ],
-            "temperature": 0.2,
-            "max_tokens": max_tokens,
-            "response_format": {"type": "json_object"},
-        }
         is_qwen = self.config.provider == "qwen" or "dashscope.aliyuncs.com" in base.lower()
-        if is_qwen:
-            base_body["enable_thinking"] = False
+        requested_model = self.config.resolved_model()
+        first_model = _resolve_cached_model(base, requested_model, "text") if is_qwen else requested_model
 
-        for attempt in range(2):
-            body = dict(base_body)
-            if attempt == 1:
-                body.pop("response_format", None)
-                body.pop("enable_thinking", None)
-            req = urllib_request.Request(
-                endpoint,
-                data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-                headers=headers,
-                method="POST",
-            )
-            try:
-                with urllib_request.urlopen(req, timeout=self.config.timeout_s) as resp:
-                    raw = resp.read(262144).decode("utf-8", errors="replace")
-                outer = json.loads(raw)
-                content = (
-                    outer.get("choices", [{}])[0]
-                    .get("message", {})
-                    .get("content", "")
+        def _try_model(target_model: str) -> tuple[dict[str, Any] | None, str | None, bool]:
+            base_body: dict[str, Any] = {
+                "model": target_model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
+                ],
+                "temperature": 0.2,
+                "max_tokens": max_tokens,
+                "response_format": {"type": "json_object"},
+            }
+            if is_qwen:
+                base_body["enable_thinking"] = False
+
+            for attempt in range(2):
+                body = dict(base_body)
+                if attempt == 1:
+                    body.pop("response_format", None)
+                    body.pop("enable_thinking", None)
+                req = urllib_request.Request(
+                    endpoint,
+                    data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+                    headers=headers,
+                    method="POST",
                 )
-                parsed = _extract_json_object(content)
-                if parsed is not None:
-                    return parsed, None
-                return None, "invalid_json"
-            except urllib_error.HTTPError as exc:
-                if exc.code == 400 and attempt == 0:
-                    continue
-                return None, f"http_{exc.code}"
-            except TimeoutError:
-                return None, "timeout"
-            except (urllib_error.URLError, OSError):
-                return None, "network_error"
-            except Exception:
-                return None, "llm_error"
-        return None, "llm_error"
+                try:
+                    with urllib_request.urlopen(req, timeout=self.config.timeout_s) as resp:
+                        raw = resp.read(262144).decode("utf-8", errors="replace")
+                    outer = json.loads(raw)
+                    content = (
+                        outer.get("choices", [{}])[0]
+                        .get("message", {})
+                        .get("content", "")
+                    )
+                    parsed = _extract_json_object(content)
+                    if parsed is not None:
+                        return parsed, None, False
+                    return None, "invalid_json", False
+                except urllib_error.HTTPError as exc:
+                    detail = ""
+                    try:
+                        detail = exc.read().decode("utf-8", errors="replace")[:200]
+                    except Exception:
+                        pass
+                    if _is_model_not_found(exc.code, detail):
+                        return None, f"http_{exc.code}", True
+                    if exc.code == 400 and attempt == 0:
+                        continue
+                    return None, f"http_{exc.code}", False
+                except TimeoutError:
+                    return None, "timeout", False
+                except (urllib_error.URLError, OSError):
+                    return None, "network_error", False
+                except Exception:
+                    return None, "llm_error", False
+            return None, "llm_error", False
+
+        parsed, err, not_found = _try_model(first_model)
+        if parsed is not None:
+            if is_qwen:
+                _WORKING_MODEL_CACHE[(_cache_base_key(base), "text")] = first_model
+            return parsed, None
+
+        if not_found and is_qwen:
+            _WORKING_MODEL_CACHE.pop((_cache_base_key(base), "text"), None)
+            cands, _ = _build_404_fallback_candidates(base, api_key, first_model, "text")
+            for cand in cands:
+                p2, e2, nf2 = _try_model(cand)
+                if p2 is not None:
+                    _WORKING_MODEL_CACHE[(_cache_base_key(base), "text")] = cand
+                    self.config.model = cand
+                    return p2, None
+                if not nf2:
+                    return None, e2
+            return None, "http_404"
+
+        return None, err
 
 
 # =============================================================================
