@@ -2,15 +2,16 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import hmac
 import json
 import os
 from io import BytesIO
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
-from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.concurrency import run_in_threadpool
@@ -286,6 +287,167 @@ def create_app(root=None, *, demo=False, trial_ocr=False, connect_ls=False, runt
     @app.post("/api/models/rollback",dependencies=[Depends(admin)])
     def rollback():
         return change(rollback=True)
+
+    _agent_orch = {"instance": None}
+
+    def get_orchestrator():
+        if _agent_orch["instance"] is None:
+            from core.multi_agent import NutriAgentOrchestrator
+            _agent_orch["instance"] = NutriAgentOrchestrator(db_root=root)
+        return _agent_orch["instance"]
+
+    @app.get("/api/agent/presets")
+    def agent_presets():
+        from core.multi_agent import LLMConfig
+        data = dict(get_orchestrator().presets())
+        data["llm_status"] = LLMConfig.from_env().public_status()
+        return data
+
+    @app.post("/api/agent/advise")
+    def agent_advise(payload: dict[str, Any] = Body(default_factory=dict)):
+        req = dict(payload)
+        if req.get("prediction_id") and not req.get("rows") and not req.get("readings"):
+            item = read(str(req["prediction_id"]))
+            req.setdefault("rows", item.get("rows") or [])
+            req.setdefault("basis", item.get("basis") or "100g")
+            req.setdefault("serving_size", item.get("serving_size"))
+            req.setdefault("serving_unit", item.get("serving_unit") or "g")
+            req.setdefault("solid", item.get("solid", True))
+        return get_orchestrator().run_advisory(req)
+
+    @app.post("/api/agent/pk")
+    def agent_pk(payload: dict[str, Any] = Body(default_factory=dict)):
+        return get_orchestrator().compare_snacks(
+            payload.get("snack_a") or {},
+            payload.get("snack_b") or {},
+            payload.get("user_profile") or {},
+            payload.get("llm_config"),
+        )
+
+    @app.get("/api/agent/ledger")
+    def agent_ledger(goal: str | None = None, age_group: str | None = None, allergens: str | None = None):
+        profile: dict[str, Any] = {}
+        if goal:
+            profile["goal"] = goal
+        if age_group:
+            profile["age_group"] = age_group
+        if allergens:
+            profile["allergens"] = [a.strip() for a in allergens.split(",") if a.strip()]
+        return get_orchestrator().ledger_today(profile or None)
+
+    @app.post("/api/agent/ledger/add")
+    def agent_ledger_add(payload: dict[str, Any] = Body(default_factory=dict)):
+        return get_orchestrator().ledger_add(payload)
+
+    @app.post("/api/agent/ledger/clear")
+    def agent_ledger_clear():
+        return get_orchestrator().ledger_clear()
+
+    @app.post("/api/agent/kb-search")
+    def agent_kb_search(payload: dict[str, Any] = Body(default_factory=dict)):
+        query = str(payload.get("query") or "")
+        top_k = max(1, min(20, int(payload.get("top_k") or 6)))
+        results = get_orchestrator().kb_search(query, top_k=top_k)
+        return {"query": query, "results": results, "count": len(results)}
+
+    @app.post("/api/agent/vlm-rescue")
+    def agent_vlm_rescue(payload: dict[str, Any] = Body(default_factory=dict)):
+        from v2.vlm_cascade import VLMRescuer, detect_hard_case, rescue_single_image
+
+        pid = str(payload.get("prediction_id") or "").strip() or None
+        thresholds = {"det": 0.5, "rec": 0.7}
+        if pid:
+            with store.database(root) as db:
+                raw_pred = store.prediction(db, pid)
+                disp_pred = display(db, pid)
+            with Image.open(image_file(root, raw_pred)) as im:
+                img_pil = im.convert("RGB")
+            v2_preds = payload.get("rows") if isinstance(payload.get("rows"), list) else raw_pred["rows"]
+            basis = str(payload.get("basis") or raw_pred["basis"] or "100g")
+            thresholds = raw_pred.get("thresholds") or thresholds
+            before_checks = disp_pred["checks"]
+        else:
+            b64 = str(payload.get("image_base64") or "")
+            if not b64:
+                raise ValueError("请提供 prediction_id 或 image_base64")
+            if "," in b64:
+                b64 = b64.split(",", 1)[1]
+            with Image.open(BytesIO(base64.b64decode(b64))) as im:
+                img_pil = im.convert("RGB")
+            v2_preds = payload.get("rows") if isinstance(payload.get("rows"), list) else []
+            basis = str(payload.get("basis") or "100g")
+            before_checks = validate(v2_preds, basis, thresholds)
+
+        hard_case = detect_hard_case(v2_preds, basis, thresholds=thresholds)
+        vlm_cfg = payload.get("vlm_config") if isinstance(payload.get("vlm_config"), dict) else {}
+        backend = str(vlm_cfg.get("backend") or "openai").strip() or "openai"
+        base_url = str(
+            vlm_cfg.get("base_url")
+            or vlm_cfg.get("vlm_base_url")
+            or os.environ.get("NUTRILOOP_VLM_BASE_URL")
+            or ""
+        ).strip()
+        api_key = str(
+            vlm_cfg.get("api_key")
+            or vlm_cfg.get("vlm_api_key")
+            or os.environ.get("NUTRILOOP_VLM_API_KEY")
+            or ""
+        ).strip()
+        model = str(
+            vlm_cfg.get("model")
+            or vlm_cfg.get("vlm_model")
+            or os.environ.get("NUTRILOOP_VLM_MODEL")
+            or "Qwen/Qwen2.5-VL-7B-Instruct"
+        ).strip()
+
+        if backend == "openai" and not base_url:
+            return {
+                "ok": False,
+                "configured": False,
+                "prediction_id": pid,
+                "basis": basis,
+                "triggered": bool(hard_case.get("needs_rescue")),
+                "reasons": hard_case.get("reasons") or [],
+                "problem_labels": hard_case.get("problem_labels") or [],
+                "before_rows": v2_preds,
+                "before_checks": before_checks,
+                "after_rows": v2_preds,
+                "after_checks": before_checks,
+                "rescued_labels": [],
+                "detail": "未配置外援 VLM 接口（请设置 NUTRILOOP_VLM_BASE_URL 或传入 vlm_config.base_url）。",
+            }
+
+        rescuer = VLMRescuer(backend=backend, model=model, base_url=base_url, api_key=api_key)
+        res = rescue_single_image(
+            img_pil,
+            v2_preds,
+            basis=basis,
+            rescuer=rescuer,
+            thresholds=thresholds,
+            force=bool(payload.get("force", False)),
+        )
+        after_rows = res.get("predictions") if isinstance(res.get("predictions"), list) else v2_preds
+        after_checks = validate(after_rows, basis, thresholds)
+        err_msg = res.get("error")
+        return {
+            "ok": not bool(err_msg),
+            "configured": True,
+            "prediction_id": pid,
+            "basis": basis,
+            "triggered": bool(res.get("triggered")),
+            "reasons": res.get("reasons") or hard_case.get("reasons") or [],
+            "problem_labels": res.get("problem_labels") or hard_case.get("problem_labels") or [],
+            "rescued_labels": res.get("rescued_labels") or [],
+            "before_rows": v2_preds,
+            "before_checks": before_checks,
+            "after_rows": after_rows,
+            "after_checks": after_checks,
+            "arbitration": res.get("arbitration") or {},
+            "vlm_raw": res.get("vlm_raw"),
+            "vlm_ms": round(float(res.get("vlm_ms") or 0.0), 1),
+            "error": err_msg,
+            "detail": err_msg,
+        }
 
     return app
 

@@ -10,9 +10,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO, StringIO
 import json
 import mimetypes
+import os
 from pathlib import Path
 import sys
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from PIL import Image
 
@@ -41,6 +42,7 @@ def _try_load_trial_ocr():
 TRIAL_OCR = _try_load_trial_ocr()
 store.init_db(DEMO_ROOT)
 
+_ORCHESTRATOR = None
 _EVOLUTION_CACHE = None
 _DEMO_DEPLOY = {"current": "R3_feedback", "previous": "R0"}
 _MODEL_ORDER = (
@@ -49,11 +51,58 @@ _MODEL_ORDER = (
 )
 
 
+def _get_orchestrator():
+    global _ORCHESTRATOR
+    if _ORCHESTRATOR is None:
+        from core.multi_agent import NutriAgentOrchestrator
+        _ORCHESTRATOR = NutriAgentOrchestrator(db_root=DEMO_ROOT)
+    return _ORCHESTRATOR
+
+
+def _v2_upgrade_payload() -> dict:
+    """读取 V2 大规模训练报告，以及 results/v2_upgrade/ 下新增的 ONNX 轻量化与 VLM 级联兜底报告。"""
+    v2_scale_raw = _load_json_if_exists(REPO_ROOT / "results/v2_scale/v2_final_report.json")
+    v2_scale = None
+    if isinstance(v2_scale_raw, dict):
+        lt = v2_scale_raw.get("locked_test") or {}
+        vf = v2_scale_raw.get("val_fixed") or {}
+        weights = v2_scale_raw.get("weights") or {}
+        total_bytes = sum(int(w.get("bytes") or 0) for w in weights.values() if isinstance(w, dict))
+        v2_scale = {
+            "model": v2_scale_raw.get("model") or "NutriLoop_V2_TwoStage_Scale",
+            "end_to_end": (lt.get("end_to_end") or {}).get("display", "—"),
+            "end_to_end_pct": round(float((lt.get("end_to_end") or {}).get("percent") or 0.0), 2),
+            "correct": int((lt.get("end_to_end") or {}).get("numerator") or 0),
+            "total": int((lt.get("end_to_end") or {}).get("denominator") or 144),
+            "val_end_to_end": (vf.get("end_to_end") or {}).get("display", "—"),
+            "map_50": round(float(lt.get("map_50") or 0.0), 3),
+            "recognition": (lt.get("recognition") or {}).get("display", "—"),
+            "missed": int(lt.get("missed") or 0),
+            "primary": lt.get("primary") or {},
+            "median_ms": round(float(lt.get("median_ms") or 0.0), 2),
+            "p95_ms": round(float(lt.get("p95_ms") or 0.0), 2),
+            "size_mb": round(total_bytes / (1024 * 1024), 2),
+            "conditions": (lt.get("groups") or {}).get("condition") or {},
+            "dataset": v2_scale_raw.get("dataset") or {},
+            "failed_rows": v2_scale_raw.get("locked_test_failed_rows") or [],
+        }
+
+    upgrade_dir = REPO_ROOT / "results/v2_upgrade"
+    onnx_bench = _load_json_if_exists(upgrade_dir / "v2_onnx_benchmark.json")
+    vlm_cascade = _load_json_if_exists(upgrade_dir / "v2_vlm_cascade_report.json")
+    return {
+        "v2_scale": v2_scale,
+        "onnx_benchmark": onnx_bench,
+        "vlm_cascade": vlm_cascade,
+    }
+
+
 def _evolution_payload() -> dict:
-    """汇总 9 套终局评测模型在 48 张锁定实拍测试集上的逐图预测、错因与历史重放凭证。"""
+    """汇总 9 套终局评测模型 + V2 高精度及升级评测（ONNX / VLM 级联）结果。"""
     global _EVOLUTION_CACHE
+    v2_upgrade = _v2_upgrade_payload()
     if _EVOLUTION_CACHE is not None:
-        return {**_EVOLUTION_CACHE, "deploy": dict(_DEMO_DEPLOY)}
+        return {**_EVOLUTION_CACHE, "deploy": dict(_DEMO_DEPLOY), "v2_upgrade": v2_upgrade}
 
     final_dir = REPO_ROOT / "results/final"
     models = {}
@@ -151,8 +200,138 @@ def _evolution_payload() -> dict:
                 "elapsed_s": round(float(item.get("elapsed_s") or 0.0), 2),
             })
 
+    if v2_upgrade.get("v2_scale"):
+        v2s = v2_upgrade["v2_scale"]
+        models["V2_scale"] = {
+            "version": "V2_scale",
+            "end_to_end": v2s["end_to_end"],
+            "end_to_end_pct": v2s["end_to_end_pct"],
+            "correct": v2s["correct"],
+            "total": v2s["total"],
+            "map_50": v2s["map_50"],
+            "recognition": v2s["recognition"],
+            "missed": v2s["missed"],
+            "primary": v2s["primary"],
+            "p95_ms": v2s["p95_ms"],
+            "median_ms": v2s["median_ms"],
+            "size_mb": v2s["size_mb"],
+            "nrv_extra_true": 0,
+            "nrv_extra_false": 0,
+            "has_case_records": False,
+            "conditions": v2s["conditions"],
+            "failed_rows": v2s["failed_rows"],
+        }
+
     _EVOLUTION_CACHE = {"models": models, "cases": cases, "reproduction": repro}
-    return {**_EVOLUTION_CACHE, "deploy": dict(_DEMO_DEPLOY)}
+    return {**_EVOLUTION_CACHE, "deploy": dict(_DEMO_DEPLOY), "v2_upgrade": v2_upgrade}
+
+
+def _run_vlm_rescue(body: dict) -> dict:
+    """触发外援 VLM 对疑似疑难标签（漏行 / NRV 冲突 / 低置信度 / 几何异常）进行复核救场。"""
+    from v2.vlm_cascade import VLMRescuer, detect_hard_case, rescue_single_image
+
+    pid = str(body.get("prediction_id") or "").strip() or None
+    thresholds = {"det": 0.5, "rec": 0.7}
+    if pid:
+        with store.database(DEMO_ROOT) as db:
+            raw_pred = store.prediction(db, pid)
+            disp_pred = _display_prediction(db, pid)
+        img_path = (DEMO_ROOT / raw_pred["path"]).resolve()
+        if not img_path.is_file():
+            raise KeyError("预测快照原图不存在")
+        with Image.open(img_path) as im:
+            img_pil = im.convert("RGB")
+        v2_preds = body.get("rows") if isinstance(body.get("rows"), list) else raw_pred["rows"]
+        basis = str(body.get("basis") or raw_pred["basis"] or "100g")
+        thresholds = raw_pred.get("thresholds") or thresholds
+        before_checks = disp_pred["checks"]
+    else:
+        b64 = str(body.get("image_base64") or "")
+        if not b64:
+            raise ValueError("请提供 prediction_id 或 image_base64")
+        if "," in b64:
+            b64 = b64.split(",", 1)[1]
+        raw = base64.b64decode(b64)
+        with Image.open(BytesIO(raw)) as im:
+            img_pil = im.convert("RGB")
+        v2_preds = body.get("rows") if isinstance(body.get("rows"), list) else []
+        basis = str(body.get("basis") or "100g")
+        before_checks = validate(v2_preds, basis, thresholds)
+
+    hard_case = detect_hard_case(v2_preds, basis, thresholds=thresholds)
+
+    vlm_cfg = body.get("vlm_config") if isinstance(body.get("vlm_config"), dict) else {}
+    backend = str(vlm_cfg.get("backend") or "openai").strip() or "openai"
+    base_url = str(
+        vlm_cfg.get("base_url")
+        or vlm_cfg.get("vlm_base_url")
+        or os.environ.get("NUTRILOOP_VLM_BASE_URL")
+        or ""
+    ).strip()
+    api_key = str(
+        vlm_cfg.get("api_key")
+        or vlm_cfg.get("vlm_api_key")
+        or os.environ.get("NUTRILOOP_VLM_API_KEY")
+        or ""
+    ).strip()
+    model = str(
+        vlm_cfg.get("model")
+        or vlm_cfg.get("vlm_model")
+        or os.environ.get("NUTRILOOP_VLM_MODEL")
+        or "Qwen/Qwen2.5-VL-7B-Instruct"
+    ).strip()
+
+    if backend == "openai" and not base_url:
+        return {
+            "ok": False,
+            "configured": False,
+            "prediction_id": pid,
+            "basis": basis,
+            "triggered": bool(hard_case.get("needs_rescue")),
+            "reasons": hard_case.get("reasons") or [],
+            "problem_labels": hard_case.get("problem_labels") or [],
+            "before_rows": v2_preds,
+            "before_checks": before_checks,
+            "after_rows": v2_preds,
+            "after_checks": before_checks,
+            "rescued_labels": [],
+            "detail": (
+                "未配置外援 VLM 接口（环境变量 NUTRILOOP_VLM_BASE_URL 或前端 VLM Base URL 为空）。"
+                "请在「AI 营养顾问 → 模型引擎与外援配置」填写多模态 VLM 地址（如 DashScope Qwen-VL / Ollama qwen2.5vl / 本地 vLLM）后再试。"
+            ),
+        }
+
+    rescuer = VLMRescuer(backend=backend, model=model, base_url=base_url, api_key=api_key)
+    res = rescue_single_image(
+        img_pil,
+        v2_preds,
+        basis=basis,
+        rescuer=rescuer,
+        thresholds=thresholds,
+        force=bool(body.get("force", False)),
+    )
+    after_rows = res.get("predictions") if isinstance(res.get("predictions"), list) else v2_preds
+    after_checks = validate(after_rows, basis, thresholds)
+    err_msg = res.get("error")
+    return {
+        "ok": not bool(err_msg),
+        "configured": True,
+        "prediction_id": pid,
+        "basis": basis,
+        "triggered": bool(res.get("triggered")),
+        "reasons": res.get("reasons") or hard_case.get("reasons") or [],
+        "problem_labels": res.get("problem_labels") or hard_case.get("problem_labels") or [],
+        "rescued_labels": res.get("rescued_labels") or [],
+        "before_rows": v2_preds,
+        "before_checks": before_checks,
+        "after_rows": after_rows,
+        "after_checks": after_checks,
+        "arbitration": res.get("arbitration") or {},
+        "vlm_raw": res.get("vlm_raw"),
+        "vlm_ms": round(float(res.get("vlm_ms") or 0.0), 1),
+        "error": err_msg,
+        "detail": err_msg,
+    }
 
 
 def _display_prediction(db, pid: str) -> dict:
@@ -407,6 +586,38 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
             self._send_json(_evolution_payload())
             return
 
+        if path == "/api/agent/presets":
+            try:
+                from core.multi_agent import LLMConfig
+                orch = _get_orchestrator()
+                payload = dict(orch.presets())
+                payload["llm_status"] = LLMConfig.from_env().public_status()
+                self._send_json(payload)
+            except Exception as exc:
+                self._send_json({"detail": str(exc)}, 500)
+            return
+
+        if path == "/api/agent/ledger":
+            try:
+                qs = parse_qs(parsed.query)
+                profile = {}
+                if qs.get("goal"):
+                    profile["goal"] = qs["goal"][0]
+                if qs.get("age_group"):
+                    profile["age_group"] = qs["age_group"][0]
+                if qs.get("allergens"):
+                    profile["allergens"] = [a for a in qs["allergens"][0].split(",") if a.strip()]
+                if qs.get("weight_kg"):
+                    try:
+                        profile["weight_kg"] = float(qs["weight_kg"][0])
+                    except ValueError:
+                        pass
+                orch = _get_orchestrator()
+                self._send_json(orch.ledger_today(profile or None))
+            except Exception as exc:
+                self._send_json({"detail": str(exc)}, 500)
+            return
+
         if path == "/api/final-ledger":
             ledger_file = REPO_ROOT / "results/final/ledger.json"
             if not ledger_file.is_file():
@@ -639,6 +850,51 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
 
             if path == "/api/csv-preflight":
                 result = _check_csv_content(str(body.get("csv_text") or ""))
+                self._send_json(result)
+                return
+
+            if path == "/api/agent/advise":
+                req = dict(body)
+                if req.get("prediction_id") and not req.get("rows") and not req.get("readings"):
+                    item = _read_prediction(str(req["prediction_id"]))
+                    req.setdefault("rows", item.get("rows") or [])
+                    req.setdefault("basis", item.get("basis") or "100g")
+                    req.setdefault("serving_size", item.get("serving_size"))
+                    req.setdefault("serving_unit", item.get("serving_unit") or "g")
+                    req.setdefault("solid", item.get("solid", True))
+                result = _get_orchestrator().run_advisory(req)
+                self._send_json(result)
+                return
+
+            if path == "/api/agent/pk":
+                result = _get_orchestrator().compare_snacks(
+                    body.get("snack_a") or {},
+                    body.get("snack_b") or {},
+                    body.get("user_profile") or {},
+                    body.get("llm_config"),
+                )
+                self._send_json(result)
+                return
+
+            if path == "/api/agent/ledger/add":
+                result = _get_orchestrator().ledger_add(body)
+                self._send_json(result)
+                return
+
+            if path == "/api/agent/ledger/clear":
+                result = _get_orchestrator().ledger_clear()
+                self._send_json(result)
+                return
+
+            if path == "/api/agent/kb-search":
+                query = str(body.get("query") or "")
+                top_k = max(1, min(20, int(body.get("top_k") or 6)))
+                results = _get_orchestrator().kb_search(query, top_k=top_k)
+                self._send_json({"query": query, "results": results, "count": len(results)})
+                return
+
+            if path == "/api/agent/vlm-rescue":
+                result = _run_vlm_rescue(body)
                 self._send_json(result)
                 return
 

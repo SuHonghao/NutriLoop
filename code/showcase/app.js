@@ -50,7 +50,7 @@
   /* =========================================================================
    * NAVIGATION: Cover Landing <-> 8-Entry Portal <-> Single Active Tool View
    * ========================================================================= */
-  const TOOLS = ['evolution', 'verify', 'calc', 'desensitize', 'collect', 'blind', 'queue', 'assets', 'report'];
+  const TOOLS = ['advisor', 'evolution', 'verify', 'calc', 'desensitize', 'collect', 'blind', 'queue', 'assets', 'report'];
 
   function openView(name, pushHash = true) {
     const mode = TOOLS.includes(name) ? 'tool' : (name === 'portal' ? 'portal' : 'landing');
@@ -81,6 +81,7 @@
       $(`pane-${t}`).hidden = t !== name;
     });
 
+    if (name === 'advisor') initAdvisorPane();
     if (name === 'evolution') loadEvolutionLab();
     if (name === 'verify' && !currentItem) loadVerifyExample();
     if (name === 'calc') runQuickCalc();
@@ -297,6 +298,7 @@
   function renderVerifyItem(p) {
     currentItem = p;
     $('v-analysis-out').hidden = true;
+    if ($('v-vlm-out')) $('v-vlm-out').hidden = true;
     const img = $('v-img');
     if (img.getAttribute('src') !== p.image_url) {
       img.src = p.image_url;
@@ -313,6 +315,9 @@
     stPill.className = `pill ${blockedCount ? 'YELLOW' : 'GREEN'}`;
     stPill.textContent = blockedCount ? `${blockedCount} 项待核对` : '全部通过';
     $('v-replay-btn').hidden = !p.feedback || p.feedback.length === 0;
+    if ($('v-vlm-rescue-btn')) {
+      $('v-vlm-rescue-btn').hidden = !(blockedCount > 0 || (p.missing && p.missing.length > 0));
+    }
 
     $('v-rows').innerHTML = LABELS.map((k) => {
       const c = p.checks[k];
@@ -652,20 +657,123 @@
         return;
       }
       const versions = Object.keys(evoData.models || {});
-      const fillSel = (el, val) => {
-        el.innerHTML = versions.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-        if (versions.includes(val)) el.value = val;
+      const caseVersions = versions.filter((v) => evoData.models[v]?.has_case_records !== false);
+      const fillSel = (el, list, val) => {
+        el.innerHTML = list.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+        if (list.includes(val)) el.value = val;
       };
-      fillSel($('evo-deploy-select'), evoData.deploy?.current || 'R3_feedback');
-      fillSel($('evo-left-model'), 'R0');
-      fillSel($('evo-right-model'), 'R3_feedback');
+      fillSel($('evo-deploy-select'), versions, evoData.deploy?.current || 'R3_feedback');
+      fillSel($('evo-left-model'), caseVersions, 'R0');
+      fillSel($('evo-right-model'), caseVersions, 'R3_feedback');
       renderEvoDeploy();
+      renderV2UpgradeStrip();
       renderEvoRepro();
       applyEvoFilter('star');
     } else {
       renderEvoDeploy();
+      renderV2UpgradeStrip();
       renderEvoCompare();
     }
+  }
+
+  function renderV2UpgradeStrip() {
+    const el = $('evo-v2-upgrade-strip');
+    if (!el || !evoData) return;
+    const up = evoData.v2_upgrade || {};
+    const v2s = up.v2_scale;
+    const onnx = up.onnx_benchmark;
+    const vlm = up.vlm_cascade;
+
+    // Card 1: V2 Scale High-Accuracy Pipeline
+    let card1 = `
+      <div class="v2-card">
+        <div class="v2-card-head"><strong>V2 两阶段高精检测 + PP-OCRv4</strong><span class="pill YELLOW">未检测到报告</span></div>
+        <div class="v2-card-metric muted">results/v2_scale/v2_final_report.json</div>
+        <div class="v2-card-sub">尚未读取到 V2 规模化训练终局报告。</div>
+      </div>
+    `;
+    if (v2s) {
+      const conds = v2s.conditions || {};
+      const condSummary = [
+        conds.clear ? `清晰 ${conds.clear.display}` : '',
+        conds.glare ? `反光 ${conds.glare.display}` : '',
+        conds.low_light ? `弱光 ${conds.low_light.display}` : '',
+        conds.tilt ? `斜拍 ${conds.tilt.display}` : ''
+      ].filter(Boolean).join(' · ');
+      card1 = `
+        <div class="v2-card ready">
+          <div class="v2-card-head"><strong>V2 两阶段高精（Table→Rows→OCR）</strong><span class="pill GREEN">已验证</span></div>
+          <div class="v2-card-metric">${esc(v2s.end_to_end)}</div>
+          <div class="v2-card-sub">
+            mAP@0.5 = <b>${v2s.map_50}</b> · 权重 <b>${v2s.size_mb} MB</b> · 中位 <b>${v2s.median_ms} ms</b><br>
+            ${esc(condSummary || '48 张实拍锁定测试集，仅余 7/144 难例')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Card 2: V2 ONNX Compression & Acceleration
+    let card2 = `
+      <div class="v2-card">
+        <div class="v2-card-head"><strong>V2 ONNX 轻量化压缩（FP32 / FP16）</strong><span class="pill YELLOW">待云端生成</span></div>
+        <div class="v2-card-metric muted">尚未生成 v2_onnx_benchmark.json</div>
+        <div class="v2-card-sub">
+          在 CloudStudio GPU 运行 <code>bash code/v2/run_cloud_v2_upgrade.sh</code> 后，将自动生成 <code>results/v2_upgrade/v2_onnx_benchmark.json</code> 并展示体积压缩率、加速比与精度无损对比。
+        </div>
+      </div>
+    `;
+    if (onnx && typeof onnx === 'object') {
+      const variants = onnx.variants || onnx.models || onnx.results || onnx;
+      const fp16 = variants.V2_onnx_fp16 || variants.fp16 || variants.onnx_fp16 || null;
+      const fp32 = variants.V2_onnx_fp32 || variants.fp32 || variants.onnx_fp32 || null;
+      const best = fp16 || fp32 || {};
+      const acc = best.end_to_end?.display || best.metrics?.end_to_end?.display || best.end_to_end || '已完成';
+      const sz = best.size_mb != null ? `${Number(best.size_mb).toFixed(1)} MB` : '—';
+      const lat = best.median_ms != null ? `中位 ${Number(best.median_ms).toFixed(1)} ms` : (best.p95_ms != null ? `P95 ${Number(best.p95_ms).toFixed(1)} ms` : '—');
+      const shrink = best.size_reduction_pct != null ? ` · 压缩 ${Number(best.size_reduction_pct).toFixed(1)}%` : '';
+      const speedup = best.median_speedup_pct != null ? `（提速 ${Number(best.median_speedup_pct).toFixed(1)}%）` : '';
+      card2 = `
+        <div class="v2-card ready">
+          <div class="v2-card-head"><strong>V2 ONNX 轻量化压缩（FP32 / FP16）</strong><span class="pill GREEN">已实测</span></div>
+          <div class="v2-card-metric">${esc(acc)}</div>
+          <div class="v2-card-sub">
+            最佳档位体积 <b>${esc(sz)}</b>${esc(shrink)} · 时延 <b>${esc(lat)}</b>${esc(speedup)}<br>
+            数据来源：<code>results/v2_upgrade/v2_onnx_benchmark.json</code>
+          </div>
+        </div>
+      `;
+    }
+
+    // Card 3: VLM Cascade Rescue
+    let card3 = `
+      <div class="v2-card">
+        <div class="v2-card-head"><strong>VLM 外援级联兜底（Qwen2.5-VL-7B）</strong><span class="pill YELLOW">待云端实测</span></div>
+        <div class="v2-card-metric muted">尚未生成 v2_vlm_cascade_report.json</div>
+        <div class="v2-card-sub">
+          仅在漏行、GB 28050 NRV% 冲突、低置信度或几何异常时触发多模态外援，并经严格数学仲裁防回退；运行云端脚本后自动回显提升幅度。
+        </div>
+      </div>
+    `;
+    if (vlm && typeof vlm === 'object') {
+      const baseM = vlm.v2_only?.metrics || vlm.v2_only || {};
+      const plusM = vlm.v2_plus_vlm?.metrics || vlm.v2_plus_vlm || {};
+      const baseAcc = baseM.end_to_end?.display || baseM.end_to_end || '95.14%';
+      const plusAcc = plusM.end_to_end?.display || plusM.end_to_end || '—';
+      const trig = vlm.triggered_count ?? vlm.trigger_count ?? '—';
+      const trigRate = vlm.trigger_rate_pct != null ? ` (${Number(vlm.trigger_rate_pct).toFixed(1)}%)` : '';
+      card3 = `
+        <div class="v2-card ready">
+          <div class="v2-card-head"><strong>VLM 外援级联兜底（Qwen2.5-VL-7B）</strong><span class="pill GREEN">已实测</span></div>
+          <div class="v2-card-metric">${esc(baseAcc)} → ${esc(plusAcc)}</div>
+          <div class="v2-card-sub">
+            按需触发 <b>${esc(trig)}</b> 张${esc(trigRate)} · 经 GB 28050 数学仲裁保底无回退<br>
+            数据来源：<code>results/v2_upgrade/v2_vlm_cascade_report.json</code>
+          </div>
+        </div>
+      `;
+    }
+
+    el.innerHTML = card1 + card2 + card3;
   }
 
   function renderEvoDeploy() {
@@ -849,6 +957,800 @@
   }
 
   /* =========================================================================
+   * TOOL AI: 4-AGENT COLLABORATIVE NUTRITION ADVISOR + PK + DAILY LEDGER
+   * ========================================================================= */
+  let advisorPresets = null;
+  let advisorReady = false;
+  let selectedProfileId = 'fat_loss';
+  let selectedSnackId = null;
+  let pkSlotA = null;
+  let pkSlotB = null;
+  let lastAdvisory = null;
+
+  const FALLBACK_PROFILES = [
+    { id: 'fat_loss', name: '减脂控卡', daily_energy_kj: 6700, daily_protein_g: 75, daily_sodium_mg: 1800, description: '控制总热量与隐形油脂/添加糖，优先高饱腹高蛋白' },
+    { id: 'muscle_gain', name: '健身增肌', daily_energy_kj: 9600, daily_protein_g: 110, daily_sodium_mg: 2000, description: '提高优质蛋白质供给，兼顾钠摄入控制' },
+    { id: 'low_sodium', name: '控盐高血压', daily_energy_kj: 8000, daily_protein_g: 60, daily_sodium_mg: 1500, description: '严格控制单份钠摄入与每日累计食盐量（≤1500mg 钠）' },
+    { id: 'low_sugar', name: '控糖管理', daily_energy_kj: 7600, daily_protein_g: 65, daily_sodium_mg: 1800, description: '警惕配料表前三位游离糖、果葡糖浆与高精制碳水' },
+    { id: 'child', name: '儿童青少年', daily_energy_kj: 7500, daily_protein_g: 55, daily_sodium_mg: 1400, description: '回避人工合成色素、甜味剂与重盐重辣调味零食' },
+    { id: 'office_late', name: '熬夜上班族', daily_energy_kj: 7800, daily_protein_g: 65, daily_sodium_mg: 1800, description: '晚间加餐控制热量与钠，减少水肿和血糖骤升' },
+    { id: 'allergy_sensitive', name: '乳糖/坚果过敏', daily_energy_kj: 8400, daily_protein_g: 60, daily_sodium_mg: 2000, description: '严格排查致敏原及交叉接触提示', default_allergens: ['牛奶/乳制品', '坚果'] },
+    { id: 'balanced', name: '日常均衡', daily_energy_kj: 8400, daily_protein_g: 60, daily_sodium_mg: 2000, description: '遵循 GB 28050 NRV 与《中国居民膳食指南（2022）》' }
+  ];
+
+  const FALLBACK_ALLERGENS = ['花生', '坚果', '牛奶/乳制品', '大豆', '小麦/麸质', '鸡蛋', '芝麻', '海鲜/甲壳类'];
+
+  const LLM_PROVIDER_DEFAULTS = {
+    offline: { label: '离线知识库引擎', url: '', model: '' },
+    deepseek: { label: '云端 DeepSeek', url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+    qwen: { label: '云端 通义千问', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+    openai: { label: '自定义 OpenAI 兼容', url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+    ollama: { label: '本地 Ollama / vLLM', url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b' }
+  };
+
+  const RISK_CN = {
+    safe: { label: '安全', pill: 'GREEN' },
+    caution: { label: '留意', pill: 'YELLOW' },
+    high: { label: '高风险', pill: 'RED' },
+    allergen: { label: '过敏原红线', pill: 'RED' }
+  };
+
+  function getSelectedAllergens() {
+    return [...document.querySelectorAll('#adv-allergens input:checked')].map((i) => i.value);
+  }
+
+  function setSelectedAllergens(list) {
+    const set = new Set(list || []);
+    document.querySelectorAll('#adv-allergens input').forEach((inp) => {
+      inp.checked = set.has(inp.value);
+    });
+  }
+
+  function getSelectedProfileObj() {
+    const profiles = advisorPresets?.profiles || FALLBACK_PROFILES;
+    return profiles.find((p) => (p.id || p.goal) === selectedProfileId) || profiles[0];
+  }
+
+  function collectUserProfile() {
+    const p = getSelectedProfileObj() || {};
+    return {
+      goal: p.id || p.goal || selectedProfileId,
+      age_group: p.age_group || (selectedProfileId === 'child' ? 'child' : 'adult'),
+      conditions: Array.isArray(p.conditions) ? p.conditions : [],
+      allergens: getSelectedAllergens(),
+      custom_note: ($('adv-custom-note')?.value || '').trim()
+    };
+  }
+
+  function getLlmConfig() {
+    const provider = $('adv-llm-provider')?.value || 'offline';
+    if (provider === 'offline') return { provider: 'offline' };
+    return {
+      provider,
+      base_url: ($('adv-llm-url')?.value || '').trim(),
+      model: ($('adv-llm-model')?.value || '').trim(),
+      api_key: ($('adv-llm-key')?.value || '').trim()
+    };
+  }
+
+  function getVlmConfig() {
+    const base_url = ($('adv-vlm-url')?.value || '').trim();
+    const model = ($('adv-vlm-model')?.value || '').trim();
+    const api_key = ($('adv-vlm-key')?.value || '').trim();
+    if (!base_url && !model && !api_key) return {};
+    return { backend: 'openai', base_url, model, api_key };
+  }
+
+  function updateAdvisorBasisUI() {
+    const basis = $('adv-basis').value;
+    const isServ = basis === 'serving';
+    $('adv-serving-wrap').hidden = !isServ;
+    $('adv-serving-unit-wrap').hidden = !isServ;
+    $('adv-portion-unit').textContent = basis === '100mL' ? 'mL' : (isServ ? ($('adv-serving-unit').value || 'g') : 'g');
+  }
+
+  function collectCurrentSnack() {
+    const basis = $('adv-basis').value || '100g';
+    const servingSize = basis === 'serving' ? (Number($('adv-serving-size').value) || 250) : null;
+    const servingUnit = basis === '100mL' ? 'mL' : (basis === 'serving' ? ($('adv-serving-unit').value || 'g') : 'g');
+    const energy_row = ($('adv-energy').value || '').trim();
+    const protein_row = ($('adv-protein').value || '').trim();
+    const sodium_row = ($('adv-sodium').value || '').trim();
+    return {
+      snack_name: ($('adv-snack-name').value || '').trim() || '本次零食',
+      basis,
+      serving_size: servingSize,
+      serving_unit: servingUnit,
+      portion: Number($('adv-portion').value) || 50,
+      portion_unit: servingUnit,
+      solid: $('adv-solid').checked && basis === '100g',
+      readings: { energy_row, protein_row, sodium_row },
+      energy_row,
+      protein_row,
+      sodium_row,
+      ingredients_text: ($('adv-ingredients').value || '').trim()
+    };
+  }
+
+  function applySnackToForm(snack) {
+    if (!snack) return;
+    selectedSnackId = snack.id || null;
+    $('adv-snack-name').value = snack.name || snack.snack_name || '本次零食';
+    $('adv-basis').value = snack.basis || '100g';
+    if (snack.serving_size != null) $('adv-serving-size').value = snack.serving_size;
+    if (snack.serving_unit) $('adv-serving-unit').value = snack.serving_unit;
+    $('adv-portion').value = snack.portion ?? 50;
+    $('adv-solid').checked = snack.solid !== false;
+    $('adv-energy').value = snack.energy_row || snack.readings?.energy_row || '';
+    $('adv-protein').value = snack.protein_row || snack.readings?.protein_row || '';
+    $('adv-sodium').value = snack.sodium_row || snack.readings?.sodium_row || '';
+    $('adv-ingredients').value = snack.ingredients_text || '';
+    updateAdvisorBasisUI();
+    document.querySelectorAll('#adv-snack-chips .snack-chip').forEach((btn) => {
+      btn.classList.toggle('active', selectedSnackId && btn.dataset.snackId === selectedSnackId);
+    });
+  }
+
+  function renderProfilePills() {
+    const profiles = advisorPresets?.profiles || FALLBACK_PROFILES;
+    $('adv-profile-pills').innerHTML = profiles.map((p) => {
+      const id = p.id || p.goal;
+      const label = p.label || p.name || id;
+      return `<button type="button" class="profile-pill ${id === selectedProfileId ? 'active' : ''}" data-profile-id="${esc(id)}">${esc(label)}</button>`;
+    }).join('');
+
+    $('adv-profile-pills').querySelectorAll('.profile-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedProfileId = btn.dataset.profileId;
+        renderProfilePills();
+        const prof = getSelectedProfileObj();
+        if (prof?.default_allergens?.length && getSelectedAllergens().length === 0) {
+          setSelectedAllergens(prof.default_allergens);
+        }
+        refreshLedger();
+      });
+    });
+
+    const cur = getSelectedProfileObj();
+    if (cur) {
+      const t = cur.daily_targets || cur.targets || cur;
+      const eLim = t.energy_kj ?? t.daily_energy_kj ?? 8400;
+      const pLim = t.protein_g ?? t.daily_protein_g ?? 60;
+      const sLim = t.sodium_mg ?? t.daily_sodium_mg ?? 2000;
+      $('adv-profile-meta').innerHTML = `
+        <strong>${esc(cur.label || cur.name || selectedProfileId)}</strong>${cur.tagline ? `（${esc(cur.tagline)}）` : ''} ·
+        每日参考目标：能量 <b>${esc(eLim)} kJ</b> / 蛋白质 <b>${esc(pLim)} g</b> / 钠上限 <b>${esc(sLim)} mg</b>
+        ${cur.description || cur.summary ? `<div style="margin-top:2px;">${esc(cur.description || cur.summary)}</div>` : ''}
+      `;
+    }
+  }
+
+  function renderAllergenOptions() {
+    const opts = advisorPresets?.allergen_options || FALLBACK_ALLERGENS;
+    const prev = new Set(getSelectedAllergens());
+    $('adv-allergens').innerHTML = opts.map((item) => {
+      const val = typeof item === 'string' ? item : (item.name || item.id || String(item));
+      return `<label><input type="checkbox" value="${esc(val)}" ${prev.has(val) ? 'checked' : ''}> ${esc(val)}</label>`;
+    }).join('');
+  }
+
+  function renderSnackPresetsAndPK() {
+    const snacks = advisorPresets?.snacks || [];
+    $('adv-snack-chips').innerHTML = snacks.map((s) => `
+      <button type="button" class="snack-chip ${selectedSnackId === s.id ? 'active' : ''}" data-snack-id="${esc(s.id)}">${esc(s.name)}</button>
+    `).join('');
+
+    $('adv-snack-chips').querySelectorAll('.snack-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const found = snacks.find((s) => s.id === btn.dataset.snackId);
+        if (found) applySnackToForm(found);
+      });
+    });
+
+    const optsHtml = snacks.map((s, idx) => `<option value="${esc(s.id || idx)}">${esc(s.name)}</option>`).join('');
+    if (optsHtml) {
+      $('pk-preset-a').innerHTML = optsHtml;
+      $('pk-preset-b').innerHTML = optsHtml;
+      if (!pkSlotA && snacks[0]) {
+        pkSlotA = normalizeSnackForApi(snacks[0]);
+        $('pk-preset-a').value = snacks[0].id || '0';
+      }
+      if (!pkSlotB && snacks[1]) {
+        pkSlotB = normalizeSnackForApi(snacks[1]);
+        $('pk-preset-b').value = snacks[1].id || '1';
+      }
+      renderPKSlots();
+    }
+  }
+
+  function normalizeSnackForApi(s) {
+    if (!s) return null;
+    const readings = s.readings || {
+      energy_row: s.energy_row || '',
+      protein_row: s.protein_row || '',
+      sodium_row: s.sodium_row || ''
+    };
+    const sUnit = s.serving_unit || (s.basis === '100mL' ? 'mL' : 'g');
+    return {
+      id: s.id || null,
+      snack_name: s.snack_name || s.name || '未命名零食',
+      basis: s.basis || '100g',
+      serving_size: s.serving_size ?? null,
+      serving_unit: sUnit,
+      portion: s.portion ?? 50,
+      portion_unit: s.portion_unit || sUnit,
+      solid: s.solid !== false,
+      readings,
+      energy_row: readings.energy_row,
+      protein_row: readings.protein_row,
+      sodium_row: readings.sodium_row,
+      ingredients_text: s.ingredients_text || ''
+    };
+  }
+
+  function renderPKSlots() {
+    const draw = (elId, slot) => {
+      const el = $(elId);
+      if (!el) return;
+      if (!slot) {
+        el.innerHTML = '<span>未选择零食</span>';
+        return;
+      }
+      const u = slot.basis === '100mL' ? 'mL' : (slot.serving_unit || 'g');
+      el.innerHTML = `
+        <strong style="color:var(--ink);">${esc(slot.snack_name)}</strong>（按 ${esc(slot.portion)} ${esc(u)}）<br>
+        <span>${esc(slot.readings?.energy_row || slot.energy_row || '—')} · ${esc(slot.readings?.protein_row || slot.protein_row || '—')} · ${esc(slot.readings?.sodium_row || slot.sodium_row || '—')}</span>
+      `;
+    };
+    draw('pk-preview-a', pkSlotA);
+    draw('pk-preview-b', pkSlotB);
+  }
+
+  async function initAdvisorPane(forceReload = false) {
+    if (!advisorReady || forceReload) {
+      try {
+        advisorPresets = await api('agent/presets');
+      } catch (err) {
+        advisorPresets = {
+          profiles: FALLBACK_PROFILES,
+          allergen_options: FALLBACK_ALLERGENS,
+          snacks: [],
+          kb_stats: { total_docs: 0, categories: {} },
+          llm_status: { provider: 'offline', configured: false }
+        };
+        if (serverOnline) toast('加载顾问预设失败：' + err.message);
+      }
+
+      const kb = advisorPresets.kb_stats || {};
+      const catCount = Object.keys(kb.categories || {}).length;
+      const llmSt = advisorPresets.llm_status || {};
+      $('adv-kb-meta').innerHTML = `
+        <strong>权威知识库 ${esc(kb.total_docs || 0)} 篇</strong>${catCount ? ` · ${catCount} 大主题` : ''}<br>
+        <span>后端默认：${llmSt.configured ? esc(llmSt.provider + ' / ' + (llmSt.model || '已配置')) : '离线知识库秒级推理'}</span>
+      `;
+      if ($('tag-advisor') && kb.total_docs) {
+        $('tag-advisor').textContent = `4-Agent · ${kb.total_docs} 条国标`;
+      }
+
+      renderProfilePills();
+      renderAllergenOptions();
+      renderSnackPresetsAndPK();
+
+      if (!advisorReady && advisorPresets.snacks?.length) {
+        applySnackToForm(advisorPresets.snacks[0]);
+      }
+      advisorReady = true;
+    }
+    refreshLedger();
+  }
+
+  function renderAdvisoryResult(res) {
+    lastAdvisory = res;
+
+    // 1. 4-Agent Pipeline Strip
+    const trace = res.trace || [];
+    const enginePill = $('adv-engine-pill');
+    enginePill.textContent = res.llm_used ? `LLM 增强 · ${res.llm_source || 'API'}` : `离线知识库引擎 · ${res.llm_source || 'local_kb'}`;
+    enginePill.className = `pill ${res.llm_used ? 'GREEN' : 'YELLOW'}`;
+
+    if (trace.length) {
+      $('adv-pipeline').innerHTML = trace.map((step, idx) => {
+        const stRaw = String(step.status || 'PASS');
+        const st = stRaw.toLowerCase();
+        const cls = (st.includes('alert') || st.includes('red') || st.includes('block') || st.includes('fail'))
+          ? 'alert'
+          : (st.includes('warn') || st.includes('repair') || st.includes('rescue') ? 'warn' : 'ok');
+        const pillCls = cls === 'alert' ? 'RED' : (cls === 'warn' ? 'YELLOW' : 'GREEN');
+        const ms = step.elapsed_ms != null ? `${Number(step.elapsed_ms).toFixed(1)} ms` : '';
+        return `
+          <div class="agent-step ${cls}">
+            <div class="agent-step-head">
+              <span>${idx + 1}. ${esc(step.agent_name || step.role || step.agent_id)}</span>
+              <span class="agent-ms">${esc(ms)}</span>
+            </div>
+            <div style="margin-top:4px;"><span class="pill ${pillCls}" style="font-size:10.5px;padding:1px 6px;">${esc(stRaw)}</span></div>
+            <p>${esc(step.summary || '')}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 2. Traffic Light Verdict & Everyday Equivalents
+    const tl = ['GREEN', 'YELLOW', 'RED'].includes(res.traffic_light) ? res.traffic_light : 'YELLOW';
+    const eqs = res.equivalents || [];
+    const nc = res.nutrition_card || {};
+    const vals = nc.values || {};
+    const bullets = res.advice_bullets || [];
+    const alts = res.alternatives || [];
+
+    const nutriBoxes = LABELS.map((k) => {
+      const v = vals[k] || vals[NAMES[k]] || {};
+      const valStr = v.value != null ? `${v.value} ${v.unit || ''}` : '—';
+      const nrvStr = v.percent != null ? `NRV ${v.percent}%` : '';
+      const profStr = v.profile_percent != null ? ` · 画像限额 ${v.profile_percent}%` : '';
+      const tags = (v.tags || []).map((t) => `<span class="pill YELLOW" style="font-size:10.5px;padding:1px 6px;">${esc(t)}</span>`).join(' ');
+      return `
+        <div class="nutri-mini-box">
+          <span>${NAMES[k]}（按 ${esc(nc.portion ?? '')}${esc(nc.portion_unit || '')}）</span>
+          <strong>${esc(valStr)}</strong>
+          <small>${esc(nrvStr + profStr)}</small>
+          ${tags ? `<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;">${tags}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    $('adv-verdict-card').innerHTML = `
+      <div class="verdict-banner ${tl}">
+        <div class="verdict-score">
+          <b>${esc(res.score ?? '—')}</b>
+          <span>${esc(res.traffic_label || tl)}</span>
+        </div>
+        <div class="verdict-copy">
+          <h4>${esc(res.snack_name || '本次零食')} · ${esc(res.headline || '')}</h4>
+          <p>${esc(res.summary || '')}</p>
+        </div>
+      </div>
+
+      ${eqs.length ? `
+        <div class="equiv-grid">
+          ${eqs.map((e) => `
+            <div class="equiv-card">
+              <div class="equiv-top"><span>${esc(e.icon || '•')}</span><span>${esc(e.label || '')}</span></div>
+              <div class="equiv-val">${esc(e.value || '')}</div>
+              <div class="equiv-detail">${esc(e.detail || '')}</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      <div class="nutri-mini-strip">${nutriBoxes}</div>
+
+      ${bullets.length ? `
+        <div style="margin-bottom:10px;">
+          <strong style="font-size:13px;display:block;margin-bottom:6px;">个体化行动建议</strong>
+          <ul class="advice-list">
+            ${bullets.map((b) => `<li>${esc(b)}</li>`).join('')}
+          </ul>
+        </div>
+      ` : ''}
+
+      ${alts.length ? `
+        <div class="alt-strip">
+          <strong>更契合当前画像的替代零食：</strong>
+          <div class="alt-tags">
+            ${alts.map((a) => `<span class="alt-tag">${esc(a)}</span>`).join('')}
+          </div>
+        </div>
+      ` : ''}
+    `;
+
+    // 3. Ingredient Breakdown & Allergen Redline
+    const ing = res.ingredient_analysis || {};
+    const audit = res.safety_audit || {};
+    const allergenHits = ing.allergen_hits || [];
+    const hasRedline = Boolean(audit.allergen_redline || allergenHits.length > 0);
+    const items = ing.items || [];
+    const top3 = ing.top3 || [];
+
+    const ingCard = $('adv-ingredients-card');
+    ingCard.hidden = false;
+    ingCard.innerHTML = `
+      <div class="panel-head" style="margin-bottom:10px;">
+        <div>
+          <h3>配料表逐项透视（GB 7718 降序 + GB 2760 添加剂识别）</h3>
+          <p class="sub-copy">共解析 <b>${esc(ing.count ?? items.length)}</b> 项配料 · 配料纯净度评分 <b>${esc(ing.purity_score ?? '—')}/100</b></p>
+        </div>
+        <span class="pill ${hasRedline ? 'RED' : (ing.purity_score >= 75 ? 'GREEN' : 'YELLOW')}">
+          ${hasRedline ? '过敏原红线触发' : `纯净度 ${esc(ing.purity_score ?? '—')}`}
+        </span>
+      </div>
+
+      ${hasRedline ? `
+        <div class="allergen-banner">
+          <strong>🚨 过敏原红色警戒：已强制判定为红灯（禁止忽视）</strong>
+          命中用户声明过敏原：<b>${esc(allergenHits.join('、') || (audit.warnings || []).join('；') || '请立即核对原包装致敏原提示')}</b>
+        </div>
+      ` : ''}
+
+      ${top3.length ? `
+        <div class="top3-box">
+          <strong>GB 7718 配料表前三位主力成分（含量由高到低）：</strong>
+          <span>${top3.map((t, i) => `<b>${i + 1}. ${esc(t)}</b>`).join(' → ')}</span>
+          ${ing.top3_warning ? `<div style="margin-top:4px;color:var(--amber);font-weight:600;">⚠️ ${esc(ing.top3_warning)}</div>` : ''}
+        </div>
+      ` : ''}
+
+      ${items.length ? `
+        <div class="ing-chips">
+          ${items.map((it) => {
+            const rl = String(it.risk_level || 'safe').toLowerCase();
+            const meta = RISK_CN[rl] || RISK_CN.safe;
+            return `
+              <div class="ing-chip ${esc(rl)}">
+                <div class="ing-chip-head">
+                  <span>#${esc(it.rank ?? '')} ${esc(it.name || '')}</span>
+                  <span class="pill ${meta.pill}" style="font-size:10.5px;padding:1px 6px;">${meta.label}</span>
+                  ${it.standard_ref ? `<span class="kb-ref">${esc(it.standard_ref)}</span>` : ''}
+                </div>
+                ${it.explanation ? `<div class="ing-chip-desc">${esc(it.explanation)}</div>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : '<p class="sub-copy">未输入包装配料表；粘贴配料表文字后可自动识别添加剂、糖油排序及八大致敏原。</p>'}
+    `;
+
+    // 4. KB Citations
+    const cits = res.kb_citations || [];
+    $('adv-kb-citations').innerHTML = cits.length ? `
+      <div class="kb-list">
+        ${cits.map((c) => `
+          <div class="kb-item">
+            <div class="kb-item-head">
+              <strong>${esc(c.title || c.doc_id || '')}</strong>
+              <div class="inline-bar" style="gap:6px;">
+                ${c.standard_ref ? `<span class="kb-ref">${esc(c.standard_ref)}</span>` : ''}
+                ${c.score != null ? `<span style="font-size:11px;color:var(--ink-soft);">相关度 ${Number(c.score).toFixed(2)}</span>` : ''}
+              </div>
+            </div>
+            <div>${esc(c.snippet || '')}</div>
+            ${c.advice ? `<div style="margin-top:4px;color:var(--green);font-weight:580;">建议：${esc(c.advice)}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    ` : '<p class="sub-copy">本次分析暂无额外条款命中，可在下方检索框直接查询知识库。</p>';
+
+    // 5. Safety Auditor Receipt
+    const auditCard = $('adv-audit-card');
+    auditCard.hidden = false;
+    const badgeCls = audit.allergen_redline ? 'RED' : (audit.repaired ? 'YELLOW' : (audit.passed !== false ? 'GREEN' : 'RED'));
+    const badgeText = audit.allergen_redline ? '过敏原红线拦截' : (audit.repaired ? '已自动修正' : (audit.passed !== false ? 'PASS · 审计通过' : '发现风险'));
+    const checks = audit.checks || [];
+    const warnings = audit.warnings || [];
+    auditCard.innerHTML = `
+      <div class="panel-head" style="margin-bottom:8px;">
+        <div>
+          <h3>安全审计保安回执（Agent 4）</h3>
+          <p class="sub-copy">独立校验营养数值一致性、过敏原红线与非医疗声明合规</p>
+        </div>
+        <span class="pill ${badgeCls}">${badgeText}</span>
+      </div>
+      ${warnings.length ? `<div class="result-box warn" style="margin-top:0;margin-bottom:8px;">${warnings.map(esc).join('<br>')}</div>` : ''}
+      ${checks.length ? `
+        <div class="audit-checks">
+          ${checks.map((ck) => {
+            const ok = ck.passed !== false && ck.ok !== false && ck.status !== 'FAIL';
+            return `
+              <div class="audit-row">
+                <span><b>${esc(ck.name || ck.rule || ck.check || '审计项')}</b>${ck.detail || ck.message ? ` — ${esc(ck.detail || ck.message)}` : ''}</span>
+                <span class="pill ${ok ? 'GREEN' : 'RED'}">${ok ? 'PASS' : '拦截/修正'}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : ''}
+      ${res.notice ? `<div class="audit-notice">${esc(res.notice)}</div>` : ''}
+    `;
+  }
+
+  async function runAdvisorAnalysis() {
+    const btn = $('adv-run-btn');
+    const prevText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '4-Agent 正在协作分析…';
+    try {
+      const payload = {
+        ...collectCurrentSnack(),
+        user_profile: collectUserProfile(),
+        llm_config: getLlmConfig()
+      };
+      const res = await api('agent/advise', payload);
+      renderAdvisoryResult(res);
+      toast(`4-Agent 联合分析完成：${res.traffic_label || res.traffic_light}（${res.score} 分）`);
+    } catch (err) {
+      toast('分析失败：' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevText;
+    }
+  }
+
+  async function runKbSearch(queryOverride) {
+    const inp = $('adv-kb-query');
+    const q = (queryOverride !== undefined ? queryOverride : inp.value).trim();
+    if (queryOverride !== undefined) inp.value = q;
+    if (!q) return toast('请输入检索关键词');
+    const box = $('adv-kb-search-results');
+    box.innerHTML = '<p class="sub-copy">正在检索国标与膳食知识库…</p>';
+    try {
+      const res = await api('agent/kb-search', { query: q, top_k: 6 });
+      const list = Array.isArray(res) ? res : (res.results || []);
+      if (!list.length) {
+        box.innerHTML = `<p class="sub-copy">未检出与「${esc(q)}」直接相关的条款，可尝试换用更具体的配料名或营养素名。</p>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="kb-list">
+          ${list.map((c) => `
+            <div class="kb-item">
+              <div class="kb-item-head">
+                <strong>${esc(c.title || c.doc_id)}</strong>
+                <div class="inline-bar" style="gap:6px;">
+                  ${c.standard_ref ? `<span class="kb-ref">${esc(c.standard_ref)}</span>` : ''}
+                  ${c.score != null ? `<span style="font-size:11px;color:var(--ink-soft);">得分 ${Number(c.score).toFixed(2)}</span>` : ''}
+                </div>
+              </div>
+              <div>${esc(c.snippet || '')}</div>
+              ${c.advice ? `<div style="margin-top:4px;color:var(--green);font-weight:580;">${esc(c.advice)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } catch (err) {
+      box.innerHTML = `<div class="result-box warn">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function runSnackPK() {
+    if (!pkSlotA || !pkSlotB) return toast('请先选择 A / B 两款零食');
+    const btn = $('pk-run-btn');
+    btn.disabled = true;
+    btn.textContent = 'PK 裁决中…';
+    try {
+      const res = await api('agent/pk', {
+        snack_a: pkSlotA,
+        snack_b: pkSlotB,
+        user_profile: collectUserProfile(),
+        llm_config: getLlmConfig()
+      });
+      const dims = res.dimensions || [];
+      const sumA = res.snack_a_summary || {};
+      const sumB = res.snack_b_summary || {};
+      $('pk-result').innerHTML = `
+        <div class="pk-winner-box">
+          <strong>🏆 裁决结果：${res.winner === 'TIE' ? '双方平手' : `${esc(res.winner_name || res.winner)} 胜出`}</strong>
+          <div style="margin-top:4px;">${esc(res.reason || '')}</div>
+          <div style="margin-top:6px;font-size:12px;color:var(--ink-soft);">
+            A：<b>${esc(sumA.snack_name || pkSlotA.snack_name)}</b>（${esc(sumA.score ?? '—')} 分 · ${esc(sumA.traffic_label || sumA.traffic_light || '')}）
+            &nbsp;vs&nbsp;
+            B：<b>${esc(sumB.snack_name || pkSlotB.snack_name)}</b>（${esc(sumB.score ?? '—')} 分 · ${esc(sumB.traffic_label || sumB.traffic_light || '')}）
+          </div>
+        </div>
+        ${dims.length ? `
+          <div class="pk-dim-list">
+            ${dims.map((d) => {
+              const sA = Math.max(0, Math.min(100, Number(d.score_a ?? d.a_score ?? 0)));
+              const sB = Math.max(0, Math.min(100, Number(d.score_b ?? d.b_score ?? 0)));
+              const wLabel = d.winner === 'A' ? 'A 占优' : (d.winner === 'B' ? 'B 占优' : '持平');
+              return `
+                <div class="pk-dim-row">
+                  <div class="pk-dim-head">
+                    <strong>${esc(d.label || d.name || d.key || '')}</strong>
+                    <span class="pill ${d.winner === 'TIE' ? 'YELLOW' : 'GREEN'}" style="font-size:11px;">${wLabel}</span>
+                  </div>
+                  <div class="pk-bar-pair">
+                    <div class="pk-bar-line">
+                      <span>零食 A</span>
+                      <div class="pk-bar-track"><div class="pk-bar-fill a" style="width:${sA}%;"></div></div>
+                      <span style="text-align:right;font-family:var(--mono);">${sA} 分</span>
+                    </div>
+                    <div class="pk-bar-line">
+                      <span>零食 B</span>
+                      <div class="pk-bar-track"><div class="pk-bar-fill b" style="width:${sB}%;"></div></div>
+                      <span style="text-align:right;font-family:var(--mono);">${sB} 分</span>
+                    </div>
+                  </div>
+                  ${d.detail || d.note ? `<div style="margin-top:4px;font-size:11.8px;color:var(--ink-soft);">${esc(d.detail || d.note)}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+      `;
+    } catch (err) {
+      $('pk-result').innerHTML = `<div class="result-box warn">${esc(err.message)}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '开始 PK 裁决';
+    }
+  }
+
+  async function refreshLedger() {
+    if (!serverOnline && !advisorReady) return;
+    const prof = collectUserProfile();
+    const qs = new URLSearchParams();
+    if (prof.goal) qs.set('goal', prof.goal);
+    if (prof.allergens?.length) qs.set('allergens', prof.allergens.join(','));
+    try {
+      const data = await api('agent/ledger' + (qs.toString() ? `?${qs.toString()}` : ''));
+      renderLedger(data);
+    } catch (_) {
+      // Ignore if server offline
+    }
+  }
+
+  function renderLedger(data) {
+    if (!data) return;
+    const totals = data.totals || {};
+    const targets = data.targets || {};
+    const pcts = data.percentages || {};
+    const alerts = data.alerts || [];
+    const entries = data.entries || [];
+
+    const prof = getSelectedProfileObj();
+    $('ledger-subtitle').textContent = `${data.date || '今日'} · 参照「${prof?.label || prof?.name || selectedProfileId}」每日限额`;
+
+    $('ledger-alerts').innerHTML = alerts.length
+      ? `<div class="result-box warn" style="margin-top:0;margin-bottom:10px;">${alerts.map((a) => `<div>⚠️ ${esc(a)}</div>`).join('')}</div>`
+      : '';
+
+    const metrics = [
+      { key: 'energy_kj', pctKey: 'energy', label: '能量累计', unit: 'kJ', total: totals.energy_kj ?? 0, target: targets.energy_kj ?? 8400 },
+      { key: 'protein_g', pctKey: 'protein', label: '蛋白质累计', unit: 'g', total: totals.protein_g ?? 0, target: targets.protein_g ?? 60 },
+      { key: 'sodium_mg', pctKey: 'sodium', label: '钠累计', unit: 'mg', total: totals.sodium_mg ?? 0, target: targets.sodium_mg ?? 2000 }
+    ];
+
+    $('ledger-bars').innerHTML = metrics.map((m) => {
+      const pct = pcts[m.key] ?? pcts[m.pctKey] ?? (m.target > 0 ? Math.round((m.total / m.target) * 100) : 0);
+      const width = Math.min(100, Math.max(0, Number(pct) || 0));
+      const barCls = m.key === 'protein_g'
+        ? ''
+        : (pct >= 100 ? 'danger' : (pct >= 75 ? 'warn' : ''));
+      return `
+        <div class="ledger-bar-item">
+          <div class="ledger-bar-top">
+            <strong>${m.label}</strong>
+            <span style="font-family:var(--mono);">${Number(m.total).toFixed(m.key === 'protein_g' ? 1 : 0)} / ${esc(m.target)} ${m.unit}（<b>${esc(pct)}%</b>）</span>
+          </div>
+          <div class="ledger-track"><div class="ledger-fill ${barCls}" style="width:${width}%;"></div></div>
+        </div>
+      `;
+    }).join('');
+
+    $('ledger-entries').innerHTML = entries.length
+      ? entries.map((e) => `
+          <div class="ledger-entry">
+            <div>
+              <strong>${esc(e.snack_name || '零食记录')}</strong>
+              <div style="font-size:11.5px;color:var(--ink-soft);">
+                份量 ${esc(e.portion ?? '')}${esc(e.portion_unit || 'g')} ·
+                能量 ${Number(e.energy_kj || 0).toFixed(0)} kJ ·
+                蛋白质 ${Number(e.protein_g || 0).toFixed(1)} g ·
+                钠 ${Number(e.sodium_mg || 0).toFixed(0)} mg
+              </div>
+            </div>
+            ${e.traffic_light ? `<span class="pill ${esc(e.traffic_light)}">${esc(e.traffic_light)}</span>` : ''}
+          </div>
+        `).join('')
+      : '<p class="sub-copy">今日暂未记录零食；点击左侧「记入今日饮食账本」即可实时累计每日摄入进度。</p>';
+  }
+
+  async function addCurrentSnackToLedger() {
+    const snack = collectCurrentSnack();
+    const prof = collectUserProfile();
+    try {
+      // 始终由后端按当前表单的最新份量、计量基准、三行读数与用户画像实时核算，避免沿用过期缓存或丢失 0 值 / mL 单位
+      const payload = {
+        ...snack,
+        user_profile: prof
+      };
+      const res = await api('agent/ledger/add', payload);
+      renderLedger(res);
+      toast(`已将「${snack.snack_name}」记入今日饮食账本`);
+    } catch (err) {
+      toast('记账失败：' + err.message);
+    }
+  }
+
+  async function sendToAdvisor(snackObj, autoRun = true) {
+    openView('advisor');
+    await initAdvisorPane();
+    applySnackToForm(snackObj);
+    if (autoRun) {
+      runAdvisorAnalysis();
+    }
+  }
+
+  async function runVerifyVlmRescue() {
+    if (!currentItem) return;
+    const btn = $('v-vlm-rescue-btn');
+    const out = $('v-vlm-out');
+    const prevTxt = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '外援 VLM 复核中…';
+    out.hidden = false;
+    out.innerHTML = '<div class="vlm-compare-box">正在检测疑难行并调用外援多模态模型进行 GB 28050 仲裁复核…</div>';
+    try {
+      const payload = {
+        prediction_id: currentItem.prediction_id !== 'local_demo' ? currentItem.prediction_id : null,
+        rows: currentItem.rows,
+        basis: currentItem.basis,
+        vlm_config: getVlmConfig()
+      };
+      const res = await api('agent/vlm-rescue', payload);
+      if (!res.configured || !res.ok) {
+        const reasons = (res.reasons || []).map(esc).join('；');
+        out.innerHTML = `
+          <div class="result-box warn">
+            <strong>外援 VLM 尚未配置（已检出疑难原因：${reasons || '存在待核对行'}）</strong><br>
+            ${esc(res.detail || '请先在 AI 营养顾问中配置外援 VLM 接口。')}
+            <div style="margin-top:8px;">
+              <button type="button" class="btn btn-sm" id="v-goto-vlm-cfg">前往配置外援 VLM →</button>
+            </div>
+          </div>
+        `;
+        $('v-goto-vlm-cfg')?.addEventListener('click', () => {
+          openView('advisor');
+          $('adv-config-details').open = true;
+        });
+        return;
+      }
+
+      const rescued = res.rescued_labels || [];
+      const beforeRows = Object.fromEntries((res.before_rows || []).map((r) => [r.row_label, r.text]));
+      const afterRows = Object.fromEntries((res.after_rows || []).map((r) => [r.row_label, r.text]));
+      out.innerHTML = `
+        <div class="vlm-compare-box">
+          <div class="panel-head" style="margin-bottom:8px;">
+            <strong>外援 VLM 复核完成（耗时 ${esc(res.vlm_ms)} ms）</strong>
+            <span class="pill ${rescued.length ? 'GREEN' : 'YELLOW'}">${rescued.length ? `已救回 ${rescued.length} 行` : '未触发改写'}</span>
+          </div>
+          <table class="clean-table">
+            <thead><tr><th>行</th><th>复核前</th><th>VLM 仲裁后</th><th>操作</th></tr></thead>
+            <tbody>
+              ${LABELS.map((k) => {
+                const bTxt = beforeRows[k] || '（漏检）';
+                const aTxt = afterRows[k] || '（未检出）';
+                const changed = rescued.includes(k) && aTxt !== bTxt;
+                return `
+                  <tr>
+                    <td><strong>${NAMES[k]}</strong></td>
+                    <td>${esc(bTxt)}</td>
+                    <td>${esc(aTxt)} ${changed ? '<span class="pill GREEN">已修正</span>' : ''}</td>
+                    <td>${changed ? `<button type="button" class="btn btn-sm btn-primary" data-apply-vlm="${k}" data-vlm-text="${esc(aTxt)}">采纳</button>` : '—'}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      out.querySelectorAll('[data-apply-vlm]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const rowLbl = b.dataset.applyVlm;
+          const txt = b.dataset.vlmText;
+          submitRowFeedback(rowLbl, 'wrong', ['数字错'], txt, true);
+        });
+      });
+    } catch (err) {
+      out.innerHTML = `<div class="result-box warn">外援 VLM 复核失败：${esc(err.message)}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevTxt;
+    }
+  }
+
+  /* =========================================================================
    * EVENT WIRING
    * ========================================================================= */
   function init() {
@@ -910,6 +1812,28 @@
     $('v-img').addEventListener('load', drawVerifyBoxes);
     new ResizeObserver(drawVerifyBoxes).observe($('v-img'));
     $('v-load-example').addEventListener('click', loadVerifyExample);
+    $('v-vlm-rescue-btn')?.addEventListener('click', runVerifyVlmRescue);
+    $('v-send-advisor-btn')?.addEventListener('click', () => {
+      if (!currentItem) return toast('请先载入或上传一张营养标签');
+      const resolvedText = (k) => {
+        const ev = [...(currentItem.feedback || [])].reverse().find((e) => e.row_label === k && e.confirmed && e.correction);
+        if (ev?.correction) return ev.correction;
+        const row = (currentItem.rows || []).find((r) => r.row_label === k);
+        return row?.text || '';
+      };
+      sendToAdvisor({
+        name: `核对标签 (${(currentItem.prediction_id || 'demo').slice(0, 6)})`,
+        basis: currentItem.basis || '100g',
+        serving_size: currentItem.serving_size,
+        serving_unit: currentItem.serving_unit || 'g',
+        portion: Number($('v-portion').value) || 50,
+        solid: currentItem.solid !== false,
+        energy_row: resolvedText('energy_row'),
+        protein_row: resolvedText('protein_row'),
+        sodium_row: resolvedText('sodium_row'),
+        ingredients_text: $('adv-ingredients')?.value || ''
+      }, true);
+    });
 
     $('f-form').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -1059,6 +1983,106 @@
       const cur = $('q-sodium').value;
       $('q-sodium').value = cur.includes('880') ? '钠 680 毫克 34%' : '钠 880 毫克 34%';
       runQuickCalc();
+    });
+    $('q-send-advisor-btn')?.addEventListener('click', () => {
+      const basis = $('q-basis').value || '100g';
+      sendToAdvisor({
+        name: '快速换算导入零食',
+        basis,
+        serving_size: basis === 'serving' ? (Number($('q-serving-size').value) || 250) : null,
+        serving_unit: basis === '100mL' ? 'mL' : 'g',
+        portion: Number($('q-portion').value) || 50,
+        solid: $('q-solid').checked,
+        energy_row: $('q-energy').value,
+        protein_row: $('q-protein').value,
+        sodium_row: $('q-sodium').value,
+        ingredients_text: $('adv-ingredients')?.value || ''
+      }, true);
+    });
+
+    // Tool AI: Advisor, PK, Ledger & KB Search events
+    $('adv-basis').addEventListener('change', updateAdvisorBasisUI);
+    $('adv-serving-unit').addEventListener('change', updateAdvisorBasisUI);
+    $('adv-clear-allergens').addEventListener('click', () => {
+      setSelectedAllergens([]);
+      refreshLedger();
+    });
+    $('adv-llm-provider').addEventListener('change', () => {
+      const prov = $('adv-llm-provider').value;
+      const meta = LLM_PROVIDER_DEFAULTS[prov] || LLM_PROVIDER_DEFAULTS.offline;
+      $('adv-llm-fields').hidden = prov === 'offline';
+      $('adv-llm-badge').textContent = meta.label;
+      $('adv-llm-badge').className = `pill ${prov === 'offline' ? 'GREEN' : 'YELLOW'}`;
+      if (meta.url) $('adv-llm-url').placeholder = meta.url;
+      if (meta.model) $('adv-llm-model').placeholder = meta.model;
+    });
+    $('adv-run-btn').addEventListener('click', runAdvisorAnalysis);
+    $('adv-add-ledger-btn').addEventListener('click', addCurrentSnackToLedger);
+    $('adv-add-pk-btn').addEventListener('click', () => {
+      const cur = normalizeSnackForApi(collectCurrentSnack());
+      if (!pkSlotA || pkSlotA.snack_name !== cur.snack_name) {
+        pkSlotA = cur;
+        toast(`已将「${cur.snack_name}」放入零食 PK 槽位 A`);
+      } else {
+        pkSlotB = cur;
+        toast(`已将「${cur.snack_name}」放入零食 PK 槽位 B`);
+      }
+      renderPKSlots();
+      $('pk-run-btn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    // KB live search
+    $('adv-kb-search-btn').addEventListener('click', () => runKbSearch());
+    $('adv-kb-query').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runKbSearch();
+      }
+    });
+    document.querySelectorAll('#adv-kb-quick-tags .kb-tag-btn').forEach((btn) => {
+      btn.addEventListener('click', () => runKbSearch(btn.dataset.kbq));
+    });
+
+    // PK Arena events
+    $('pk-preset-a').addEventListener('change', () => {
+      const s = (advisorPresets?.snacks || []).find((x, i) => String(x.id || i) === $('pk-preset-a').value);
+      if (s) { pkSlotA = normalizeSnackForApi(s); renderPKSlots(); }
+    });
+    $('pk-preset-b').addEventListener('change', () => {
+      const s = (advisorPresets?.snacks || []).find((x, i) => String(x.id || i) === $('pk-preset-b').value);
+      if (s) { pkSlotB = normalizeSnackForApi(s); renderPKSlots(); }
+    });
+    $('pk-use-current-a').addEventListener('click', () => {
+      pkSlotA = normalizeSnackForApi(collectCurrentSnack());
+      renderPKSlots();
+      toast('槽位 A 已载入当前零食');
+    });
+    $('pk-use-current-b').addEventListener('click', () => {
+      pkSlotB = normalizeSnackForApi(collectCurrentSnack());
+      renderPKSlots();
+      toast('槽位 B 已载入当前零食');
+    });
+    $('pk-demo-btn').addEventListener('click', () => {
+      const snacks = advisorPresets?.snacks || [];
+      const a = snacks.find((s) => /辣条|面筋/.test(s.name)) || snacks[0];
+      const b = snacks.find((s) => /鸡胸/.test(s.name)) || snacks[1] || snacks[0];
+      if (a) { pkSlotA = normalizeSnackForApi(a); $('pk-preset-a').value = a.id || '0'; }
+      if (b) { pkSlotB = normalizeSnackForApi(b); $('pk-preset-b').value = b.id || '1'; }
+      renderPKSlots();
+      runSnackPK();
+    });
+    $('pk-run-btn').addEventListener('click', runSnackPK);
+
+    // Ledger events
+    $('ledger-refresh-btn').addEventListener('click', refreshLedger);
+    $('ledger-clear-btn').addEventListener('click', async () => {
+      try {
+        await api('agent/ledger/clear', {});
+        await refreshLedger();
+        toast('今日饮食账本已清空');
+      } catch (err) {
+        toast('清空失败：' + err.message);
+      }
     });
 
     // Tool 3 events
