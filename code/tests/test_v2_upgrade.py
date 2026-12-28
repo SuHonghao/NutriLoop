@@ -29,6 +29,13 @@ from v2.export_v2_onnx import (
     summarize_onnx_benchmark,
     write_benchmark_csv,
 )
+from v2.l40_bench_suite import (
+    build_r3_onnx_report,
+    evaluate_v2_hard5_rescue,
+    run_part_b1_r3_cascade,
+    run_part_b3_agent_benchmark,
+    write_r3_onnx_csv,
+)
 from v2.vlm_cascade import (
     VLMRescuer,
     arbitrate_v2_and_vlm,
@@ -662,3 +669,151 @@ def test_summarize_onnx_benchmark_and_csv(tmp_path: Path):
     assert len(rows) == 2
     assert rows[1]["variant"] == "V2_onnx_fp16"
     assert float(rows[1]["size_reduction_pct"]) == 50.0
+
+
+# ---------------------------------------------------------------------------
+# 6. l40_bench_suite offline helper & dry-run tests
+# ---------------------------------------------------------------------------
+
+def test_l40_r3_onnx_report_showcase_compatibility_and_csv(tmp_path: Path):
+    results_map = {
+        "R3_feedback_native": {
+            "version": "R3_feedback_native",
+            "model_family": "R3_feedback",
+            "size_mb": 42.0,
+            "median_ms": 120.0,
+            "p95_ms": 200.0,
+            "end_to_end": {"numerator": 75, "denominator": 144, "percent": 52.08, "display": "52.08% (75/144)"},
+            "recognition": {"numerator": 105, "denominator": 144, "percent": 72.92, "display": "72.92% (105/144)"},
+            "map_50": 0.5903,
+            "missed": 43,
+            "false_positives": 115,
+        },
+        "R3_feedback_onnx_fp16": {
+            "version": "R3_feedback_onnx_fp16",
+            "model_family": "R3_feedback",
+            "size_mb": 21.0,
+            "median_ms": 60.0,
+            "p95_ms": 100.0,
+            "end_to_end": {"numerator": 75, "denominator": 144, "percent": 52.08, "display": "52.08% (75/144)"},
+            "recognition": {"numerator": 105, "denominator": 144, "percent": 72.92, "display": "72.92% (105/144)"},
+            "map_50": 0.5903,
+            "missed": 43,
+            "false_positives": 115,
+        },
+    }
+    report = build_r3_onnx_report(
+        results_map,
+        split="locked_test",
+        images_count=48,
+        gpu="NVIDIA L40",
+        onnx_out_dir="/tmp/r3_onnx",
+        errors={},
+    )
+    assert report["model_family"] == "R3_feedback"
+    # Showcase UI (app.js) expects variants.fp16 with size_reduction_pct & end_to_end.display
+    assert report["variants"]["fp16"]["version"] == "R3_feedback_onnx_fp16"
+    assert report["variants"]["fp16"]["size_reduction_pct"] == 50.0
+    assert report["variants"]["fp16"]["median_speedup_x"] == 2.0
+
+    csv_path = tmp_path / "r3_onnx.csv"
+    write_r3_onnx_csv(report, csv_path)
+    rows = list(csv.DictReader(csv_path.open(encoding="utf-8")))
+    assert [r["variant"] for r in rows] == ["R3_feedback_native", "R3_feedback_onnx_fp16"]
+    assert all(r["model_family"] == "R3_feedback" for r in rows)
+
+
+def test_l40_v2_hard5_rescue_and_agent_benchmark_offline(tmp_path: Path):
+    # Create synthetic images for the 5 real failed image IDs in results/v2_scale/v2_final_report.json
+    repo_root = Path(__file__).resolve().parents[2]
+    img_dir = tmp_path / "imgs"
+    img_dir.mkdir()
+    for iid in ("P40_2", "P43_2", "P44_1", "P44_4", "P49_3"):
+        Image.new("RGB", (1280, 1706), (255, 255, 255)).save(img_dir / f"{iid}.png")
+
+    gt_by_id = {
+        r["image_id"]: r
+        for r in json.loads((repo_root / "data_assets/ground_truth_eval/locked_test.json").read_text(encoding="utf-8"))
+    }
+
+    class _ExactMockRescuer:
+        backend = "local_hf"
+        model = "Qwen/Qwen2.5-VL-7B-Instruct-mock"
+
+        def __init__(self):
+            self.order = ["P40_2", "P43_2", "P44_1", "P44_4", "P49_3"]
+            self.seen = 0
+
+        def rescue(self, image_pil, *, basis="100g", problem_labels=None):
+            # Return exact GT text & normalized bbox on full-image pass (size 1280x1706)
+            if image_pil.size == (1280, 1706):
+                iid = self.order[self.seen]
+                self.seen += 1
+                self._cur_iid = iid
+            rec = gt_by_id[self._cur_iid]
+            # For pass1_full return exact 0-1000 coords; for zoomed pass2 return empty so pass1 wins cleanly
+            if image_pil.size != (1280, 1706):
+                return {}
+            out = {}
+            for row in rec["rows"]:
+                x1, y1, x2, y2 = row["bbox"]
+                out[row["row_label"]] = {
+                    "text": row["text"],
+                    "bbox_norm_1000": [
+                        round(x1 * 1000.0 / 1280.0, 1),
+                        round(y1 * 1000.0 / 1706.0, 1),
+                        round(x2 * 1000.0 / 1280.0, 1),
+                        round(y2 * 1000.0 / 1706.0, 1),
+                    ],
+                }
+            return out
+
+    res_dir = tmp_path / "results"
+    v2_cas = evaluate_v2_hard5_rescue(
+        repo_root=repo_root,
+        app_root=None,
+        img_root=img_dir,
+        rescuer=_ExactMockRescuer(),
+        r3_cascade_report=None,
+        results_dir=res_dir,
+    )
+    assert (res_dir / "v2_vlm_cascade_report.json").is_file()
+    assert v2_cas["triggered_count"] == 5
+    assert v2_cas["delta"]["strict_rescued_rows"] == 7
+    assert v2_cas["delta"]["text_nrv_exact_rescued_rows"] == 7
+    assert v2_cas["v2_plus_vlm"]["end_to_end"]["numerator"] == 144
+
+    # Part B3 offline dry-run with LLMConfig(provider="offline")
+    from core.multi_agent import LLMConfig
+    agent_rep = run_part_b3_agent_benchmark(
+        llm_config=LLMConfig(provider="offline"),
+        llm_mode="offline_test",
+        model_name="offline-kb",
+        results_dir=res_dir,
+    )
+    assert (res_dir / "cloud_agent_smoke.json").is_file()
+    assert agent_rep["ok"] is True
+    assert agent_rep["assertions"]["allergen_redline_forced_red"] is True
+    assert agent_rep["assertions"]["pk_chicken_beats_latiao"] is True
+    assert len(agent_rep["cases"]) == 3
+
+
+def test_l40_r3_cascade_noop_rescuer_zero_regression(tmp_path: Path):
+    repo_root = Path(__file__).resolve().parents[2]
+    gt = json.loads((repo_root / "data_assets/ground_truth_eval/locked_test.json").read_text(encoding="utf-8"))
+    img_dir = tmp_path / "imgs"
+    img_dir.mkdir()
+    for rec in gt:
+        Image.new("RGB", (rec["width"], rec["height"]), (255, 255, 255)).save(img_dir / f"{rec['image_id']}.png")
+
+    rep = run_part_b1_r3_cascade(
+        repo_root=repo_root,
+        app_root=None,
+        img_root=img_dir,
+        rescuer=_FakeRescuer({}),
+        results_dir=tmp_path / "out",
+    )
+    assert (tmp_path / "out/r3_vlm_cascade_report.json").is_file()
+    assert rep["r3_only"]["correct"] == 75
+    assert rep["r3_plus_vlm"]["correct"] == 75
+    assert rep["delta"]["correct_rows"] == 0
