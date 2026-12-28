@@ -2118,10 +2118,14 @@ dialog::backdrop {
 @media (max-width: 980px) {
   .advisor-grid,
   .advisor-bottom-grid,
-  .v2-upgrade-grid {
+  .v2-upgrade-grid,
+  .entry-grid-3 {
     grid-template-columns: 1fr;
   }
   .agent-pipeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bio-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .pk-slots {
@@ -2140,4 +2144,176 @@ dialog::backdrop {
   .advisor-hero-meta {
     text-align: left;
   }
+}
+
+/* =========================================================================
+ * V2.6 STREAMLINED 3-CARD PORTAL, PHOTO UPLOAD, BIOMETRICS & VERIFY QUEUE
+ * ========================================================================= */
+.entry-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.entry-card-lg {
+  padding: 22px 20px;
+  gap: 12px;
+  min-height: 168px;
+  justify-content: space-between;
+}
+
+.entry-card-lg h2 {
+  font-size: 16.5px;
+}
+
+.entry-card-lg p {
+  font-size: 13.2px;
+  line-height: 1.58;
+}
+
+.adv-upload-panel {
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbf9 100%);
+  border-color: #cde3d8;
+}
+
+.adv-dropzone {
+  border: 1.5px dashed #9ecbb6;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 16px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.adv-dropzone:hover,
+.adv-dropzone.dragover {
+  border-color: var(--green);
+  background: #f2faf6;
+}
+
+.adv-dropzone-empty {
+  text-align: center;
+  padding: 8px 6px;
+}
+
+.adv-dropzone-empty strong {
+  display: block;
+  font-size: 14px;
+  color: var(--green);
+  margin-bottom: 4px;
+}
+
+.adv-dropzone-empty span {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.adv-dropzone-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.adv-dropzone-preview img {
+  width: 78px;
+  height: 78px;
+  object-fit: cover;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+  flex-shrink: 0;
+}
+
+.adv-dropzone-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.adv-dropzone-info strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adv-dropzone-info span {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.adv-upload-foot {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bio-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bio-grid input,
+.bio-grid select {
+  width: 100%;
+  padding: 7px 9px;
+  font-size: 13px;
+}
+
+.bio-live-badge {
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--green-tint);
+  border: 1px solid #c3e2d3;
+  color: #135841;
+  font-size: 12.4px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.profile-metrics-strip {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  font-size: 12.4px;
+  color: var(--ink);
+}
+
+.qwen-hint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.verify-queue-panel {
+  margin-top: 16px;
+}
+
+.verify-queue-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+
+.verify-queue-summary::-webkit-details-marker {
+  display: none;
 }

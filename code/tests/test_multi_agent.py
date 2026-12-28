@@ -14,10 +14,13 @@ from core.knowledge_base import (
     parse_ingredients,
 )
 from core.multi_agent import (
+    DEFAULT_BIOMETRICS,
     LLMConfig,
     NutriAgentOrchestrator,
     OpenAICompatClient,
+    QWEN_DASHSCOPE_BASE_URL,
     SNACK_PRESETS,
+    compute_profile_biometrics,
 )
 from core.nrv_validator import LABELS, validate
 from core.nutrition_explainer import NOTICE
@@ -526,5 +529,167 @@ def test_safety_auditor_filters_allergens_from_llm_recommendations_on_redline_an
     guard_chk_b = next(c for c in res_non_hit["safety_audit"]["checks"] if c["id"] == "recommendation_allergen_guard")
     assert guard_chk_b["repaired"] is True
     assert "已拦截大模型建议中含用户致敏原的推荐项" in guard_chk_b["detail"]
+
+
+# =============================================================================
+# 7. V2.6：人体体征画像（BMI / BMR / 个性化每日目标）与阿里云通义千问 DashScope 配置
+# =============================================================================
+
+def test_presets_core_flags_and_default_biometrics(orch: NutriAgentOrchestrator):
+    p = orch.presets()
+    assert len(p["profiles"]) == 8
+    core_ids = {prof["id"] for prof in p["profiles"] if prof.get("core") is True}
+    assert core_ids == {"fat_loss", "muscle_gain", "low_sodium", "low_sugar", "balanced"}
+    assert p["default_biometrics"] == {
+        "gender": "male",
+        "age": 22,
+        "height_cm": 172,
+        "weight_kg": 65,
+    }
+
+
+def test_compute_profile_biometrics_bmi_bmr_and_targets():
+    # 默认 22 岁男性 172cm 65kg 日常均衡：
+    # BMI = 65 / 1.72^2 = 22.0（正常）
+    # BMR = 10*65 + 6.25*172 - 5*22 + 5 = 1620 kcal
+    # TDEE = 1620 * 1.35 * 4.184 = 9150.408 -> 四舍五入到 50 kJ = 9150 kJ
+    m_male = compute_profile_biometrics({
+        "goal": "balanced",
+        "gender": "male",
+        "age": 22,
+        "height_cm": 172,
+        "weight_kg": 65,
+    })
+    assert m_male["gender"] == "male"
+    assert m_male["gender_label"] == "男"
+    assert m_male["bmi"] == 22.0
+    assert m_male["bmi_category"] == "正常"
+    assert m_male["bmr_kcal"] == 1620
+    assert m_male["daily_energy_kj"] == 9150
+    assert m_male["daily_protein_g"] == 65
+    assert m_male["daily_sodium_mg"] == 2000
+    assert m_male["personalized"] is True
+    assert "BMI 22.0" in m_male["summary"]
+
+    # 女性减脂控卡 + 超重体征：28岁 160cm 68kg (BMI=26.6 超重)
+    # BMR = 10*68 + 6.25*160 - 5*28 - 161 = 1379 kcal
+    # TDEE * 0.85 = 1379 * 1.35 * 4.184 * 0.85 = 6620.9 -> 6600 kJ
+    # Protein = round(68 * 1.2) = 82 g
+    m_female = compute_profile_biometrics({
+        "goal": "fat_loss",
+        "gender": "female",
+        "age": 28,
+        "height_cm": 160,
+        "weight_kg": 68,
+    })
+    assert m_female["gender_label"] == "女"
+    assert m_female["bmi"] == 26.6
+    assert m_female["bmi_category"] == "超重"
+    assert m_female["bmr_kcal"] == 1379
+    assert m_female["daily_energy_kj"] == 6600
+    assert m_female["daily_protein_g"] == 82
+    assert m_female["daily_sodium_mg"] == 1800
+
+    # 保密性别 + 偏瘦 & 肥胖分类边界检查
+    m_thin = compute_profile_biometrics({"gender": "unspecified", "age": 25, "height_cm": 175, "weight_kg": 52})
+    assert m_thin["gender_label"] == "保密"
+    assert m_thin["bmi"] == 17.0
+    assert m_thin["bmi_category"] == "偏瘦"
+    assert m_thin["bmr_kcal"] == int(round(10 * 52 + 6.25 * 175 - 5 * 25 - 78))
+
+    m_obese = compute_profile_biometrics({"gender": "male", "age": 35, "height_cm": 170, "weight_kg": 86, "goal": "muscle_gain"})
+    assert m_obese["bmi"] == 29.8
+    assert m_obese["bmi_category"] == "肥胖"
+    assert m_obese["daily_protein_g"] == int(round(86 * 1.6))
+
+    # 无身高体重时平稳回退至预设默认值
+    m_default = compute_profile_biometrics({"goal": "low_sodium"})
+    assert m_default["bmi"] is None
+    assert m_default["bmr_kcal"] is None
+    assert m_default["personalized"] is False
+    assert m_default["daily_energy_kj"] == 7800
+    assert m_default["daily_protein_g"] == 60
+    assert m_default["daily_sodium_mg"] == 1500
+
+
+def test_biometric_age_child_senior_and_overweight_advisory_and_ledger(orch: NutriAgentOrchestrator):
+    # 1) 儿童（age < 14）：钠上限自动降至 1400 mg，KB 检索自动纳入儿童/青少年零食指南
+    child_profile = {"goal": "balanced", "gender": "male", "age": 10, "height_cm": 140, "weight_kg": 35}
+    res_child = orch.run_advisory(_preset_to_payload(_preset("milk_tea"), child_profile))
+    assert res_child["profile_metrics"]["daily_sodium_mg"] == 1400
+    assert res_child["profile_metrics"]["personalized"] is True
+    assert any(c["doc_id"] == "PROF-005" for c in res_child["kb_citations"])
+
+    # 2) 中老年（age >= 60）：钠上限自动降至 1600 mg，账本目标同步生效
+    senior_profile = {"goal": "balanced", "gender": "female", "age": 65, "height_cm": 160, "weight_kg": 58}
+    res_senior = orch.run_advisory(_preset_to_payload(_preset("chicken_breast"), senior_profile))
+    assert res_senior["profile_metrics"]["daily_sodium_mg"] == 1600
+    assert any(c["doc_id"] in ("PROF-003", "PROF-009") for c in res_senior["kb_citations"])
+
+    ledger_senior = orch.ledger_today(senior_profile)
+    assert ledger_senior["targets"]["sodium_mg"] == 1600
+    assert ledger_senior["targets"]["protein_g"] == 58
+    assert ledger_senior["targets"]["personalized"] is True
+
+    # 3) 超重体征（BMI >= 24.0）在 balanced 目标下也自动检索控卡减脂指南并压低高油薯片得分
+    normal_prof = {"goal": "balanced", "gender": "male", "age": 25, "height_cm": 175, "weight_kg": 65}
+    overweight_prof = {"goal": "balanced", "gender": "male", "age": 25, "height_cm": 170, "weight_kg": 80}
+    res_norm = orch.run_advisory(_preset_to_payload(_preset("potato_chips"), normal_prof))
+    res_over = orch.run_advisory(_preset_to_payload(_preset("potato_chips"), overweight_prof))
+    assert res_over["profile_metrics"]["bmi"] >= 24.0
+    assert res_over["profile_metrics"]["bmi_category"] == "超重"
+    assert any(c["doc_id"] == "PROF-001" for c in res_over["kb_citations"])
+    assert res_over["score"] <= res_norm["score"]
+
+
+def test_qwen_dashscope_single_key_from_dict_and_from_env(monkeypatch: pytest.MonkeyPatch):
+    # 1) from_dict：粘贴单把 DashScope Key 同时驱动 Qwen LLM + Qwen-VL
+    cfg = LLMConfig.from_dict({"provider": "qwen", "api_key": "sk-dashscope-single-key"})
+    assert cfg.provider == "qwen"
+    assert cfg.resolved_base_url() == QWEN_DASHSCOPE_BASE_URL
+    assert cfg.resolved_model() == "qwen-plus"
+    assert cfg.resolved_vlm_base_url() == QWEN_DASHSCOPE_BASE_URL
+    assert cfg.resolved_vlm_model() == "qwen-vl-max"
+    assert cfg.resolved_vlm_api_key() == "sk-dashscope-single-key"
+    assert cfg.is_live_configured() is True
+    assert cfg.is_qwen_configured() is True
+    assert cfg.is_vlm_configured() is True
+    assert OpenAICompatClient(cfg).is_configured() is True
+
+    st = cfg.public_status()
+    dumped = json.dumps(st, ensure_ascii=False)
+    assert "sk-dashscope-single-key" not in dumped
+    assert st["qwen_configured"] is True
+    assert st["vlm_configured"] is True
+    assert st["vlm_model"] == "qwen-vl-max"
+    assert st["default_qwen_base_url"] == QWEN_DASHSCOPE_BASE_URL
+
+    # 2) from_env：仅设置 DASHSCOPE_API_KEY 自动启用 Qwen LLM + Qwen-VL
+    for k in (
+        "NUTRILOOP_LLM_PROVIDER",
+        "NUTRILOOP_CLOUD_PROVIDER",
+        "NUTRILOOP_LLM_BASE_URL",
+        "NUTRILOOP_LLM_MODEL",
+        "NUTRILOOP_CLOUD_MODEL",
+        "NUTRILOOP_LLM_API_KEY",
+        "NUTRILOOP_VLM_BASE_URL",
+        "NUTRILOOP_VLM_API_KEY",
+        "NUTRILOOP_VLM_MODEL",
+        "DEEPSEEK_API_KEY",
+    ):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "sk-env-dashscope-999")
+    env_cfg = LLMConfig.from_env()
+    assert env_cfg.provider == "qwen"
+    assert env_cfg.resolved_base_url() == QWEN_DASHSCOPE_BASE_URL
+    assert env_cfg.resolved_model() == "qwen-plus"
+    assert env_cfg.resolved_vlm_base_url() == QWEN_DASHSCOPE_BASE_URL
+    assert env_cfg.resolved_vlm_model() == "qwen-vl-max"
+    assert env_cfg.resolved_vlm_api_key() == "sk-env-dashscope-999"
+    env_st = env_cfg.public_status()
+    assert "sk-env-dashscope-999" not in json.dumps(env_st, ensure_ascii=False)
+    assert env_st["qwen_configured"] is True
+    assert env_st["vlm_configured"] is True
+
 
 

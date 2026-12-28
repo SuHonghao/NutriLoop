@@ -1,4 +1,6 @@
-/* NutriLoop Minimalist Portal & Repository Application Controller */
+/* NutriLoop V2.6 Streamlined 3-Module Application Controller
+ * Modules: AI 营养顾问 (advisor) | 标签核对与回流 (verify) | 进化效果对比 (evolution)
+ */
 (function () {
   'use strict';
 
@@ -10,6 +12,7 @@
   const NAMES = { energy_row: '能量', protein_row: '蛋白质', sodium_row: '钠' };
   const LABELS = ['energy_row', 'protein_row', 'sodium_row'];
   const ERRORS = ['漏框', '框错行', '数字错', '单位错', '百分比错', '标签疑点'];
+  const QWEN_DASHSCOPE_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
 
   let serverOnline = false;
   let repoStatus = null;
@@ -19,10 +22,11 @@
 
   function toast(msg) {
     const t = $('toast');
+    if (!t) return;
     t.textContent = msg;
     t.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, 3000);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
   }
 
   async function api(path, body) {
@@ -48,12 +52,13 @@
   }
 
   /* =========================================================================
-   * NAVIGATION: Cover Landing <-> 8-Entry Portal <-> Single Active Tool View
+   * NAVIGATION: Cover Landing <-> 3-Card Portal <-> 3 Active Tools
    * ========================================================================= */
-  const TOOLS = ['advisor', 'evolution', 'verify', 'calc', 'desensitize', 'collect', 'blind', 'queue', 'assets', 'report'];
+  const TOOLS = ['advisor', 'verify', 'evolution'];
 
   function openView(name, pushHash = true) {
-    const mode = TOOLS.includes(name) ? 'tool' : (name === 'portal' ? 'portal' : 'landing');
+    const normalized = TOOLS.includes(name) ? name : (name === 'portal' ? 'portal' : 'landing');
+    const mode = TOOLS.includes(normalized) ? 'tool' : normalized;
     document.body.dataset.mode = mode;
     $('view-landing').hidden = mode !== 'landing';
     $('app-shell').hidden = mode === 'landing';
@@ -64,7 +69,7 @@
     $('back-home-btn').hidden = mode !== 'tool';
 
     if (pushHash) {
-      const nextUrl = mode === 'landing' ? location.pathname : `#${mode === 'portal' ? 'portal' : name}`;
+      const nextUrl = mode === 'landing' ? location.pathname : `#${mode === 'portal' ? 'portal' : normalized}`;
       history.replaceState(null, '', nextUrl);
     }
     window.scrollTo({ top: 0 });
@@ -75,53 +80,41 @@
     }
 
     document.querySelectorAll('#tool-tabs .tab-pill').forEach((b) => {
-      b.classList.toggle('active', b.dataset.open === name);
+      b.classList.toggle('active', b.dataset.open === normalized);
     });
     TOOLS.forEach((t) => {
-      $(`pane-${t}`).hidden = t !== name;
+      $(`pane-${t}`).hidden = t !== normalized;
     });
 
-    if (name === 'advisor') initAdvisorPane();
-    if (name === 'evolution') loadEvolutionLab();
-    if (name === 'verify' && !currentItem) loadVerifyExample();
-    if (name === 'calc') runQuickCalc();
-    if (name === 'queue' || name === 'assets' || name === 'blind') refreshStatus();
-    if (name === 'report') checkRepoLedger();
+    if (normalized === 'advisor') initAdvisorPane();
+    if (normalized === 'verify') {
+      refreshStatus();
+      if (!currentItem) loadVerifyExample();
+    }
+    if (normalized === 'evolution') loadEvolutionLab();
   }
 
   /* =========================================================================
-   * REPO STATUS & QUEUE / ASSETS INVENTORY
+   * REPO STATUS & EMBEDDED VERIFY FEEDBACK QUEUE
    * ========================================================================= */
   async function refreshStatus() {
     try {
       repoStatus = await api('status');
       serverOnline = true;
       $('srv-dot').classList.remove('offline');
-      $('srv-text').textContent = repoStatus.trial_ocr_ready ? '已连接 · OCR 就绪' : '已连接 · 仅手工补录';
+      $('srv-text').textContent = repoStatus.trial_ocr_ready ? '已连接 · RapidOCR 就绪' : '已连接 · 基础模式';
       $('cover-dot').classList.remove('offline');
-      $('cover-status-text').textContent = repoStatus.trial_ocr_ready ? '已连接 · OCR 就绪' : '已连接 · 未装 OCR';
-      if ($('cover-db-stat')) {
-        $('cover-db-stat').textContent = `记录 ${repoStatus.prediction_count}`;
-      }
+      $('cover-status-text').textContent = repoStatus.trial_ocr_ready ? '已连接 · RapidOCR 就绪' : '已连接 · 基础模式';
+      $('cover-db-stat').textContent = `记录 ${repoStatus.prediction_count}`;
       $('cnt-pred').textContent = repoStatus.prediction_count;
       $('cnt-review').textContent = repoStatus.pending_review;
       $('cnt-sync').textContent = repoStatus.pending_sync;
-      $('tag-verify').textContent = repoStatus.trial_ocr_ready ? 'OCR' : '核心';
-      $('tag-queue').textContent = `${repoStatus.prediction_count} 条`;
-      const ck = repoStatus.checks || {};
-      if ($('tag-collect') && ck.freeze?.freeze?.frozen) {
-        $('tag-collect').textContent = `${ck.freeze.freeze.preflight_verified} 已冻`;
-      }
-      if ($('tag-blind') && ck.r1) {
-        $('tag-blind').textContent = repoStatus.has_final_ledger ? 'R1–R3 完成' : `R1 · ${ck.r1.union} 待审`;
-      }
-      $('tag-assets').textContent = repoStatus.snapshots.length
-        ? `${repoStatus.snapshots.length} 套`
-        : (ck.r0 ? 'R0 已训' : '模板');
-      $('tag-report').textContent = repoStatus.has_final_ledger
-        ? '终局完成'
-        : (ck.r0 ? 'R0 66.7%' : '待导入');
-      renderQueueAndAssets();
+      $('v-cnt-pred').textContent = repoStatus.prediction_count;
+      $('v-cnt-review').textContent = repoStatus.pending_review;
+      $('v-cnt-sync').textContent = repoStatus.pending_sync;
+      $('tag-verify').textContent = repoStatus.trial_ocr_ready ? 'RapidOCR · 闭环' : '核对 · 闭环';
+      renderVerifyQueue();
+      updateExtractEngineBadge();
     } catch (_) {
       serverOnline = false;
       $('srv-dot').classList.add('offline');
@@ -131,16 +124,14 @@
     }
   }
 
-  function renderQueueAndAssets() {
+  function renderVerifyQueue() {
     if (!repoStatus) return;
-
-    // Queue Pane
     const preds = repoStatus.recent_predictions || [];
-    $('h-pred-list').innerHTML = preds.length ? `
+    $('v-pred-list').innerHTML = preds.length ? `
       <table class="clean-table">
         <thead><tr><th>快照 ID</th><th>基准</th><th>来源版本</th><th>操作</th></tr></thead>
         <tbody>
-          ${preds.map((p) => `
+          ${preds.slice(0, 8).map((p) => `
             <tr>
               <td style="font-family:var(--mono);">${esc(p.prediction_id.slice(0, 10))}…</td>
               <td>${esc(p.basis)}</td>
@@ -150,14 +141,14 @@
           `).join('')}
         </tbody>
       </table>
-    ` : '<p style="font-size:13px;color:var(--ink-soft);">暂无识别记录，前往「标签上传与核对」试读或上传即可生成。</p>';
+    ` : '<p class="sub-copy">暂无识别记录；点击上方「上传新照片」或「载入纠错示例」即可生成。</p>';
 
-    $('h-pred-list').querySelectorAll('[data-open-pid]').forEach((btn) => {
+    $('v-pred-list').querySelectorAll('[data-open-pid]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         try {
           currentItem = await api('predictions/' + btn.dataset.openPid);
-          openView('verify');
           renderVerifyItem(currentItem);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (err) {
           toast(err.message);
         }
@@ -165,11 +156,11 @@
     });
 
     const tasks = repoStatus.tasks || [];
-    $('h-task-list').innerHTML = tasks.length ? `
+    $('v-task-list').innerHTML = tasks.length ? `
       <table class="clean-table">
         <thead><tr><th>外部任务键</th><th>版本</th><th>报错次数</th><th>状态</th></tr></thead>
         <tbody>
-          ${tasks.map((t) => `
+          ${tasks.slice(0, 8).map((t) => `
             <tr>
               <td style="font-family:var(--mono);">${esc(t.external_id.slice(0, 12))}…</td>
               <td>${esc(t.model_version)}</td>
@@ -179,62 +170,17 @@
           `).join('')}
         </tbody>
       </table>
-    ` : '<p style="font-size:13px;color:var(--ink-soft);">暂无报错回流任务（提交「有误」反馈后自动按同图同版本归并建单）。</p>';
-
-    // Blind selections & R1–R3 status
-    const sels = repoStatus.selections || [];
-    const ck = repoStatus.checks || {};
-    if (repoStatus.has_final_ledger && ck.r1) {
-      const r1 = ck.r1;
-      $('b-selections-status').innerHTML = `
-        <div class="result-box" style="margin-top:0;">
-          <strong>✓ R1–R3 三轮两遍盲审、配对选样与并集精标已全部签收完成（终局 48 图/144 行评测已封存）</strong><br>
-          每轮候选池 <b>40</b> 张（20 对同基准商品），反馈组与随机组各选 <b>20</b> 张，交集只精标一次：
-          <b>R1 并集 27/27 张</b>（重合 13）· <b>R2 并集 30/30 张</b>（重合 10）· <b>R3 并集 32/32 张</b>（重合 8），外加 <b>locked_test 48/48 张</b>实拍真值独立封存。<br>
-          <span style="font-size:12px;color:var(--ink-soft);">双分支累计规模 24 → 44 → 64 → 84 张（各 252 行），正式训练基线固定于 <code>${esc(r1.frozen_baseline.slice(0, 7))}</code>。</span>
-        </div>
-      `;
-    } else if (ck.r1) {
-      const r1 = ck.r1;
-      $('b-selections-status').innerHTML = `
-        <div class="result-box" style="margin-top:0;">
-          <strong>✓ R1 两遍盲审与配对选样已完成（等待人工精标签收 ${r1.human_signed_at_handoff}/${r1.union} 张）</strong><br>
-          候选池 <b>${r1.candidates}</b> 张（20 对同基准商品）· 两遍筛查耗时 <b>${(r1.screening_seconds / 60).toFixed(1)} 分钟</b> ·
-          反馈组入选 <b>${r1.feedback}</b> 张 · 随机组入选 <b>${r1.random}</b> 张 · 两组重合 <b>${r1.overlap}</b> 张 → 去重并集 <b>${r1.union} 张（${r1.ai_draft_rows} 行草稿）</b>。<br>
-          <span style="font-size:12px;color:var(--ink-soft);">签收发布后双分支各累计 ${r1.planned_images_each} 张（${r1.planned_rows_each} 行），训练代码固定于 <code>${esc(r1.frozen_baseline.slice(0, 7))}</code>。</span>
-        </div>
-      `;
-    } else {
-      $('b-selections-status').innerHTML = sels.length
-        ? `已检测到选样记录：<code>${sels.map(esc).join('</code>, <code>')}</code>`
-        : '当前仓库 <code>data_assets/selections/</code> 尚无已封存选样文件。';
-    }
-
-    // Assets inventory
-    const fz = ck.freeze?.freeze;
-    const r0 = ck.r0;
-    const lp = ck.r0_loop;
-    $('a-inventory-box').innerHTML = `
-      <table class="clean-table">
-        <tbody>
-          <tr><th style="width:180px;">198 张四区冻结</th><td>${repoStatus.partitions_locked || fz?.frozen ? `<span class="pill GREEN">已冻结 (${fz ? `${fz.preflight_verified} 张 / ${fz.unique_product_ids} 款商品` : 'locked_test_lock.json'})</span>` : '<span class="pill YELLOW">当前工作目录未挂载私有数据区</span>'}</td></tr>
-          <tr><th>R0 基线与部署</th><td>${r0 ? `<span class="pill GREEN">已部署 (${esc(r0['云端GPU'])} · 端到端 ${esc(r0['验证']['端到端'])} · P95 ${r0['验证']['P95毫秒'].toFixed(1)} ms)</span>` : (repoStatus.approvals.length ? repoStatus.approvals.map((s) => `<code>${esc(s)}</code>`).join(' ') : '暂无')}</td></tr>
-          <tr><th>R0 首次回流联调</th><td>${lp?.first_loop_accepted ? `<span class="pill GREEN">已验收通过 (去重合并 · 人工更正「${esc(lp.operator_amendment)}」· 5 文件核验)</span>` : '待联调'}</td></tr>
-          <tr><th>本机数据快照目录</th><td>${repoStatus.snapshots.length ? repoStatus.snapshots.map((s) => `<code>${esc(s)}</code>`).join(' ') : '私有快照存放于独立训练树 <code>../nl-app/data_assets/snapshots/</code>'}</td></tr>
-        </tbody>
-      </table>
-    `;
+    ` : '<p class="sub-copy">暂无报错回流任务（提交「有误」反馈后自动按同图同版本去重归并建单）。</p>';
   }
 
   /* =========================================================================
-   * TOOL 1: LABEL UPLOAD & VERIFY WORKBENCH
+   * TOOL 2: LABEL VERIFY & FEEDBACK LOOP
    * ========================================================================= */
   async function loadVerifyExample() {
     try {
       if (serverOnline) {
         currentItem = await api('example', { mode: 'misread' });
       } else {
-        // Offline static fallback
         const rows = [
           { row_label: 'energy_row', bbox: [140, 300, 940, 371], text: '能量 1680千焦 20%', det_conf: 0.95, rec_conf: 0.97 },
           { row_label: 'protein_row', bbox: [140, 382, 940, 453], text: '蛋白质 7.2克 12%', det_conf: 0.96, rec_conf: 0.94 },
@@ -257,6 +203,7 @@
         };
       }
       renderVerifyItem(currentItem);
+      refreshStatus();
     } catch (err) {
       toast(err.message);
     }
@@ -298,7 +245,7 @@
   function renderVerifyItem(p) {
     currentItem = p;
     $('v-analysis-out').hidden = true;
-    if ($('v-vlm-out')) $('v-vlm-out').hidden = true;
+    $('v-vlm-out').hidden = true;
     const img = $('v-img');
     if (img.getAttribute('src') !== p.image_url) {
       img.src = p.image_url;
@@ -315,9 +262,7 @@
     stPill.className = `pill ${blockedCount ? 'YELLOW' : 'GREEN'}`;
     stPill.textContent = blockedCount ? `${blockedCount} 项待核对` : '全部通过';
     $('v-replay-btn').hidden = !p.feedback || p.feedback.length === 0;
-    if ($('v-vlm-rescue-btn')) {
-      $('v-vlm-rescue-btn').hidden = !(blockedCount > 0 || (p.missing && p.missing.length > 0));
-    }
+    $('v-vlm-rescue-btn').hidden = !(blockedCount > 0 || (p.missing && p.missing.length > 0));
 
     $('v-rows').innerHTML = LABELS.map((k) => {
       const c = p.checks[k];
@@ -360,7 +305,6 @@
     const rawRow = currentItem.rows.find((r) => r.row_label === k);
     $('f-raw').textContent = '原始读数：' + (rawRow?.text || '未检出，请对照整图补录');
 
-    // Draw slice crop
     const img = $('v-img');
     const slice = $('f-slice');
     if (img.naturalWidth) {
@@ -400,7 +344,6 @@
         renderVerifyItem(res.prediction);
         refreshStatus();
       } else {
-        // Offline state update
         currentItem.feedback.push(evt);
         const merged = LABELS.flatMap((k) => {
           const last = [...currentItem.feedback].reverse().find((e) => e.row_label === k);
@@ -415,14 +358,14 @@
         renderVerifyItem(currentItem);
       }
       $('feedback-modal').close();
-      toast('核对结果已保存');
+      toast('核对结果已保存（回流任务队列已更新）');
     } catch (err) {
       toast(err.message);
     }
   }
 
   /* Upload Modal Masking & Submit */
-  let uImg = null, uMasks = [], uDrag = null, uDataUrl = '';
+  let uImg = null, uMasks = [], uDataUrl = '';
   function paintUploadCanvas(preview) {
     if (!uImg) return;
     const c = $('u-canvas');
@@ -464,183 +407,7 @@
   }
 
   /* =========================================================================
-   * TOOL 2: QUICK NRV% VALIDATOR & PORTION CALCULATOR
-   * ========================================================================= */
-  async function runQuickCalc() {
-    const basis = $('q-basis').value;
-    const servingSize = Number($('q-serving-size').value) || 250;
-    const portion = Number($('q-portion').value) || 50;
-    const solid = $('q-solid').checked;
-    const payload = {
-      basis,
-      serving_size: basis === 'serving' ? servingSize : null,
-      serving_unit: basis === '100mL' ? 'mL' : 'g',
-      portion,
-      solid,
-      energy_row: $('q-energy').value,
-      protein_row: $('q-protein').value,
-      sodium_row: $('q-sodium').value
-    };
-
-    try {
-      let checks, analysis;
-      if (serverOnline) {
-        const res = await api('quick-validate', payload);
-        checks = res.checks;
-        analysis = res.analysis;
-      } else {
-        const rows = LABELS.filter((k) => payload[k].trim()).map((k) => ({ row_label: k, text: payload[k], confirmed: true }));
-        checks = window.NutriEngine.validate(rows, basis, { det: 0.5, rec: 0.7 });
-        const exp = window.NutriEngine.explain(checks, { basis, servingSize, portion, solid });
-        analysis = exp.ok ? exp : null;
-      }
-
-      $('q-out').innerHTML = `
-        <div class="row-list">
-          ${LABELS.map((k) => {
-            const c = checks[k];
-            return `
-              <div class="row-card ${c.status}">
-                <div class="row-top">
-                  <h4>${NAMES[k]}</h4>
-                  <span class="pill ${c.status}">${c.status === 'GREEN' ? '核验通过' : '存在冲突'}</span>
-                  <span style="margin-left:auto;font-size:12.5px;color:var(--ink-soft);">
-                    印制 ${c.percent ?? '—'}% / 理论 ${c.calculated ?? '—'}%
-                  </span>
-                </div>
-                ${c.reasons.length ? `<p class="row-note">${c.reasons.map(esc).join(' · ')}</p>` : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-        ${analysis ? `
-          <div class="result-box">
-            <strong>按 ${esc(analysis.portion)} ${esc(analysis.portion_unit)} 换算：</strong><br>
-            ${esc(analysis.text)}
-            ${analysis.protein_note ? `<div style="margin-top:4px;font-weight:600;">${esc(analysis.protein_note)}</div>` : ''}
-          </div>
-        ` : `<div class="result-box warn">存在未通过核验的行，修正上方冲突后自动生成食用量换算。</div>`}
-      `;
-    } catch (err) {
-      $('q-out').innerHTML = `<div class="result-box warn">${esc(err.message)}</div>`;
-    }
-  }
-
-  /* =========================================================================
-   * TOOL 3: PHOTO PRIVACY DESENSITIZER (core/desensitizer.py)
-   * ========================================================================= */
-  let dImg = null, dMasks = [], dDataUrl = '';
-  function paintDesensitizeCanvas(preview) {
-    const c = $('d-canvas');
-    const ctx = c.getContext('2d');
-    if (!dImg) {
-      ctx.fillStyle = '#eef2ef';
-      ctx.fillRect(0, 0, c.width, c.height);
-      return;
-    }
-    ctx.drawImage(dImg, 0, 0, c.width, c.height);
-    ctx.fillStyle = '#000000';
-    for (const [x0, y0, x1, y1] of [...dMasks, ...(preview ? [preview] : [])]) {
-      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-    }
-    $('d-undo-btn').hidden = dMasks.length === 0;
-    $('d-clear-btn').hidden = dMasks.length === 0;
-  }
-
-  /* =========================================================================
-   * TOOL 8: FINAL EVALUATION LEDGER VIEWER
-   * ========================================================================= */
-  function renderLedgerTable(raw) {
-    const reports = raw.reports || {};
-    const entries = Object.entries(reports);
-    if (!entries.length) {
-      $('r-body').innerHTML = '<p>账本文件格式无法识别（未找到 <code>reports</code> 字段）。</p>';
-      return;
-    }
-    $('r-body').innerHTML = `
-      <table class="clean-table">
-        <thead>
-          <tr><th>模型版本</th><th>端到端正确率</th><th>mAP@0.5</th><th>整行识别</th><th>P95 时延</th><th>权重体积</th><th>NRV% 额外真错捕获</th></tr>
-        </thead>
-        <tbody>
-          ${entries.map(([ver, r]) => {
-            const m = r.metrics || {};
-            return `
-              <tr>
-                <td><strong>${esc(ver)}</strong></td>
-                <td>${esc(m.end_to_end?.display || '—')}</td>
-                <td>${m.map_50 != null ? Number(m.map_50).toFixed(3) : '—'}</td>
-                <td>${esc(m.recognition?.display || '—')}</td>
-                <td>${r.p95_ms != null ? Number(r.p95_ms).toFixed(1) + ' ms' : '—'}</td>
-                <td>${r.size_mb != null ? Number(r.size_mb).toFixed(2) + ' MB' : '—'}</td>
-                <td>+${m.ablation?.extra_true ?? 0} 行 (误报 +${m.ablation?.extra_false ?? 0})</td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:16px;">
-        <img src="/results/final/tradeoff.svg" alt="精度—时延—体积权衡图" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;">
-        <img src="/results/final/errors.svg" alt="终局主错因分布图" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;">
-      </div>
-    `;
-  }
-
-  function renderR0BaselineFallback() {
-    const ck = repoStatus?.checks || {};
-    const r0 = ck.r0;
-    const r1 = ck.r1;
-    if (!r0) {
-      $('r-body').innerHTML = '当前仓库尚未生成 <code>results/final/ledger.json</code>，可点击右上角手动选择 JSON 文件预览。';
-      return;
-    }
-    const v = r0['验证'];
-    const errs = Object.entries(v['主错因'] || {}).map(([k, n]) => `${k} ${n}`).join(' · ');
-    $('r-body').innerHTML = `
-      <div class="result-box" style="margin-top:0;margin-bottom:14px;">
-        <strong>当前阶段：R0 正式基线已通过固定验证并上线，R1 选样完成（${r1 ? `${r1.union} 张待精标` : '推进中'}）</strong><br>
-        终局 48 张实拍测试集将在 R1–R3 双分支全部封存后一次性开封评测；下方为已核验的 R0 固定验证实测基线（<code>results/checks/r0_20261224.json</code>）：
-      </div>
-      <table class="clean-table" style="margin-bottom:14px;">
-        <thead>
-          <tr><th>版本</th><th>训练规模</th><th>检测 mAP@0.5</th><th>真值框 OCR</th><th>整图端到端</th><th>P95 时延</th><th>双模型体积</th><th>主错因分布</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>R0 (Tesla T4)</strong></td>
-            <td>24 图 / 72 行 (各 300 步)</td>
-            <td>${v['检测mAP50百分比']}%</td>
-            <td>${esc(v['真值裁图OCR'])}</td>
-            <td><strong>${esc(v['端到端'])}</strong></td>
-            <td>${v['P95毫秒'].toFixed(1)} ms (&le;500)</td>
-            <td>${v['双模型MB'].toFixed(2)} MB</td>
-            <td>${esc(errs)}</td>
-          </tr>
-        </tbody>
-      </table>
-      ${ck.has_r0_loss_svg ? `<img src="/results/checks/r0_loss_20261224.svg" alt="R0 双模型 300 步损失曲线" style="width:100%;max-width:760px;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;">` : ''}
-    `;
-  }
-
-  async function checkRepoLedger() {
-    if (!serverOnline) {
-      renderR0BaselineFallback();
-      return;
-    }
-    try {
-      const res = await api('final-ledger');
-      if (res.exists && res.ledger) {
-        renderLedgerTable(res.ledger);
-      } else {
-        renderR0BaselineFallback();
-      }
-    } catch (_) {
-      renderR0BaselineFallback();
-    }
-  }
-
-  /* =========================================================================
-   * TOOL 0: MODEL EVOLUTION LAB & LIVE VERSION SWITCH DEMO
+   * TOOL 3: MODEL EVOLUTION LAB & LIVE VERSION SWITCH DEMO
    * ========================================================================= */
   let evoData = null;
   let evoFilter = 'star';
@@ -685,7 +452,6 @@
     const vlm = up.vlm_cascade;
     const agent = up.cloud_agent_smoke;
 
-    // Card 1: V2 Scale High-Accuracy Pipeline
     let card1 = `
       <div class="v2-card">
         <div class="v2-card-head"><strong>V2 两阶段高精检测 + PP-OCRv4</strong><span class="pill YELLOW">未检测到报告</span></div>
@@ -714,14 +480,11 @@
       `;
     }
 
-    // Card 2: Lab 4 ONNX Compression & Acceleration (L40)
     let card2 = `
       <div class="v2-card">
         <div class="v2-card-head"><strong>Lab 4 · ONNX 轻量化压缩（FP32 / FP16）</strong><span class="pill YELLOW">待云端生成</span></div>
         <div class="v2-card-metric muted">尚未生成 v2_onnx_benchmark.json</div>
-        <div class="v2-card-sub">
-          在 CloudStudio GPU 运行一键升级脚本后，将自动展示体积压缩率、加速比与精度对比。
-        </div>
+        <div class="v2-card-sub">在 CloudStudio GPU 运行一键升级脚本后，将自动展示体积压缩率、加速比与精度对比。</div>
       </div>
     `;
     if (onnx && typeof onnx === 'object') {
@@ -759,29 +522,14 @@
             </div>
           </div>
         `;
-      } else {
-        const best = fp16 || fp32 || {};
-        const acc = best.end_to_end?.display || best.metrics?.end_to_end?.display || '已完成';
-        const sz = best.size_mb != null ? `${Number(best.size_mb).toFixed(2)} MB` : '—';
-        const lat = best.median_ms != null ? `中位 ${Number(best.median_ms).toFixed(2)} ms` : '—';
-        card2 = `
-          <div class="v2-card ready">
-            <div class="v2-card-head"><strong>Lab 4 · ONNX 轻量化实测（${esc(fam)}）</strong><span class="pill GREEN">已实测</span></div>
-            <div class="v2-card-metric">${esc(acc)}</div>
-            <div class="v2-card-sub">最佳档位体积 <b>${esc(sz)}</b> · 时延 <b>${esc(lat)}</b></div>
-          </div>
-        `;
       }
     }
 
-    // Card 3: VLM Cascade Rescue (L40 local Qwen2.5-VL-7B)
     let card3 = `
       <div class="v2-card">
         <div class="v2-card-head"><strong>VLM 外援级联兜底（Qwen2.5-VL-7B）</strong><span class="pill YELLOW">待云端实测</span></div>
         <div class="v2-card-metric muted">尚未生成 v2_vlm_cascade_report.json</div>
-        <div class="v2-card-sub">
-          仅在漏行、GB 28050 NRV% 冲突、低置信度或几何异常时按需触发多模态外援，并经严格数学仲裁防回退。
-        </div>
+        <div class="v2-card-sub">仅在漏行、GB 28050 NRV% 冲突、低置信度或几何异常时按需触发多模态外援，并经严格数学仲裁防回退。</div>
       </div>
     `;
     if (vlm && typeof vlm === 'object') {
@@ -815,14 +563,11 @@
       `;
     }
 
-    // Card 4: Lab 5 4-Agent + 68-Doc KB Local Qwen2.5-VL-7B L40 Live Run
     let card4 = `
       <div class="v2-card">
         <div class="v2-card-head"><strong>Lab 5 · 4-Agent + 68 条知识库本地 LLM 实测</strong><span class="pill YELLOW">待云端实测</span></div>
         <div class="v2-card-metric muted">尚未生成 cloud_agent_smoke.json</div>
-        <div class="v2-card-sub">
-          在 CloudStudio GPU 桥接本地 Qwen2.5-VL-7B 跑通 4-Agent + 68 条国标知识库与过敏红线拦截后自动展示实测凭证。
-        </div>
+        <div class="v2-card-sub">在 CloudStudio GPU 桥接本地 Qwen2.5-VL-7B 跑通 4-Agent + 68 条国标知识库后自动展示实测凭证。</div>
       </div>
     `;
     if (agent && typeof agent === 'object') {
@@ -1033,7 +778,7 @@
   }
 
   /* =========================================================================
-   * TOOL AI: 4-AGENT COLLABORATIVE NUTRITION ADVISOR + PK + DAILY LEDGER
+   * TOOL 1: 4-AGENT COLLABORATIVE NUTRITION ADVISOR + PHOTO EXTRACT + PK + LEDGER
    * ========================================================================= */
   let advisorPresets = null;
   let advisorReady = false;
@@ -1041,28 +786,18 @@
   let selectedSnackId = null;
   let pkSlotA = null;
   let pkSlotB = null;
-  let lastAdvisory = null;
+  let advPhotoDataUrl = '';
+  let advPhotoPreviewUrl = '';
 
-  const FALLBACK_PROFILES = [
-    { id: 'fat_loss', name: '减脂控卡', daily_energy_kj: 6700, daily_protein_g: 75, daily_sodium_mg: 1800, description: '控制总热量与隐形油脂/添加糖，优先高饱腹高蛋白' },
-    { id: 'muscle_gain', name: '健身增肌', daily_energy_kj: 9600, daily_protein_g: 110, daily_sodium_mg: 2000, description: '提高优质蛋白质供给，兼顾钠摄入控制' },
-    { id: 'low_sodium', name: '控盐高血压', daily_energy_kj: 8000, daily_protein_g: 60, daily_sodium_mg: 1500, description: '严格控制单份钠摄入与每日累计食盐量（≤1500mg 钠）' },
-    { id: 'low_sugar', name: '控糖管理', daily_energy_kj: 7600, daily_protein_g: 65, daily_sodium_mg: 1800, description: '警惕配料表前三位游离糖、果葡糖浆与高精制碳水' },
-    { id: 'child', name: '儿童青少年', daily_energy_kj: 7500, daily_protein_g: 55, daily_sodium_mg: 1400, description: '回避人工合成色素、甜味剂与重盐重辣调味零食' },
-    { id: 'office_late', name: '熬夜上班族', daily_energy_kj: 7800, daily_protein_g: 65, daily_sodium_mg: 1800, description: '晚间加餐控制热量与钠，减少水肿和血糖骤升' },
-    { id: 'allergy_sensitive', name: '乳糖/坚果过敏', daily_energy_kj: 8400, daily_protein_g: 60, daily_sodium_mg: 2000, description: '严格排查致敏原及交叉接触提示', default_allergens: ['牛奶/乳制品', '坚果'] },
-    { id: 'balanced', name: '日常均衡', daily_energy_kj: 8400, daily_protein_g: 60, daily_sodium_mg: 2000, description: '遵循 GB 28050 NRV 与《中国居民膳食指南（2022）》' }
+  const CORE_GOALS = [
+    { id: 'fat_loss', name: '减脂控卡' },
+    { id: 'muscle_gain', name: '健身增肌' },
+    { id: 'low_sodium', name: '控盐降压' },
+    { id: 'low_sugar', name: '控糖管理' },
+    { id: 'balanced', name: '日常均衡' }
   ];
 
   const FALLBACK_ALLERGENS = ['花生', '坚果', '牛奶/乳制品', '大豆', '小麦/麸质', '鸡蛋', '芝麻', '海鲜/甲壳类'];
-
-  const LLM_PROVIDER_DEFAULTS = {
-    offline: { label: '离线知识库引擎', url: '', model: '' },
-    deepseek: { label: '云端 DeepSeek', url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-    qwen: { label: '云端 通义千问', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
-    openai: { label: '自定义 OpenAI 兼容', url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-    ollama: { label: '本地 Ollama / vLLM', url: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b' }
-  };
 
   const RISK_CN = {
     safe: { label: '安全', pill: 'GREEN' },
@@ -1070,6 +805,81 @@
     high: { label: '高风险', pill: 'RED' },
     allergen: { label: '过敏原红线', pill: 'RED' }
   };
+
+  function clampNum(v, minV, maxV) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return null;
+    if (n < minV || n > maxV) return null;
+    return n;
+  }
+
+  function readBiometrics() {
+    const gender = $('adv-gender')?.value || 'male';
+    const age = clampNum($('adv-age')?.value, 3, 120);
+    const height_cm = clampNum($('adv-height')?.value, 60, 240);
+    const weight_kg = clampNum($('adv-weight')?.value, 10, 250);
+    return {
+      gender,
+      age: age != null ? Math.round(age) : null,
+      height_cm,
+      weight_kg
+    };
+  }
+
+  function computeLocalBiometricsPreview() {
+    const bio = readBiometrics();
+    const goal = selectedProfileId || 'balanced';
+    let bmi = null;
+    let bmiCat = null;
+    if (bio.height_cm && bio.weight_kg) {
+      bmi = Math.round((bio.weight_kg / Math.pow(bio.height_cm / 100, 2)) * 10) / 10;
+      bmiCat = bmi < 18.5 ? '偏瘦' : (bmi < 24.0 ? '正常' : (bmi < 28.0 ? '超重' : '肥胖'));
+    }
+
+    let bmr = null;
+    if (bio.age != null && bio.height_cm && bio.weight_kg) {
+      const base = 10 * bio.weight_kg + 6.25 * bio.height_cm - 5 * bio.age;
+      const adj = bio.gender === 'male' ? 5 : (bio.gender === 'female' ? -161 : -78);
+      bmr = Math.round(base + adj);
+    }
+
+    const presetDefaults = {
+      fat_loss: { e: 6300, p: 75, s: 1800 },
+      muscle_gain: { e: 9600, p: 110, s: 2000 },
+      low_sodium: { e: 8000, p: 60, s: 1500 },
+      low_sugar: { e: 7600, p: 65, s: 1800 },
+      balanced: { e: 8400, p: 60, s: 2000 }
+    }[goal] || { e: 8400, p: 60, s: 2000 };
+
+    let dailyEnergy = presetDefaults.e;
+    if (bmr != null) {
+      const factor = goal === 'fat_loss' ? 0.85 : (goal === 'muscle_gain' ? 1.12 : (goal === 'low_sugar' ? 0.92 : 1.0));
+      const rawKj = bmr * 1.35 * 4.184 * factor;
+      dailyEnergy = Math.max(4800, Math.min(14000, Math.round(rawKj / 50) * 50));
+    }
+
+    let dailyProtein = presetDefaults.p;
+    if (bio.weight_kg != null) {
+      const pFactor = goal === 'muscle_gain' ? 1.6 : (goal === 'fat_loss' ? 1.2 : 1.0);
+      dailyProtein = Math.max(30, Math.min(160, Math.round(bio.weight_kg * pFactor)));
+    }
+
+    let dailySodium = presetDefaults.s;
+    if (goal === 'low_sodium') dailySodium = 1500;
+    else if (bio.age != null && bio.age < 14) dailySodium = 1400;
+    else if (bio.age != null && bio.age >= 60) dailySodium = 1600;
+
+    return { ...bio, bmi, bmiCat, bmr, dailyEnergy, dailyProtein, dailySodium };
+  }
+
+  function updateBiometricsLiveBadge() {
+    const el = $('adv-bio-live');
+    if (!el) return;
+    const m = computeLocalBiometricsPreview();
+    const bmiTxt = m.bmi != null ? `BMI ${m.bmi.toFixed(1)}（${m.bmiCat}）` : '请输入身高体重计算 BMI';
+    const bmrTxt = m.bmr != null ? ` · BMR ${m.bmr} kcal` : '';
+    el.textContent = `${bmiTxt}${bmrTxt} · 每日建议热量 ≈ ${m.dailyEnergy} kJ · 蛋白 ${m.dailyProtein} g · 控钠 ≤ ${m.dailySodium} mg`;
+  }
 
   function getSelectedAllergens() {
     return [...document.querySelectorAll('#adv-allergens input:checked')].map((i) => i.value);
@@ -1082,39 +892,137 @@
     });
   }
 
-  function getSelectedProfileObj() {
-    const profiles = advisorPresets?.profiles || FALLBACK_PROFILES;
-    return profiles.find((p) => (p.id || p.goal) === selectedProfileId) || profiles[0];
-  }
-
   function collectUserProfile() {
-    const p = getSelectedProfileObj() || {};
+    const bio = readBiometrics();
+    const ageGroup = bio.age != null
+      ? (bio.age < 14 ? 'child' : (bio.age >= 60 ? 'senior' : 'adult'))
+      : 'adult';
     return {
-      goal: p.id || p.goal || selectedProfileId,
-      age_group: p.age_group || (selectedProfileId === 'child' ? 'child' : 'adult'),
-      conditions: Array.isArray(p.conditions) ? p.conditions : [],
+      goal: selectedProfileId || 'balanced',
+      gender: bio.gender,
+      age: bio.age,
+      height_cm: bio.height_cm,
+      weight_kg: bio.weight_kg,
+      age_group: ageGroup,
       allergens: getSelectedAllergens(),
       custom_note: ($('adv-custom-note')?.value || '').trim()
     };
   }
 
   function getLlmConfig() {
-    const provider = $('adv-llm-provider')?.value || 'offline';
-    if (provider === 'offline') return { provider: 'offline' };
-    return {
-      provider,
-      base_url: ($('adv-llm-url')?.value || '').trim(),
-      model: ($('adv-llm-model')?.value || '').trim(),
-      api_key: ($('adv-llm-key')?.value || '').trim()
-    };
+    const mode = $('adv-llm-provider')?.value || 'offline';
+    if (mode === 'qwen') {
+      const apiKey = ($('adv-qwen-key')?.value || '').trim();
+      const model = $('adv-qwen-model')?.value || 'qwen-plus';
+      const vlmModel = $('adv-qwen-vlm-model')?.value || 'qwen-vl-max';
+      return {
+        provider: 'qwen',
+        base_url: QWEN_DASHSCOPE_URL,
+        api_key: apiKey,
+        model,
+        vlm_base_url: QWEN_DASHSCOPE_URL,
+        vlm_api_key: apiKey,
+        vlm_model: vlmModel
+      };
+    }
+    if (mode === 'custom') {
+      const baseUrl = ($('adv-custom-url')?.value || '').trim();
+      const model = ($('adv-custom-model')?.value || '').trim();
+      const vlmModel = ($('adv-custom-vlm-model')?.value || '').trim() || model;
+      const apiKey = ($('adv-custom-key')?.value || '').trim();
+      const provider = baseUrl.includes('11434') ? 'ollama' : 'openai';
+      return {
+        provider,
+        base_url: baseUrl,
+        api_key: apiKey,
+        model,
+        vlm_base_url: baseUrl,
+        vlm_api_key: apiKey,
+        vlm_model: vlmModel
+      };
+    }
+    return { provider: 'offline' };
   }
 
-  function getVlmConfig() {
-    const base_url = ($('adv-vlm-url')?.value || '').trim();
-    const model = ($('adv-vlm-model')?.value || '').trim();
-    const api_key = ($('adv-vlm-key')?.value || '').trim();
-    if (!base_url && !model && !api_key) return {};
-    return { backend: 'openai', base_url, model, api_key };
+  function getSharedVlmPayload() {
+    const cfg = getLlmConfig();
+    if (cfg.provider === 'qwen' && cfg.api_key) {
+      return {
+        llm_config: cfg,
+        vlm_config: {
+          provider: 'qwen',
+          backend: 'openai',
+          base_url: cfg.vlm_base_url,
+          api_key: cfg.vlm_api_key,
+          model: cfg.vlm_model
+        }
+      };
+    }
+    if (cfg.provider !== 'offline' && cfg.vlm_base_url) {
+      return {
+        llm_config: cfg,
+        vlm_config: {
+          provider: cfg.provider,
+          backend: 'openai',
+          base_url: cfg.vlm_base_url,
+          api_key: cfg.vlm_api_key,
+          model: cfg.vlm_model
+        }
+      };
+    }
+    return { llm_config: cfg, vlm_config: {} };
+  }
+
+  function updateEngineConfigUI() {
+    const mode = $('adv-llm-provider').value;
+    $('adv-qwen-fields').hidden = mode !== 'qwen';
+    $('adv-custom-fields').hidden = mode !== 'custom';
+    const badge = $('adv-llm-badge');
+    const qKey = ($('adv-qwen-key')?.value || '').trim();
+    const envQwen = Boolean(advisorPresets?.llm_status?.qwen_configured);
+
+    if (mode === 'qwen') {
+      const m = $('adv-qwen-model').value || 'qwen-plus';
+      const vm = $('adv-qwen-vlm-model').value || 'qwen-vl-max';
+      if (qKey || envQwen) {
+        badge.textContent = `通义千问 · ${m} + ${vm}`;
+        badge.className = 'pill GREEN';
+      } else {
+        badge.textContent = '通义千问 · 请填 API Key';
+        badge.className = 'pill YELLOW';
+      }
+    } else if (mode === 'custom') {
+      const cm = ($('adv-custom-model').value || '').trim() || '自定义模型';
+      badge.textContent = `自定义接口 · ${cm}`;
+      badge.className = 'pill YELLOW';
+    } else {
+      badge.textContent = envQwen ? '环境变量 Qwen 可用 / 离线引擎' : '离线知识库引擎';
+      badge.className = 'pill GREEN';
+    }
+    updateExtractEngineBadge();
+  }
+
+  function updateExtractEngineBadge() {
+    const pill = $('adv-extract-engine-pill');
+    if (!pill) return;
+    const cfg = getLlmConfig();
+    const envVlm = Boolean(advisorPresets?.llm_status?.vlm_configured || advisorPresets?.llm_status?.qwen_configured);
+    if (cfg.provider === 'qwen' && (cfg.api_key || envVlm)) {
+      pill.textContent = `Qwen-VL 识图 (${cfg.vlm_model || 'qwen-vl-max'})`;
+      pill.className = 'pill GREEN';
+    } else if (cfg.provider !== 'offline' && cfg.vlm_base_url) {
+      pill.textContent = `自定义 VLM (${cfg.vlm_model || 'VLM'})`;
+      pill.className = 'pill GREEN';
+    } else if (repoStatus?.trial_ocr_ready) {
+      pill.textContent = '本地 RapidOCR 识图';
+      pill.className = 'pill GREEN';
+    } else if (envVlm) {
+      pill.textContent = 'Qwen-VL 识图 (环境变量)';
+      pill.className = 'pill GREEN';
+    } else {
+      pill.textContent = '基础模式（可填 Qwen Key 开启识图）';
+      pill.className = 'pill YELLOW';
+    }
   }
 
   function updateAdvisorBasisUI() {
@@ -1163,15 +1071,28 @@
     $('adv-ingredients').value = snack.ingredients_text || '';
     updateAdvisorBasisUI();
     document.querySelectorAll('#adv-snack-chips .snack-chip').forEach((btn) => {
-      btn.classList.toggle('active', selectedSnackId && btn.dataset.snackId === selectedSnackId);
+      btn.classList.toggle('active', Boolean(selectedSnackId && btn.dataset.snackId === selectedSnackId));
+    });
+  }
+
+  function getCoreProfileList() {
+    const all = advisorPresets?.profiles || [];
+    const core = all.filter((p) => p.core === true);
+    if (core.length >= 5) return core;
+    return CORE_GOALS.map((g) => {
+      const hit = all.find((p) => (p.id || p.goal) === g.id);
+      return hit ? { ...hit, name: g.name } : g;
     });
   }
 
   function renderProfilePills() {
-    const profiles = advisorPresets?.profiles || FALLBACK_PROFILES;
+    const profiles = getCoreProfileList();
+    if (!profiles.some((p) => (p.id || p.goal) === selectedProfileId)) {
+      selectedProfileId = profiles[0]?.id || 'fat_loss';
+    }
     $('adv-profile-pills').innerHTML = profiles.map((p) => {
       const id = p.id || p.goal;
-      const label = p.label || p.name || id;
+      const label = p.id === 'low_sodium' ? '控盐降压' : (p.name || p.label || id);
       return `<button type="button" class="profile-pill ${id === selectedProfileId ? 'active' : ''}" data-profile-id="${esc(id)}">${esc(label)}</button>`;
     }).join('');
 
@@ -1179,26 +1100,11 @@
       btn.addEventListener('click', () => {
         selectedProfileId = btn.dataset.profileId;
         renderProfilePills();
-        const prof = getSelectedProfileObj();
-        if (prof?.default_allergens?.length && getSelectedAllergens().length === 0) {
-          setSelectedAllergens(prof.default_allergens);
-        }
+        updateBiometricsLiveBadge();
         refreshLedger();
       });
     });
-
-    const cur = getSelectedProfileObj();
-    if (cur) {
-      const t = cur.daily_targets || cur.targets || cur;
-      const eLim = t.energy_kj ?? t.daily_energy_kj ?? 8400;
-      const pLim = t.protein_g ?? t.daily_protein_g ?? 60;
-      const sLim = t.sodium_mg ?? t.daily_sodium_mg ?? 2000;
-      $('adv-profile-meta').innerHTML = `
-        <strong>${esc(cur.label || cur.name || selectedProfileId)}</strong>${cur.tagline ? `（${esc(cur.tagline)}）` : ''} ·
-        每日参考目标：能量 <b>${esc(eLim)} kJ</b> / 蛋白质 <b>${esc(pLim)} g</b> / 钠上限 <b>${esc(sLim)} mg</b>
-        ${cur.description || cur.summary ? `<div style="margin-top:2px;">${esc(cur.description || cur.summary)}</div>` : ''}
-      `;
-    }
+    updateBiometricsLiveBadge();
   }
 
   function renderAllergenOptions() {
@@ -1208,6 +1114,31 @@
       const val = typeof item === 'string' ? item : (item.name || item.id || String(item));
       return `<label><input type="checkbox" value="${esc(val)}" ${prev.has(val) ? 'checked' : ''}> ${esc(val)}</label>`;
     }).join('');
+  }
+
+  function normalizeSnackForApi(s) {
+    if (!s) return null;
+    const readings = s.readings || {
+      energy_row: s.energy_row || '',
+      protein_row: s.protein_row || '',
+      sodium_row: s.sodium_row || ''
+    };
+    const sUnit = s.serving_unit || (s.basis === '100mL' ? 'mL' : 'g');
+    return {
+      id: s.id || null,
+      snack_name: s.snack_name || s.name || '未命名零食',
+      basis: s.basis || '100g',
+      serving_size: s.serving_size ?? null,
+      serving_unit: sUnit,
+      portion: s.portion ?? 50,
+      portion_unit: s.portion_unit || sUnit,
+      solid: s.solid !== false,
+      readings,
+      energy_row: readings.energy_row,
+      protein_row: readings.protein_row,
+      sodium_row: readings.sodium_row,
+      ingredients_text: s.ingredients_text || ''
+    };
   }
 
   function renderSnackPresetsAndPK() {
@@ -1239,31 +1170,6 @@
     }
   }
 
-  function normalizeSnackForApi(s) {
-    if (!s) return null;
-    const readings = s.readings || {
-      energy_row: s.energy_row || '',
-      protein_row: s.protein_row || '',
-      sodium_row: s.sodium_row || ''
-    };
-    const sUnit = s.serving_unit || (s.basis === '100mL' ? 'mL' : 'g');
-    return {
-      id: s.id || null,
-      snack_name: s.snack_name || s.name || '未命名零食',
-      basis: s.basis || '100g',
-      serving_size: s.serving_size ?? null,
-      serving_unit: sUnit,
-      portion: s.portion ?? 50,
-      portion_unit: s.portion_unit || sUnit,
-      solid: s.solid !== false,
-      readings,
-      energy_row: readings.energy_row,
-      protein_row: readings.protein_row,
-      sodium_row: readings.sodium_row,
-      ingredients_text: s.ingredients_text || ''
-    };
-  }
-
   function renderPKSlots() {
     const draw = (elId, slot) => {
       const el = $(elId);
@@ -1272,7 +1178,7 @@
         el.innerHTML = '<span>未选择零食</span>';
         return;
       }
-      const u = slot.basis === '100mL' ? 'mL' : (slot.serving_unit || 'g');
+      const u = slot.portion_unit || (slot.basis === '100mL' ? 'mL' : (slot.serving_unit || 'g'));
       el.innerHTML = `
         <strong style="color:var(--ink);">${esc(slot.snack_name)}</strong>（按 ${esc(slot.portion)} ${esc(u)}）<br>
         <span>${esc(slot.readings?.energy_row || slot.energy_row || '—')} · ${esc(slot.readings?.protein_row || slot.protein_row || '—')} · ${esc(slot.readings?.sodium_row || slot.sodium_row || '—')}</span>
@@ -1288,7 +1194,7 @@
         advisorPresets = await api('agent/presets');
       } catch (err) {
         advisorPresets = {
-          profiles: FALLBACK_PROFILES,
+          profiles: CORE_GOALS,
           allergen_options: FALLBACK_ALLERGENS,
           snacks: [],
           kb_stats: { total_docs: 0, categories: {} },
@@ -1302,15 +1208,34 @@
       const llmSt = advisorPresets.llm_status || {};
       $('adv-kb-meta').innerHTML = `
         <strong>权威知识库 ${esc(kb.total_docs || 0)} 篇</strong>${catCount ? ` · ${catCount} 大主题` : ''}<br>
-        <span>后端默认：${llmSt.configured ? esc(llmSt.provider + ' / ' + (llmSt.model || '已配置')) : '离线知识库秒级推理'}</span>
+        <span>默认引擎：${llmSt.qwen_configured ? `通义千问 (${esc(llmSt.model || 'qwen-plus')} + ${esc(llmSt.vlm_model || 'qwen-vl-max')})` : (llmSt.configured ? esc(llmSt.provider + ' / ' + (llmSt.model || '已配置')) : '离线知识库秒级推理')}</span>
       `;
-      if ($('tag-advisor') && kb.total_docs) {
+      if (kb.total_docs) {
         $('tag-advisor').textContent = `4-Agent · ${kb.total_docs} 条国标`;
+      }
+
+      const dbio = advisorPresets.default_biometrics;
+      if (!advisorReady && dbio) {
+        if (dbio.gender) $('adv-gender').value = dbio.gender;
+        if (dbio.age != null) $('adv-age').value = dbio.age;
+        if (dbio.height_cm != null) $('adv-height').value = dbio.height_cm;
+        if (dbio.weight_kg != null) $('adv-weight').value = dbio.weight_kg;
+      }
+
+      if (!advisorReady && llmSt.qwen_configured && $('adv-llm-provider').value === 'offline') {
+        $('adv-llm-provider').value = 'qwen';
+        if (llmSt.model && [...$('adv-qwen-model').options].some((o) => o.value === llmSt.model)) {
+          $('adv-qwen-model').value = llmSt.model;
+        }
+        if (llmSt.vlm_model && [...$('adv-qwen-vlm-model').options].some((o) => o.value === llmSt.vlm_model)) {
+          $('adv-qwen-vlm-model').value = llmSt.vlm_model;
+        }
       }
 
       renderProfilePills();
       renderAllergenOptions();
       renderSnackPresetsAndPK();
+      updateEngineConfigUI();
 
       if (!advisorReady && advisorPresets.snacks?.length) {
         applySnackToForm(advisorPresets.snacks[0]);
@@ -1320,13 +1245,103 @@
     refreshLedger();
   }
 
-  function renderAdvisoryResult(res) {
-    lastAdvisory = res;
+  /* Photo Upload & Auto-Extract in Advisor */
+  async function handleAdvisorPhotoFile(file) {
+    if (!file) return;
+    if (advPhotoPreviewUrl) URL.revokeObjectURL(advPhotoPreviewUrl);
+    advPhotoPreviewUrl = URL.createObjectURL(file);
+    $('adv-photo-thumb').src = advPhotoPreviewUrl;
+    $('adv-photo-name').textContent = file.name || '已上传包装照片';
+    $('adv-photo-status').textContent = '正在读取并识别营养成分表与配料表…';
+    $('adv-dropzone-empty').hidden = true;
+    $('adv-dropzone-preview').hidden = false;
 
-    // 1. 4-Agent Pipeline Strip
+    advPhotoDataUrl = await fileToDataURL(file);
+    await extractAdvisorPhoto();
+  }
+
+  async function extractAdvisorPhoto() {
+    if (!advPhotoDataUrl) return toast('请先选择零食包装图片');
+    const stEl = $('adv-extract-status');
+    const btn = $('adv-reextract-btn');
+    btn.disabled = true;
+    stEl.textContent = '正在调用识图引擎解析营养表与配料表…';
+    $('adv-photo-status').textContent = '识别中…';
+    try {
+      const res = await api('agent/extract-image', {
+        image_base64: advPhotoDataUrl,
+        basis: 'auto',
+        llm_config: getLlmConfig()
+      });
+
+      const readings = res.readings || {};
+      const foundRows = LABELS.filter((k) => (readings[k] || '').trim()).length;
+      if (res.snack_name) $('adv-snack-name').value = res.snack_name;
+      if (res.basis) $('adv-basis').value = res.basis;
+      if (res.serving_size != null) $('adv-serving-size').value = res.serving_size;
+      if (res.serving_unit) $('adv-serving-unit').value = res.serving_unit;
+      $('adv-solid').checked = res.solid !== false;
+      if (readings.energy_row) $('adv-energy').value = readings.energy_row;
+      if (readings.protein_row) $('adv-protein').value = readings.protein_row;
+      if (readings.sodium_row) $('adv-sodium').value = readings.sodium_row;
+      if (res.ingredients_text) $('adv-ingredients').value = res.ingredients_text;
+      selectedSnackId = null;
+      document.querySelectorAll('#adv-snack-chips .snack-chip').forEach((b) => b.classList.remove('active'));
+      updateAdvisorBasisUI();
+
+      const srcLabel = {
+        qwen_vl: `Qwen-VL (${res.vlm_model || 'qwen-vl-max'})`,
+        local_ocr: '本地 RapidOCR',
+        hybrid: `Qwen-VL + 本地 OCR 融合`,
+        manual: '待手工补录'
+      }[res.source] || res.source;
+
+      const msTxt = res.elapsed_ms != null ? `${Number(res.elapsed_ms).toFixed(0)} ms` : '';
+      const ingTxt = res.ingredients_text ? '已提取配料表' : '未检出配料表（可手动粘贴）';
+      $('adv-photo-status').textContent = `${srcLabel} · 检出 ${foundRows}/3 行营养值 · ${ingTxt}${msTxt ? ' · ' + msTxt : ''}`;
+      stEl.textContent = res.vlm_error ? `提示：${res.vlm_error}` : (res.notice || '');
+
+      if (res.ok && foundRows > 0) {
+        toast(`识图完成（${srcLabel}），检出 ${foundRows}/3 行`);
+        if ($('adv-auto-analyze').checked) {
+          await runAdvisorAnalysis();
+        }
+      } else {
+        toast(res.notice || '未能从图片中完整检出三行读数，请核对下方表单或配置通义千问 Key 启用 Qwen-VL');
+      }
+    } catch (err) {
+      $('adv-photo-status').textContent = '识图失败：' + err.message;
+      stEl.textContent = err.message;
+      toast('识图失败：' + err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function runConnectionTest() {
+    const out = $('adv-conn-out');
+    out.hidden = false;
+    out.className = 'result-box';
+    out.textContent = '正在向模型接口发送连通性测试请求…';
+    try {
+      const res = await api('agent/test-qwen', { llm_config: getLlmConfig() });
+      out.className = `result-box ${res.ok ? '' : 'warn'}`;
+      out.innerHTML = `
+        <strong>${res.ok ? '✓ 连通性测试通过' : '⚠️ 连通性未通过'}</strong>
+        （${esc(res.provider || '')} · 文本 <code>${esc(res.model || '—')}</code> · 视觉 <code>${esc(res.vlm_model || '—')}</code>${res.elapsed_ms != null ? ` · ${Number(res.elapsed_ms).toFixed(0)} ms` : ''}）<br>
+        ${esc(res.message || '')}
+      `;
+      updateEngineConfigUI();
+    } catch (err) {
+      out.className = 'result-box warn';
+      out.textContent = '测试失败：' + err.message;
+    }
+  }
+
+  function renderAdvisoryResult(res) {
     const trace = res.trace || [];
     const enginePill = $('adv-engine-pill');
-    enginePill.textContent = res.llm_used ? `LLM 增强 · ${res.llm_source || 'API'}` : `离线知识库引擎 · ${res.llm_source || 'local_kb'}`;
+    enginePill.textContent = res.llm_used ? `LLM 增强 · ${res.llm_source || 'Qwen'}` : `离线知识库引擎 · ${res.llm_source || 'offline_kb'}`;
     enginePill.className = `pill ${res.llm_used ? 'GREEN' : 'YELLOW'}`;
 
     if (trace.length) {
@@ -1351,8 +1366,8 @@
       }).join('');
     }
 
-    // 2. Traffic Light Verdict & Everyday Equivalents
     const tl = ['GREEN', 'YELLOW', 'RED'].includes(res.traffic_light) ? res.traffic_light : 'YELLOW';
+    const pm = res.profile_metrics || null;
     const eqs = res.equivalents || [];
     const nc = res.nutrition_card || {};
     const vals = nc.values || {};
@@ -1363,7 +1378,7 @@
       const v = vals[k] || vals[NAMES[k]] || {};
       const valStr = v.value != null ? `${v.value} ${v.unit || ''}` : '—';
       const nrvStr = v.percent != null ? `NRV ${v.percent}%` : '';
-      const profStr = v.profile_percent != null ? ` · 画像限额 ${v.profile_percent}%` : '';
+      const profStr = v.profile_percent != null ? ` · 个人日限 ${v.profile_percent}%` : '';
       const tags = (v.tags || []).map((t) => `<span class="pill YELLOW" style="font-size:10.5px;padding:1px 6px;">${esc(t)}</span>`).join(' ');
       return `
         <div class="nutri-mini-box">
@@ -1374,6 +1389,13 @@
         </div>
       `;
     }).join('');
+
+    const pmHtml = pm ? `
+      <div class="profile-metrics-strip">
+        <strong>个体画像基准：</strong>
+        ${esc(pm.summary || `${pm.gender_label || ''} ${pm.age != null ? pm.age + '岁' : ''} · BMI ${pm.bmi ?? '—'}${pm.bmi_category ? '（' + pm.bmi_category + '）' : ''} · 每日上限 ${pm.daily_energy_kj} kJ / 蛋白 ${pm.daily_protein_g} g / 钠 ${pm.daily_sodium_mg} mg`)}
+      </div>
+    ` : '';
 
     $('adv-verdict-card').innerHTML = `
       <div class="verdict-banner ${tl}">
@@ -1386,6 +1408,8 @@
           <p>${esc(res.summary || '')}</p>
         </div>
       </div>
+
+      ${pmHtml}
 
       ${eqs.length ? `
         <div class="equiv-grid">
@@ -1420,7 +1444,6 @@
       ` : ''}
     `;
 
-    // 3. Ingredient Breakdown & Allergen Redline
     const ing = res.ingredient_analysis || {};
     const audit = res.safety_audit || {};
     const allergenHits = ing.allergen_hits || [];
@@ -1473,10 +1496,9 @@
             `;
           }).join('')}
         </div>
-      ` : '<p class="sub-copy">未输入包装配料表；粘贴配料表文字后可自动识别添加剂、糖油排序及八大致敏原。</p>'}
+      ` : '<p class="sub-copy">未输入包装配料表；上传带配料表的照片或粘贴文字后可自动识别添加剂、糖油排序及八大致敏原。</p>'}
     `;
 
-    // 4. KB Citations
     const cits = res.kb_citations || [];
     $('adv-kb-citations').innerHTML = cits.length ? `
       <div class="kb-list">
@@ -1496,7 +1518,6 @@
       </div>
     ` : '<p class="sub-copy">本次分析暂无额外条款命中，可在下方检索框直接查询知识库。</p>';
 
-    // 5. Safety Auditor Receipt
     const auditCard = $('adv-audit-card');
     auditCard.hidden = false;
     const badgeCls = audit.allergen_redline ? 'RED' : (audit.repaired ? 'YELLOW' : (audit.passed !== false ? 'GREEN' : 'RED'));
@@ -1507,7 +1528,7 @@
       <div class="panel-head" style="margin-bottom:8px;">
         <div>
           <h3>安全审计保安回执（Agent 4）</h3>
-          <p class="sub-copy">独立校验营养数值一致性、过敏原红线与非医疗声明合规</p>
+          <p class="sub-copy">独立校验营养数值一致性、过敏原红线、推荐过敏过滤与非医疗声明合规</p>
         </div>
         <span class="pill ${badgeCls}">${badgeText}</span>
       </div>
@@ -1656,12 +1677,16 @@
     const prof = collectUserProfile();
     const qs = new URLSearchParams();
     if (prof.goal) qs.set('goal', prof.goal);
+    if (prof.gender) qs.set('gender', prof.gender);
+    if (prof.age != null) qs.set('age', String(prof.age));
+    if (prof.height_cm != null) qs.set('height_cm', String(prof.height_cm));
+    if (prof.weight_kg != null) qs.set('weight_kg', String(prof.weight_kg));
     if (prof.allergens?.length) qs.set('allergens', prof.allergens.join(','));
     try {
       const data = await api('agent/ledger' + (qs.toString() ? `?${qs.toString()}` : ''));
       renderLedger(data);
     } catch (_) {
-      // Ignore if server offline
+      // Ignore if offline
     }
   }
 
@@ -1673,8 +1698,8 @@
     const alerts = data.alerts || [];
     const entries = data.entries || [];
 
-    const prof = getSelectedProfileObj();
-    $('ledger-subtitle').textContent = `${data.date || '今日'} · 参照「${prof?.label || prof?.name || selectedProfileId}」每日限额`;
+    const profLabel = targets.profile_name || CORE_GOALS.find((g) => g.id === selectedProfileId)?.name || selectedProfileId;
+    $('ledger-subtitle').textContent = `${data.date || '今日'} · 参照「${profLabel}」个体化每日限额`;
 
     $('ledger-alerts').innerHTML = alerts.length
       ? `<div class="result-box warn" style="margin-top:0;margin-bottom:10px;">${alerts.map((a) => `<div>⚠️ ${esc(a)}</div>`).join('')}</div>`
@@ -1725,12 +1750,10 @@
     const snack = collectCurrentSnack();
     const prof = collectUserProfile();
     try {
-      // 始终由后端按当前表单的最新份量、计量基准、三行读数与用户画像实时核算，避免沿用过期缓存或丢失 0 值 / mL 单位
-      const payload = {
+      const res = await api('agent/ledger/add', {
         ...snack,
         user_profile: prof
-      };
-      const res = await api('agent/ledger/add', payload);
+      });
       renderLedger(res);
       toast(`已将「${snack.snack_name}」记入今日饮食账本`);
     } catch (err) {
@@ -1753,31 +1776,34 @@
     const out = $('v-vlm-out');
     const prevTxt = btn.textContent;
     btn.disabled = true;
-    btn.textContent = '外援 VLM 复核中…';
+    btn.textContent = 'Qwen-VL 复核中…';
     out.hidden = false;
-    out.innerHTML = '<div class="vlm-compare-box">正在检测疑难行并调用外援多模态模型进行 GB 28050 仲裁复核…</div>';
+    out.innerHTML = '<div class="vlm-compare-box">正在检测疑难行并调用 Qwen-VL 外援模型进行 GB 28050 仲裁复核…</div>';
     try {
+      const shared = getSharedVlmPayload();
       const payload = {
         prediction_id: currentItem.prediction_id !== 'local_demo' ? currentItem.prediction_id : null,
         rows: currentItem.rows,
         basis: currentItem.basis,
-        vlm_config: getVlmConfig()
+        ...shared
       };
       const res = await api('agent/vlm-rescue', payload);
       if (!res.configured || !res.ok) {
         const reasons = (res.reasons || []).map(esc).join('；');
         out.innerHTML = `
           <div class="result-box warn">
-            <strong>外援 VLM 尚未配置（已检出疑难原因：${reasons || '存在待核对行'}）</strong><br>
-            ${esc(res.detail || '请先在 AI 营养顾问中配置外援 VLM 接口。')}
+            <strong>Qwen-VL 外援尚未配置（已检出疑难原因：${reasons || '存在待核对行'}）</strong><br>
+            ${esc(res.detail || '请先在 AI 营养顾问中填入通义千问 DashScope API Key。')}
             <div style="margin-top:8px;">
-              <button type="button" class="btn btn-sm" id="v-goto-vlm-cfg">前往配置外援 VLM →</button>
+              <button type="button" class="btn btn-sm" id="v-goto-vlm-cfg">前往配置通义千问 Key →</button>
             </div>
           </div>
         `;
         $('v-goto-vlm-cfg')?.addEventListener('click', () => {
           openView('advisor');
           $('adv-config-details').open = true;
+          $('adv-llm-provider').value = 'qwen';
+          updateEngineConfigUI();
         });
         return;
       }
@@ -1788,7 +1814,7 @@
       out.innerHTML = `
         <div class="vlm-compare-box">
           <div class="panel-head" style="margin-bottom:8px;">
-            <strong>外援 VLM 复核完成（耗时 ${esc(res.vlm_ms)} ms）</strong>
+            <strong>Qwen-VL 外援复核完成（耗时 ${esc(res.vlm_ms)} ms）</strong>
             <span class="pill ${rescued.length ? 'GREEN' : 'YELLOW'}">${rescued.length ? `已救回 ${rescued.length} 行` : '未触发改写'}</span>
           </div>
           <table class="clean-table">
@@ -1813,13 +1839,11 @@
       `;
       out.querySelectorAll('[data-apply-vlm]').forEach((b) => {
         b.addEventListener('click', () => {
-          const rowLbl = b.dataset.applyVlm;
-          const txt = b.dataset.vlmText;
-          submitRowFeedback(rowLbl, 'wrong', ['数字错'], txt, true);
+          submitRowFeedback(b.dataset.applyVlm, 'wrong', ['数字错'], b.dataset.vlmText, true);
         });
       });
     } catch (err) {
-      out.innerHTML = `<div class="result-box warn">外援 VLM 复核失败：${esc(err.message)}</div>`;
+      out.innerHTML = `<div class="result-box warn">Qwen-VL 外援复核失败：${esc(err.message)}</div>`;
     } finally {
       btn.disabled = false;
       btn.textContent = prevTxt;
@@ -1830,7 +1854,6 @@
    * EVENT WIRING
    * ========================================================================= */
   function init() {
-    // Navigation buttons
     document.querySelectorAll('[data-open]').forEach((btn) => {
       btn.addEventListener('click', () => openView(btn.dataset.open));
     });
@@ -1844,7 +1867,7 @@
       btn.addEventListener('click', () => $(btn.dataset.close).close());
     });
 
-    // Tool 0 Evolution Lab events
+    // Evolution Lab events
     document.querySelectorAll('#evo-filter-bar .tab-pill').forEach((btn) => {
       btn.addEventListener('click', () => applyEvoFilter(btn.dataset.filter));
     });
@@ -1884,12 +1907,17 @@
       }
     });
 
-    // Tool 1 events
+    // Verify & Feedback Loop events
     $('v-img').addEventListener('load', drawVerifyBoxes);
     new ResizeObserver(drawVerifyBoxes).observe($('v-img'));
     $('v-load-example').addEventListener('click', loadVerifyExample);
-    $('v-vlm-rescue-btn')?.addEventListener('click', runVerifyVlmRescue);
-    $('v-send-advisor-btn')?.addEventListener('click', () => {
+    $('v-vlm-rescue-btn').addEventListener('click', runVerifyVlmRescue);
+    $('v-queue-refresh-btn').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      refreshStatus();
+    });
+    $('v-send-advisor-btn').addEventListener('click', () => {
       if (!currentItem) return toast('请先载入或上传一张营养标签');
       const resolvedText = (k) => {
         const ev = [...(currentItem.feedback || [])].reverse().find((e) => e.row_label === k && e.confirmed && e.correction);
@@ -1980,7 +2008,7 @@
       $('replay-modal').showModal();
     });
 
-    // Upload dialog
+    // Verify Upload Modal (with Privacy Masking)
     $('v-open-upload').addEventListener('click', () => {
       $('u-form').reset();
       uImg = null;
@@ -2031,9 +2059,9 @@
         renderVerifyItem(res);
         refreshStatus();
         if (repoStatus && !repoStatus.trial_ocr_ready) {
-          toast('当前环境未加载 OCR 推理包，已按手工补录模式入库；请用 .venv-trial 启动以启用自动识别');
+          toast('当前环境未加载 RapidOCR，已按手工补录模式入库；可使用 .venv-trial 启动以启用本地 OCR');
         } else if (!res.rows || !res.rows.length) {
-          toast('OCR 已运行，但未能自动检出能量/蛋白质/钠三行，请尝试拉近拍正或手工补录');
+          toast('RapidOCR 已运行，但未能自动检出三行读数，可点击「Qwen-VL 外援复核」或手工补录');
         } else if (res.rectify && res.rectify.rectified) {
           const deg = res.rectify.total_deg || 0;
           const parts = [];
@@ -2042,56 +2070,76 @@
           else if (res.rectify.cropped) parts.push('聚焦表区');
           toast(`已自动校正（${parts.join(' + ')}），识别出 ${res.rows.length} 行，请逐行核对`);
         } else {
-          toast(`OCR 已识别出 ${res.rows.length} 行，请逐行核对`);
+          toast(`RapidOCR 已识别出 ${res.rows.length} 行，请逐行核对`);
         }
       } catch (err) {
         toast(err.message);
       }
     });
 
-    // Tool 2 events
-    $('q-basis').addEventListener('change', () => {
-      $('q-serving-wrap').hidden = $('q-basis').value !== 'serving';
-      runQuickCalc();
+    // Advisor Photo Dropzone events
+    const dz = $('adv-dropzone');
+    const photoInput = $('adv-photo-file');
+    dz.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      photoInput.click();
     });
-    $('q-form').addEventListener('submit', (e) => { e.preventDefault(); runQuickCalc(); });
-    $('q-fill-demo').addEventListener('click', () => {
-      const cur = $('q-sodium').value;
-      $('q-sodium').value = cur.includes('880') ? '钠 680 毫克 34%' : '钠 880 毫克 34%';
-      runQuickCalc();
+    dz.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        photoInput.click();
+      }
     });
-    $('q-send-advisor-btn')?.addEventListener('click', () => {
-      const basis = $('q-basis').value || '100g';
-      sendToAdvisor({
-        name: '快速换算导入零食',
-        basis,
-        serving_size: basis === 'serving' ? (Number($('q-serving-size').value) || 250) : null,
-        serving_unit: basis === '100mL' ? 'mL' : 'g',
-        portion: Number($('q-portion').value) || 50,
-        solid: $('q-solid').checked,
-        energy_row: $('q-energy').value,
-        protein_row: $('q-protein').value,
-        sodium_row: $('q-sodium').value,
-        ingredients_text: $('adv-ingredients')?.value || ''
-      }, true);
+    dz.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dz.classList.add('dragover');
+    });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleAdvisorPhotoFile(f);
+    });
+    photoInput.addEventListener('change', () => {
+      const f = photoInput.files?.[0];
+      if (f) handleAdvisorPhotoFile(f);
+    });
+    $('adv-change-photo-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      photoInput.click();
+    });
+    $('adv-reextract-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      extractAdvisorPhoto();
     });
 
-    // Tool AI: Advisor, PK, Ledger & KB Search events
+    // Advisor Biometrics live updates
+    let bioLedgerTimer = null;
+    const onBioChange = () => {
+      updateBiometricsLiveBadge();
+      clearTimeout(bioLedgerTimer);
+      bioLedgerTimer = setTimeout(refreshLedger, 350);
+    };
+    ['adv-gender', 'adv-age', 'adv-height', 'adv-weight'].forEach((id) => {
+      $(id).addEventListener('input', onBioChange);
+      $(id).addEventListener('change', onBioChange);
+    });
+
+    // Advisor Basis / Allergens / Engine Config events
     $('adv-basis').addEventListener('change', updateAdvisorBasisUI);
     $('adv-serving-unit').addEventListener('change', updateAdvisorBasisUI);
     $('adv-clear-allergens').addEventListener('click', () => {
       setSelectedAllergens([]);
       refreshLedger();
     });
-    $('adv-llm-provider').addEventListener('change', () => {
-      const prov = $('adv-llm-provider').value;
-      const meta = LLM_PROVIDER_DEFAULTS[prov] || LLM_PROVIDER_DEFAULTS.offline;
-      $('adv-llm-fields').hidden = prov === 'offline';
-      $('adv-llm-badge').textContent = meta.label;
-      $('adv-llm-badge').className = `pill ${prov === 'offline' ? 'GREEN' : 'YELLOW'}`;
-      if (meta.url) $('adv-llm-url').placeholder = meta.url;
-      if (meta.model) $('adv-llm-model').placeholder = meta.model;
+    ['adv-llm-provider', 'adv-qwen-model', 'adv-qwen-vlm-model', 'adv-qwen-key', 'adv-custom-url', 'adv-custom-model'].forEach((id) => {
+      $(id).addEventListener('change', updateEngineConfigUI);
+      $(id).addEventListener('input', updateEngineConfigUI);
     });
+    $('adv-test-qwen-btn').addEventListener('click', runConnectionTest);
+    $('adv-test-custom-btn').addEventListener('click', runConnectionTest);
+
     $('adv-run-btn').addEventListener('click', runAdvisorAnalysis);
     $('adv-add-ledger-btn').addEventListener('click', addCurrentSnackToLedger);
     $('adv-add-pk-btn').addEventListener('click', () => {
@@ -2161,78 +2209,8 @@
       }
     });
 
-    // Tool 3 events
-    bindMaskCanvas($('d-canvas'), () => dMasks, paintDesensitizeCanvas);
-    paintDesensitizeCanvas();
-    $('d-file').addEventListener('change', async () => {
-      const f = $('d-file').files[0];
-      if (!f) return;
-      dMasks = [];
-      dDataUrl = await fileToDataURL(f);
-      dImg = await createImageBitmap(f, { imageOrientation: 'from-image' });
-      const c = $('d-canvas');
-      c.width = dImg.width;
-      c.height = dImg.height;
-      paintDesensitizeCanvas();
-      $('d-run-btn').disabled = false;
-    });
-    $('d-undo-btn').addEventListener('click', () => { dMasks.pop(); paintDesensitizeCanvas(); });
-    $('d-clear-btn').addEventListener('click', () => { dMasks = []; paintDesensitizeCanvas(); });
-    $('d-run-btn').addEventListener('click', async () => {
-      if (!dDataUrl) return;
-      try {
-        const res = await api('desensitize', { image_base64: dDataUrl, masks: dMasks });
-        $('d-result').innerHTML = `
-          <div class="result-box" style="margin-top:0;margin-bottom:12px;">
-            <strong>✓ 归正脱敏完成</strong> · 尺寸 ${res.width}×${res.height} · EXIF 条目数 <b>${res.exif_entries}</b> · ${(res.bytes / 1024).toFixed(1)} KiB
-            <div style="font-family:var(--mono);font-size:11.5px;margin-top:4px;word-break:break-all;">SHA-256: ${esc(res.sha256)}</div>
-          </div>
-          <img src="${res.png_data_url}" alt="脱敏结果" style="width:100%;max-height:250px;object-fit:contain;border-radius:8px;border:1px solid var(--line);margin-bottom:10px;">
-          <a href="${res.png_data_url}" download="nutriloop_${res.sha256.slice(0, 10)}.png" class="btn btn-primary btn-sm">下载纯净脱敏 PNG</a>
-        `;
-      } catch (err) {
-        toast(err.message);
-      }
-    });
-
-    // Tool 4 CSV Preflight
-    $('c-csv-file').addEventListener('change', async (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      try {
-        const text = await f.text();
-        const res = await api('csv-preflight', { csv_text: text });
-        const dist = Object.entries(res.by_round).map(([k, v]) => `${k}: ${v} 张`).join(' / ') || '暂无已勾选 verified=yes 的记录';
-        $('c-csv-out').innerHTML = `
-          <div class="result-box ${res.ok ? '' : 'warn'}">
-            <strong>${res.ok ? '✓ 表格结构与同款隔离预检通过' : '⚠️ 发现需修正项'}</strong><br>
-            总登记位：${res.total_slots} 行 · 已核实 (verified=yes)：<b>${res.verified_count}</b> 张 · 独立商品数：${res.distinct_products} 款<br>
-            分区统计：${esc(dist)}
-            ${res.issues.length ? `<ul style="margin:6px 0 0;padding-left:18px;">${res.issues.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
-          </div>
-        `;
-      } catch (err) {
-        $('c-csv-out').innerHTML = `<div class="result-box warn">${esc(err.message)}</div>`;
-      }
-    });
-
-    // Tool 6 Refresh
-    $('h-refresh-btn').addEventListener('click', refreshStatus);
-
-    // Tool 8 Ledger file import
-    $('r-import-btn').addEventListener('click', () => $('r-file').click());
-    $('r-file').addEventListener('change', async (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      try {
-        renderLedgerTable(JSON.parse(await f.text()));
-        toast('评测账本已载入');
-      } catch (err) {
-        toast('JSON 解析失败：' + err.message);
-      }
-    });
-
     // Boot
+    updateBiometricsLiveBadge();
     refreshStatus().then(() => {
       const initial = location.hash.slice(1);
       openView((TOOLS.includes(initial) || initial === 'portal') ? initial : 'landing', false);

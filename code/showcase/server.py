@@ -229,6 +229,60 @@ def _evolution_payload() -> dict:
     return {**_EVOLUTION_CACHE, "deploy": dict(_DEMO_DEPLOY), "v2_upgrade": v2_upgrade}
 
 
+_QWEN_DASHSCOPE_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+
+
+def _resolve_vlm_endpoint(body: dict) -> tuple[str, str, str, str]:
+    """统一解析外援 VLM 配置，自动兼容 vlm_config、共享 llm_config (provider='qwen') 与环境变量 DASHSCOPE_API_KEY。"""
+    vlm_cfg = body.get("vlm_config") if isinstance(body.get("vlm_config"), dict) else {}
+    llm_cfg = body.get("llm_config") if isinstance(body.get("llm_config"), dict) else {}
+
+    provider = str(
+        vlm_cfg.get("provider")
+        or llm_cfg.get("provider")
+        or os.environ.get("NUTRILOOP_LLM_PROVIDER")
+        or ""
+    ).strip().lower()
+    dashscope_key = str(os.environ.get("DASHSCOPE_API_KEY") or "").strip()
+
+    backend = str(vlm_cfg.get("backend") or "openai").strip() or "openai"
+    base_url = str(
+        vlm_cfg.get("base_url")
+        or vlm_cfg.get("vlm_base_url")
+        or llm_cfg.get("vlm_base_url")
+        or (llm_cfg.get("base_url") if provider == "qwen" else "")
+        or os.environ.get("NUTRILOOP_VLM_BASE_URL")
+        or ""
+    ).strip()
+    api_key = str(
+        vlm_cfg.get("api_key")
+        or vlm_cfg.get("vlm_api_key")
+        or llm_cfg.get("vlm_api_key")
+        or (llm_cfg.get("api_key") if provider in ("qwen", "openai") else "")
+        or os.environ.get("NUTRILOOP_VLM_API_KEY")
+        or dashscope_key
+        or ""
+    ).strip()
+    model = str(
+        vlm_cfg.get("model")
+        or vlm_cfg.get("vlm_model")
+        or llm_cfg.get("vlm_model")
+        or os.environ.get("NUTRILOOP_VLM_MODEL")
+        or ""
+    ).strip()
+
+    is_qwen = provider == "qwen" or (not base_url and bool(dashscope_key)) or ("dashscope.aliyuncs.com" in base_url)
+    if is_qwen:
+        if not base_url:
+            base_url = _QWEN_DASHSCOPE_BASE_URL
+        if not model:
+            model = "qwen-vl-max"
+    elif not model:
+        model = "Qwen/Qwen2.5-VL-7B-Instruct"
+
+    return backend, base_url, api_key, model
+
+
 def _run_vlm_rescue(body: dict) -> dict:
     """触发外援 VLM 对疑似疑难标签（漏行 / NRV 冲突 / 低置信度 / 几何异常）进行复核救场。"""
     from v2.vlm_cascade import VLMRescuer, detect_hard_case, rescue_single_image
@@ -262,29 +316,9 @@ def _run_vlm_rescue(body: dict) -> dict:
         before_checks = validate(v2_preds, basis, thresholds)
 
     hard_case = detect_hard_case(v2_preds, basis, thresholds=thresholds)
+    backend, base_url, api_key, model = _resolve_vlm_endpoint(body)
 
-    vlm_cfg = body.get("vlm_config") if isinstance(body.get("vlm_config"), dict) else {}
-    backend = str(vlm_cfg.get("backend") or "openai").strip() or "openai"
-    base_url = str(
-        vlm_cfg.get("base_url")
-        or vlm_cfg.get("vlm_base_url")
-        or os.environ.get("NUTRILOOP_VLM_BASE_URL")
-        or ""
-    ).strip()
-    api_key = str(
-        vlm_cfg.get("api_key")
-        or vlm_cfg.get("vlm_api_key")
-        or os.environ.get("NUTRILOOP_VLM_API_KEY")
-        or ""
-    ).strip()
-    model = str(
-        vlm_cfg.get("model")
-        or vlm_cfg.get("vlm_model")
-        or os.environ.get("NUTRILOOP_VLM_MODEL")
-        or "Qwen/Qwen2.5-VL-7B-Instruct"
-    ).strip()
-
-    if backend == "openai" and not base_url:
+    if backend == "openai" and (not base_url or ("dashscope.aliyuncs.com" in base_url and not api_key)):
         return {
             "ok": False,
             "configured": False,
@@ -299,8 +333,8 @@ def _run_vlm_rescue(body: dict) -> dict:
             "after_checks": before_checks,
             "rescued_labels": [],
             "detail": (
-                "未配置外援 VLM 接口（环境变量 NUTRILOOP_VLM_BASE_URL 或前端 VLM Base URL 为空）。"
-                "请在「AI 营养顾问 → 模型引擎与外援配置」填写多模态 VLM 地址（如 DashScope Qwen-VL / Ollama qwen2.5vl / 本地 vLLM）后再试。"
+                "未配置通义千问 DashScope API Key 或外援 VLM 接口。"
+                "请在「AI 营养顾问 → 阿里云通义千问（Qwen + Qwen-VL）一键接入」填入 DashScope API Key 后再试。"
             ),
         }
 
@@ -606,10 +640,22 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
                 profile = {}
                 if qs.get("goal"):
                     profile["goal"] = qs["goal"][0]
+                if qs.get("gender"):
+                    profile["gender"] = qs["gender"][0]
                 if qs.get("age_group"):
                     profile["age_group"] = qs["age_group"][0]
                 if qs.get("allergens"):
                     profile["allergens"] = [a for a in qs["allergens"][0].split(",") if a.strip()]
+                if qs.get("age"):
+                    try:
+                        profile["age"] = int(float(qs["age"][0]))
+                    except ValueError:
+                        pass
+                if qs.get("height_cm"):
+                    try:
+                        profile["height_cm"] = float(qs["height_cm"][0])
+                    except ValueError:
+                        pass
                 if qs.get("weight_kg"):
                     try:
                         profile["weight_kg"] = float(qs["weight_kg"][0])
@@ -898,6 +944,38 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
 
             if path == "/api/agent/vlm-rescue":
                 result = _run_vlm_rescue(body)
+                self._send_json(result)
+                return
+
+            if path == "/api/agent/extract-image":
+                from core.label_extractor import extract_label_and_ingredients
+                from core.multi_agent import LLMConfig
+
+                b64 = str(body.get("image_base64") or "")
+                if not b64:
+                    raise ValueError("请先上传零食包装图片（image_base64 不能为空）")
+                if "," in b64:
+                    b64 = b64.split(",", 1)[1]
+                raw = base64.b64decode(b64)
+                basis_hint = str(body.get("basis") or "auto").strip() or "auto"
+                raw_cfg = body.get("llm_config") if isinstance(body.get("llm_config"), dict) else None
+                cfg = LLMConfig.from_dict(raw_cfg) if raw_cfg else LLMConfig.from_env()
+                result = extract_label_and_ingredients(
+                    raw,
+                    llm_config=cfg,
+                    trial_ocr=TRIAL_OCR,
+                    basis_hint=basis_hint,
+                )
+                self._send_json(result)
+                return
+
+            if path == "/api/agent/test-qwen":
+                from core.label_extractor import test_qwen_connection
+                from core.multi_agent import LLMConfig
+
+                raw_cfg = body.get("llm_config") if isinstance(body.get("llm_config"), dict) else None
+                cfg = LLMConfig.from_dict(raw_cfg) if raw_cfg else LLMConfig.from_env()
+                result = test_qwen_connection(cfg)
                 self._send_json(result)
                 return
 

@@ -34,15 +34,26 @@ from core.nutrition_explainer import NOTICE, explain
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB_ROOT = REPO_ROOT / "runtime" / "demo"
 DEFAULT_THRESHOLDS = {"det": 0.5, "rec": 0.7}
+QWEN_DASHSCOPE_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+DEFAULT_QWEN_LLM_MODEL = "qwen-plus"
+DEFAULT_QWEN_VLM_MODEL = "qwen-vl-max"
+DEFAULT_BIOMETRICS: dict[str, Any] = {
+    "gender": "male",
+    "age": 22,
+    "height_cm": 172,
+    "weight_kg": 65,
+}
+_CORE_PROFILE_IDS = frozenset({"fat_loss", "muscle_gain", "low_sodium", "low_sugar", "balanced"})
 
 # =============================================================================
-# 1. 预设用户画像（8 类）与真实中文零食样本（6 款）
+# 1. 预设用户画像（8 类，其中 5 类标记 core=True）与真实中文零食样本（6 款）
 # =============================================================================
 
 PROFILE_PRESETS: tuple[dict[str, Any], ...] = (
     {
         "id": "fat_loss",
         "name": "减脂控卡",
+        "core": True,
         "tagline": "低卡高饱腹 · 控油控糖",
         "description": "控制全天热量缺口，优先高蛋白低脂零食，单次加餐尽量 ≤ 750 kJ。",
         "goal": "fat_loss",
@@ -54,6 +65,7 @@ PROFILE_PRESETS: tuple[dict[str, Any], ...] = (
     {
         "id": "muscle_gain",
         "name": "健身增肌",
+        "core": True,
         "tagline": "高蛋白补给 · 优选蛋白热量比",
         "description": "强化优质蛋白质摄入，看重每份蛋白克数与低劣质油脂负担。",
         "goal": "muscle_gain",
@@ -65,6 +77,7 @@ PROFILE_PRESETS: tuple[dict[str, Any], ...] = (
     {
         "id": "low_sodium",
         "name": "控盐/高血压管理",
+        "core": True,
         "tagline": "每日钠 ≤ 1500mg · 警惕隐形钠",
         "description": "严格收紧钠摄入红线（约 ≤ 3.75 g 盐），同步排查味精与磷酸盐隐形钠。",
         "goal": "low_sodium",
@@ -76,6 +89,7 @@ PROFILE_PRESETS: tuple[dict[str, Any], ...] = (
     {
         "id": "low_sugar",
         "name": "控糖/血糖管理",
+        "core": True,
         "tagline": "警惕糖浆与快碳 · 严控液体糖",
         "description": "重点筛查配料前三位白砂糖/果葡糖浆/麦芽糊精与含糖饮品。",
         "goal": "low_sugar",
@@ -87,6 +101,7 @@ PROFILE_PRESETS: tuple[dict[str, Any], ...] = (
     {
         "id": "child",
         "name": "儿童/青少年",
+        "core": False,
         "tagline": "配料简洁 · 避色素与重钠",
         "description": "规避人工合成色素、高钠辣条、反式脂肪与刺激性调味，优选天然乳蛋白与蔬果。",
         "goal": "child",
@@ -98,6 +113,7 @@ PROFILE_PRESETS: tuple[dict[str, Any], ...] = (
     {
         "id": "office_late",
         "name": "熬夜上班族",
+        "core": False,
         "tagline": "轻负担夜宵 · 防浮肿与血糖波动",
         "description": "深夜加餐以小份量、易消化、高蛋白为主，避免高油高糖与重钠导致次日浮肿。",
         "goal": "office_late",
@@ -109,6 +125,7 @@ PROFILE_PRESETS: tuple[dict[str, Any], ...] = (
     {
         "id": "allergy_sensitive",
         "name": "乳糖不耐受/坚果过敏",
+        "core": False,
         "tagline": "致敏红线零容忍 · 严查复合配料",
         "description": "启动过敏原一票否决机制，逐项扫描隐形奶精、乳清、果仁与交叉污染提示。",
         "goal": "allergy_sensitive",
@@ -120,6 +137,7 @@ PROFILE_PRESETS: tuple[dict[str, Any], ...] = (
     {
         "id": "balanced",
         "name": "日常均衡",
+        "core": True,
         "tagline": "GB 28050 标准 NRV · 平衡膳食",
         "description": "按标准成人 NRV（8400 kJ / 60 g 蛋白 / 2000 mg 钠）评估单次零食占比与配料纯净度。",
         "goal": "balanced",
@@ -237,8 +255,10 @@ _PROVIDER_DEFAULTS: dict[str, dict[str, str]] = {
         "env_key": "DEEPSEEK_API_KEY",
     },
     "qwen": {
-        "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
-        "model": "qwen-plus",
+        "base_url": QWEN_DASHSCOPE_BASE_URL,
+        "model": DEFAULT_QWEN_LLM_MODEL,
+        "vlm_base_url": QWEN_DASHSCOPE_BASE_URL,
+        "vlm_model": DEFAULT_QWEN_VLM_MODEL,
         "env_key": "DASHSCOPE_API_KEY",
     },
     "ollama": {
@@ -266,7 +286,7 @@ def _is_local_url(url: str) -> bool:
 
 @dataclass
 class LLMConfig:
-    """统一多后端大模型配置（绝不在对外状态中暴露明文 api_key）。"""
+    """统一多后端大模型配置（支持阿里云通义千问 DashScope 单 Key 驱动 LLM + Qwen-VL，绝不暴露明文 api_key）。"""
 
     provider: str = "offline"
     base_url: str = ""
@@ -279,6 +299,8 @@ class LLMConfig:
 
     def __post_init__(self) -> None:
         prov = str(self.provider or "offline").strip().lower()
+        if prov in ("dashscope", "aliyun", "tongyi"):
+            prov = "qwen"
         if prov not in _PROVIDER_DEFAULTS:
             prov = "openai" if (self.base_url and self.model) else "offline"
         self.provider = prov
@@ -288,6 +310,17 @@ class LLMConfig:
         self.vlm_base_url = str(self.vlm_base_url or "").strip()
         self.vlm_api_key = str(self.vlm_api_key or "").strip()
         self.vlm_model = str(self.vlm_model or "").strip()
+        if self.provider == "qwen":
+            if not self.base_url:
+                self.base_url = QWEN_DASHSCOPE_BASE_URL
+            if not self.model:
+                self.model = DEFAULT_QWEN_LLM_MODEL
+            if not self.vlm_base_url:
+                self.vlm_base_url = self.base_url or QWEN_DASHSCOPE_BASE_URL
+            if not self.vlm_model:
+                self.vlm_model = DEFAULT_QWEN_VLM_MODEL
+            if not self.vlm_api_key and self.api_key:
+                self.vlm_api_key = self.api_key
         try:
             t = float(self.timeout_s)
         except (TypeError, ValueError):
@@ -316,6 +349,32 @@ class LLMConfig:
                 return val
         return os.getenv("NUTRILOOP_LLM_API_KEY", "").strip()
 
+    def resolved_vlm_base_url(self) -> str:
+        if self.vlm_base_url:
+            return self.vlm_base_url
+        if self.provider == "qwen":
+            return self.resolved_base_url() or QWEN_DASHSCOPE_BASE_URL
+        return ""
+
+    def resolved_vlm_model(self) -> str:
+        if self.vlm_model:
+            return self.vlm_model
+        if self.provider == "qwen":
+            return DEFAULT_QWEN_VLM_MODEL
+        return ""
+
+    def resolved_vlm_api_key(self) -> str:
+        if self.vlm_api_key:
+            return self.vlm_api_key
+        if self.provider == "qwen":
+            return self.resolved_api_key()
+        env_vlm = os.getenv("NUTRILOOP_VLM_API_KEY", "").strip()
+        if env_vlm:
+            return env_vlm
+        if self.vlm_base_url and "dashscope.aliyuncs.com" in self.vlm_base_url.lower():
+            return os.getenv("DASHSCOPE_API_KEY", "").strip() or self.resolved_api_key()
+        return self.api_key
+
     def is_live_configured(self) -> bool:
         if self.provider == "offline":
             return False
@@ -326,6 +385,20 @@ class LLMConfig:
         if self.provider == "ollama" or _is_local_url(base):
             return True
         return bool(self.resolved_api_key())
+
+    def is_vlm_configured(self) -> bool:
+        base = self.resolved_vlm_base_url()
+        model = self.resolved_vlm_model()
+        if not base or not model:
+            return False
+        if _is_local_url(base):
+            return True
+        return bool(self.resolved_vlm_api_key())
+
+    def is_qwen_configured(self) -> bool:
+        if self.provider != "qwen":
+            return False
+        return self.is_live_configured()
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
@@ -341,18 +414,32 @@ class LLMConfig:
             or ""
         ).strip()
         api_key = os.getenv("NUTRILOOP_LLM_API_KEY", "").strip()
+        dashscope_key = os.getenv("DASHSCOPE_API_KEY", "").strip()
+        vlm_base_url = os.getenv("NUTRILOOP_VLM_BASE_URL", "").strip()
+        vlm_api_key = os.getenv("NUTRILOOP_VLM_API_KEY", "").strip()
+        vlm_model = os.getenv("NUTRILOOP_VLM_MODEL", "").strip()
 
         if not provider:
-            if base_url and model:
+            if dashscope_key:
+                provider = "qwen"
+            elif base_url and model:
                 provider = "openai"
             elif os.getenv("DEEPSEEK_API_KEY", "").strip():
                 provider = "deepseek"
-            elif os.getenv("DASHSCOPE_API_KEY", "").strip():
-                provider = "qwen"
             else:
                 provider = "offline"
 
-        if provider in _PROVIDER_DEFAULTS and not api_key:
+        if provider in ("dashscope", "aliyun", "tongyi"):
+            provider = "qwen"
+
+        if provider == "qwen":
+            api_key = api_key or dashscope_key
+            base_url = base_url or QWEN_DASHSCOPE_BASE_URL
+            model = model or DEFAULT_QWEN_LLM_MODEL
+            vlm_base_url = vlm_base_url or QWEN_DASHSCOPE_BASE_URL
+            vlm_api_key = vlm_api_key or api_key
+            vlm_model = vlm_model or DEFAULT_QWEN_VLM_MODEL
+        elif provider in _PROVIDER_DEFAULTS and not api_key:
             env_name = _PROVIDER_DEFAULTS[provider]["env_key"]
             if env_name:
                 api_key = os.getenv(env_name, "").strip()
@@ -368,9 +455,9 @@ class LLMConfig:
             base_url=base_url,
             api_key=api_key,
             model=model,
-            vlm_base_url=os.getenv("NUTRILOOP_VLM_BASE_URL", "").strip(),
-            vlm_api_key=os.getenv("NUTRILOOP_VLM_API_KEY", "").strip(),
-            vlm_model=os.getenv("NUTRILOOP_VLM_MODEL", "").strip(),
+            vlm_base_url=vlm_base_url,
+            vlm_api_key=vlm_api_key,
+            vlm_model=vlm_model,
             timeout_s=timeout_s,
         )
         if cfg.provider != "offline" and not cfg.is_live_configured():
@@ -381,14 +468,30 @@ class LLMConfig:
     def from_dict(cls, d: dict[str, Any] | None) -> "LLMConfig":
         if not isinstance(d, dict) or not d:
             return cls()
+        prov = str(d.get("provider") or "offline").strip().lower()
+        if prov in ("dashscope", "aliyun", "tongyi"):
+            prov = "qwen"
+        base_url = str(d.get("base_url") or "").strip()
+        api_key = str(d.get("api_key") or "").strip()
+        model = str(d.get("model") or "").strip()
+        vlm_base_url = str(d.get("vlm_base_url") or "").strip()
+        vlm_api_key = str(d.get("vlm_api_key") or "").strip()
+        vlm_model = str(d.get("vlm_model") or "").strip()
+        if prov == "qwen":
+            base_url = base_url or QWEN_DASHSCOPE_BASE_URL
+            model = model or DEFAULT_QWEN_LLM_MODEL
+            vlm_base_url = vlm_base_url or base_url or QWEN_DASHSCOPE_BASE_URL
+            vlm_model = vlm_model or DEFAULT_QWEN_VLM_MODEL
+            if not vlm_api_key:
+                vlm_api_key = api_key
         return cls(
-            provider=str(d.get("provider") or "offline"),
-            base_url=str(d.get("base_url") or ""),
-            api_key=str(d.get("api_key") or ""),
-            model=str(d.get("model") or ""),
-            vlm_base_url=str(d.get("vlm_base_url") or ""),
-            vlm_api_key=str(d.get("vlm_api_key") or ""),
-            vlm_model=str(d.get("vlm_model") or ""),
+            provider=prov,
+            base_url=base_url,
+            api_key=api_key,
+            model=model,
+            vlm_base_url=vlm_base_url,
+            vlm_api_key=vlm_api_key,
+            vlm_model=vlm_model,
             timeout_s=d.get("timeout_s", 12.0),
         )
 
@@ -397,13 +500,15 @@ class LLMConfig:
         return {
             "provider": self.provider,
             "configured": self.is_live_configured(),
+            "qwen_configured": self.is_qwen_configured(),
             "base_url": self.resolved_base_url(),
             "model": self.resolved_model(),
             "has_api_key": bool(self.resolved_api_key()),
-            "vlm_configured": bool(self.vlm_base_url and self.vlm_model),
-            "vlm_base_url": self.vlm_base_url,
-            "vlm_model": self.vlm_model,
-            "has_vlm_api_key": bool(self.vlm_api_key),
+            "vlm_configured": self.is_vlm_configured(),
+            "vlm_base_url": self.resolved_vlm_base_url(),
+            "vlm_model": self.resolved_vlm_model(),
+            "has_vlm_api_key": bool(self.resolved_vlm_api_key()),
+            "default_qwen_base_url": QWEN_DASHSCOPE_BASE_URL,
             "timeout_s": self.timeout_s,
         }
 
@@ -429,10 +534,13 @@ def _extract_json_object(raw_text: str) -> dict[str, Any] | None:
 
 
 class OpenAICompatClient:
-    """零依赖 OpenAI 兼容 Chat Completions 客户端，支持云端 API 与本地 Ollama/vLLM。"""
+    """零依赖 OpenAI 兼容 Chat Completions 客户端，支持阿里云通义千问 DashScope、云端 API 与本地 Ollama/vLLM。"""
 
     def __init__(self, config: LLMConfig):
         self.config = config
+
+    def is_configured(self) -> bool:
+        return self.config.is_live_configured()
 
     def chat_json(
         self,
@@ -441,7 +549,7 @@ class OpenAICompatClient:
         *,
         max_tokens: int = 700,
     ) -> tuple[dict[str, Any] | None, str | None]:
-        if not self.config.is_live_configured():
+        if not self.is_configured():
             return None, "offline"
 
         base = self.config.resolved_base_url().rstrip("/")
@@ -461,11 +569,15 @@ class OpenAICompatClient:
             "max_tokens": max_tokens,
             "response_format": {"type": "json_object"},
         }
+        is_qwen = self.config.provider == "qwen" or "dashscope.aliyuncs.com" in base.lower()
+        if is_qwen:
+            base_body["enable_thinking"] = False
 
         for attempt in range(2):
             body = dict(base_body)
             if attempt == 1:
                 body.pop("response_format", None)
+                body.pop("enable_thinking", None)
             req = urllib_request.Request(
                 endpoint,
                 data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
@@ -519,26 +631,152 @@ def _fmt_num(val: Decimal | float, digits: int = 1) -> str:
     return s.rstrip("0").rstrip(".") if "." in s else s
 
 
+_GENDER_MAP: dict[str, tuple[str, str]] = {
+    "male": ("male", "男"),
+    "m": ("male", "男"),
+    "男": ("male", "男"),
+    "female": ("female", "女"),
+    "f": ("female", "女"),
+    "女": ("female", "女"),
+    "unspecified": ("unspecified", "保密"),
+    "secret": ("unspecified", "保密"),
+    "other": ("unspecified", "保密"),
+    "保密": ("unspecified", "保密"),
+    "": ("unspecified", "保密"),
+}
+
+
+def _parse_biometric_int(val: Any, lo: int, hi: int) -> int | None:
+    if val in (None, "") or isinstance(val, bool):
+        return None
+    try:
+        n = int(round(float(val)))
+        return n if lo <= n <= hi else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _parse_biometric_float(val: Any, lo: float, hi: float) -> float | None:
+    if val in (None, "") or isinstance(val, bool):
+        return None
+    try:
+        f = float(val)
+        return round(f, 1) if lo <= f <= hi else None
+    except (TypeError, ValueError):
+        return None
+
+
+def compute_profile_biometrics(user_profile: dict[str, Any] | None) -> dict[str, Any]:
+    """根据性别、年龄、身高、体重计算 BMI（中国 WS/T 428-2013）、Mifflin-St Jeor BMR 与个性化每日目标。"""
+    p = user_profile if isinstance(user_profile, dict) else {}
+    goal_raw = str(p.get("goal") or p.get("id") or "balanced").strip()
+    preset = _PROFILE_BY_ID.get(goal_raw) or _PROFILE_BY_NAME.get(goal_raw) or _PROFILE_BY_ID["balanced"]
+    goal_id = preset["id"]
+    preset_targets = preset["daily_targets"]
+
+    gender_raw = str(p.get("gender") or "").strip().lower()
+    gender, gender_label = _GENDER_MAP.get(gender_raw, ("unspecified", "保密"))
+    age = _parse_biometric_int(p.get("age"), 3, 120)
+    height_cm = _parse_biometric_float(p.get("height_cm"), 60.0, 240.0)
+    weight_kg = _parse_biometric_float(p.get("weight_kg"), 10.0, 250.0)
+
+    bmi: float | None = None
+    bmi_category: str | None = None
+    if height_cm is not None and weight_kg is not None:
+        h_m = height_cm / 100.0
+        bmi = round(weight_kg / (h_m * h_m), 1)
+        if bmi < 18.5:
+            bmi_category = "偏瘦"
+        elif bmi < 24.0:
+            bmi_category = "正常"
+        elif bmi < 28.0:
+            bmi_category = "超重"
+        else:
+            bmi_category = "肥胖"
+
+    bmr_kcal: int | None = None
+    if age is not None and height_cm is not None and weight_kg is not None:
+        offset = 5.0 if gender == "male" else (-161.0 if gender == "female" else -78.0)
+        bmr_raw = 10.0 * weight_kg + 6.25 * height_cm - 5.0 * age + offset
+        bmr_kcal = int(round(bmr_raw))
+
+    personalized = False
+
+    # 1) 个性化每日能量目标 (kJ)
+    if bmr_kcal is not None:
+        tdee_kj = bmr_kcal * 1.35 * 4.184
+        goal_factor = {
+            "fat_loss": 0.85,
+            "muscle_gain": 1.12,
+            "low_sugar": 0.92,
+        }.get(goal_id, 1.0)
+        energy_raw = max(4800.0, min(14000.0, tdee_kj * goal_factor))
+        daily_energy_kj = int(round(energy_raw / 50.0) * 50)
+        daily_energy_kj = max(4800, min(14000, daily_energy_kj))
+        personalized = True
+    else:
+        daily_energy_kj = int(preset_targets["energy_kj"])
+
+    # 2) 个性化每日蛋白质目标 (g)
+    if weight_kg is not None:
+        prot_factor = 1.6 if goal_id == "muscle_gain" else (1.2 if goal_id == "fat_loss" else 1.0)
+        daily_protein_g = int(max(30, min(160, round(weight_kg * prot_factor))))
+        personalized = True
+    else:
+        daily_protein_g = int(preset_targets["protein_g"])
+
+    # 3) 个性化每日钠上限 (mg)
+    if goal_id == "low_sodium":
+        daily_sodium_mg = 1500
+    elif age is not None and age < 14:
+        daily_sodium_mg = 1400
+        personalized = True
+    elif age is not None and age >= 60:
+        daily_sodium_mg = 1600
+        personalized = True
+    else:
+        daily_sodium_mg = int(preset_targets["sodium_mg"])
+
+    summary_parts: list[str] = []
+    if bmi is not None and bmi_category:
+        summary_parts.append(f"BMI {bmi:.1f}（{bmi_category}）")
+    if bmr_kcal is not None:
+        summary_parts.append(f"基础代谢 {bmr_kcal} kcal")
+    if age is not None and age < 14:
+        summary_parts.append(f"{age}岁儿童控钠标准")
+    elif age is not None and age >= 60:
+        summary_parts.append(f"{age}岁长辈低钠护心标准")
+    summary_parts.append(f"每日建议热量 ≈ {daily_energy_kj} kJ · 蛋白 {daily_protein_g} g · 控钠 ≤ {daily_sodium_mg} mg")
+
+    return {
+        "gender": gender,
+        "gender_label": gender_label,
+        "age": age,
+        "height_cm": height_cm,
+        "weight_kg": weight_kg,
+        "bmi": bmi,
+        "bmi_category": bmi_category,
+        "bmr_kcal": bmr_kcal,
+        "daily_energy_kj": daily_energy_kj,
+        "daily_protein_g": daily_protein_g,
+        "daily_sodium_mg": daily_sodium_mg,
+        "personalized": personalized,
+        "summary": " · ".join(summary_parts),
+    }
+
+
 def resolve_user_profile(raw_profile: dict[str, Any] | None) -> dict[str, Any]:
-    """标准化用户画像与每日营养目标（能量 kJ / 蛋白质 g / 钠 mg）。"""
+    """标准化用户画像、人体指标与个性化每日营养目标（能量 kJ / 蛋白质 g / 钠 mg）。"""
     p = raw_profile if isinstance(raw_profile, dict) else {}
     goal_raw = str(p.get("goal") or p.get("id") or "balanced").strip()
     preset = _PROFILE_BY_ID.get(goal_raw) or _PROFILE_BY_NAME.get(goal_raw) or _PROFILE_BY_ID["balanced"]
 
-    targets = dict(preset["daily_targets"])
-    weight_kg = p.get("weight_kg")
-    parsed_weight: float | None = None
-    if weight_kg not in (None, ""):
-        try:
-            w = float(weight_kg)
-            if 20.0 <= w <= 220.0:
-                parsed_weight = round(w, 1)
-                if preset["id"] == "muscle_gain":
-                    targets["protein_g"] = int(max(80, min(160, round(w * 1.6))))
-                elif preset["id"] == "fat_loss":
-                    targets["protein_g"] = int(max(60, min(120, round(w * 1.3))))
-        except (TypeError, ValueError):
-            parsed_weight = None
+    metrics = compute_profile_biometrics(p)
+    targets = {
+        "energy_kj": metrics["daily_energy_kj"],
+        "protein_g": metrics["daily_protein_g"],
+        "sodium_mg": metrics["daily_sodium_mg"],
+    }
 
     if "allergens" in p and p.get("allergens") is not None:
         allergens = canonicalize_allergens(p.get("allergens"))
@@ -547,19 +785,35 @@ def resolve_user_profile(raw_profile: dict[str, Any] | None) -> dict[str, Any]:
 
     conditions = [str(c).strip() for c in (p.get("conditions") or []) if str(c).strip()]
     custom_note = str(p.get("custom_note") or "").strip()
-    age_group = str(p.get("age_group") or ("儿童/青少年" if preset["id"] == "child" else "成人")).strip()
+
+    age = metrics["age"]
+    if p.get("age_group"):
+        age_group = str(p.get("age_group")).strip()
+    elif age is not None and age < 14:
+        age_group = "儿童"
+    elif age is not None and age < 18:
+        age_group = "青少年"
+    elif age is not None and age >= 60:
+        age_group = "中老年"
+    else:
+        age_group = "儿童/青少年" if preset["id"] == "child" else "成人"
 
     return {
         "goal": preset["id"],
         "name": preset["name"],
         "tagline": preset["tagline"],
         "focus": preset["focus"],
+        "gender": metrics["gender"],
+        "gender_label": metrics["gender_label"],
+        "age": age,
+        "height_cm": metrics["height_cm"],
+        "weight_kg": metrics["weight_kg"],
         "age_group": age_group,
         "conditions": conditions,
         "allergens": allergens,
         "custom_note": custom_note,
-        "weight_kg": parsed_weight,
         "daily_targets": targets,
+        "profile_metrics": metrics,
     }
 
 
@@ -1024,12 +1278,19 @@ class IngredientProfileRAGAgent:
             p_score = min(p_score, 35.0)
 
         # 3) 控钠表现分
-        if goal in ("low_sodium", "child"):
+        age = profile.get("age")
+        metrics = profile.get("profile_metrics") or {}
+        bmi = metrics.get("bmi")
+        is_child_age = age is not None and age < 14
+        is_senior_age = age is not None and age >= 60
+        is_overweight = bmi is not None and bmi >= 24.0
+
+        if goal in ("low_sodium", "child") or is_child_age or is_senior_age:
             s_score = max(0.0, min(100.0, 102.0 - max(0.0, s_pct - 6.0) * 2.3))
         else:
             s_score = max(0.0, min(100.0, 102.0 - max(0.0, s_pct - 10.0) * 1.75))
 
-        # 4) 配料纯净度分 + 画像专项扣分
+        # 4) 配料纯净度分 + 画像与体征专项扣分
         ing_score = float(ing["purity_score"])
         text = ingredients_text or ""
         top3_joined = " ".join(ing["top3"])
@@ -1042,13 +1303,24 @@ class IngredientProfileRAGAgent:
             if qa["basis"] == "100mL" and e_kj >= 600:
                 e_score -= 18
 
-        if goal == "child":
+        if goal == "child" or is_child_age:
             if any(k in text for k in ("柠檬黄", "日落黄", "诱惑红", "胭脂红", "亮蓝")):
                 ing_score -= 22
             if any(k in text for k in ("脱氢乙酸钠", "亚硝酸钠", "氢化植物油", "植脂末")):
                 ing_score -= 15
             if any(k in text for k in ("辣椒", "花椒")):
                 ing_score -= 8
+
+        if is_overweight and goal != "muscle_gain":
+            # 超重/肥胖体征下对高能量密度与前三位糖油加大扣分权重
+            if e_pct >= 12.0:
+                e_score = max(5.0, e_score - min(14.0, (e_pct - 10.0) * 0.9))
+            if any(k in top3_joined for k in ("白砂糖", "果葡糖浆", "棕榈油", "植脂末", "精炼植物油")):
+                ing_score -= 8
+
+        if is_senior_age and p_g >= 8.0 and s_pct <= 20.0:
+            # 60 岁以上高蛋白低钠零食给予适量加分
+            p_score = min(100.0, p_score + 6.0)
 
         if goal == "office_late":
             if any(k in text for k in ("棕榈油", "氢化植物油", "植脂末", "辣椒")):
@@ -1106,15 +1378,42 @@ class IngredientProfileRAGAgent:
                 if did not in collected or item["score"] > collected[did]["score"]:
                     collected[did] = item
 
-        # 1) 用户画像知识
+        # 1) 用户画像与个体体征知识（年龄/BMI 自动追加儿童、超重控卡或长辈控钠高蛋白检索词）
+        metrics = profile.get("profile_metrics") or {}
+        age = metrics.get("age")
+        bmi = metrics.get("bmi")
+        extra_prof_terms: list[str] = []
+        if age is not None and age < 14:
+            extra_prof_terms.extend(["儿童", "青少年", "零食指南", "生长发育", "child"])
+        if age is not None and age >= 60:
+            extra_prof_terms.extend(["控盐", "低钠", "1500mg", "优质蛋白", "高血压"])
+        if bmi is not None and bmi >= 24.0:
+            extra_prof_terms.extend(["减脂", "控卡", "热量缺口", "体重管理", "fat_loss"])
+
         prof_query = " ".join(
             [profile["name"], profile["goal"], profile["tagline"], profile["custom_note"]]
             + profile["conditions"]
+            + extra_prof_terms
         )
         _merge(
             self.kb.search(prof_query, top_k=3, categories=["dietary_profile_guide"], profile_id=profile["goal"]),
             bonus=2.0,
         )
+        if age is not None and age < 14:
+            _merge(
+                self.kb.search("儿童 青少年 零食指南 色素 控钠", top_k=2, categories=["dietary_profile_guide"], profile_id="child"),
+                bonus=2.4,
+            )
+        if bmi is not None and bmi >= 24.0:
+            _merge(
+                self.kb.search("减脂 控卡 热量缺口 低卡 饱腹", top_k=2, categories=["dietary_profile_guide"], profile_id="fat_loss"),
+                bonus=2.2,
+            )
+        if age is not None and age >= 60:
+            _merge(
+                self.kb.search("控盐 高血压 控钠 高蛋白 优质蛋白", top_k=2, categories=["dietary_profile_guide"], profile_id="low_sodium"),
+                bonus=2.2,
+            )
 
         # 2) 过敏原条款（如有命中给最高权重）
         if ing["allergen_hits"]:
@@ -1256,6 +1555,23 @@ class IngredientProfileRAGAgent:
                 + ("本品契合度较高，按推荐分量享用即可。" if light == "GREEN" else "建议浅尝解馋或优先参考下方更契合的健康替代品。")
             )
 
+        metrics = profile.get("profile_metrics") or {}
+        if metrics.get("bmi") is not None and metrics["bmi"] >= 24.0:
+            bullets.append(
+                f"体重管理提示（BMI {metrics['bmi']:.1f} · {metrics['bmi_category']}）："
+                f"结合您每日约 {targets['energy_kj']} kJ 热量预算，本次热量占 {e_pct_prof}%，建议优先选高蛋白低能量密度零食控制总热量。"
+            )
+        if metrics.get("age") is not None and metrics["age"] < 14:
+            bullets.append(
+                f"儿童营养提示（{metrics['age']}岁，控钠上限 {targets['sodium_mg']} mg/天）："
+                "尽量避开合成色素、重辣与高钠调味，优先天然无添加蔬果与简短配料零食。"
+            )
+        elif metrics.get("age") is not None and metrics["age"] >= 60:
+            bullets.append(
+                f"中老年膳食提示（{metrics['age']}岁，控钠上限 {targets['sodium_mg']} mg/天）："
+                f"建议坚持清淡控钠并兼顾优质蛋白补给（每日目标约 {targets['protein_g']} g）。"
+            )
+
         if len(bullets) < 3:
             if qa["basis"] == "serving":
                 bullets.append(
@@ -1328,6 +1644,12 @@ class IngredientProfileRAGAgent:
                 "user_profile": {
                     "name": profile["name"],
                     "goal": profile["goal"],
+                    "gender": profile.get("gender"),
+                    "gender_label": profile.get("gender_label"),
+                    "age": profile.get("age"),
+                    "height_cm": profile.get("height_cm"),
+                    "weight_kg": profile.get("weight_kg"),
+                    "profile_metrics": profile.get("profile_metrics"),
                     "daily_targets": profile["daily_targets"],
                     "allergens": profile["allergens"],
                     "custom_note": profile["custom_note"],
@@ -1549,7 +1871,9 @@ class SnackPKLedgerAgent:
                 "sodium_mg": targets["sodium_mg"],
                 "profile_id": profile["goal"],
                 "profile_name": profile["name"],
+                "personalized": bool((profile.get("profile_metrics") or {}).get("personalized")),
             },
+            "profile_metrics": profile.get("profile_metrics"),
             "percentages": {"energy": pct_e, "protein": pct_p, "sodium": pct_s},
             "alerts": alerts,
         }
@@ -1814,7 +2138,11 @@ class SnackPKLedgerAgent:
             "winner": winner,
             "winner_name": winner_name,
             "reason": reason,
-            "profile": {"goal": profile["goal"], "name": profile["name"]},
+            "profile": {
+            "goal": profile["goal"],
+            "name": profile["name"],
+            "profile_metrics": profile.get("profile_metrics"),
+        },
             "dimensions": dimensions,
             "snack_a_summary": {
                 "snack_name": name_a,
@@ -2254,6 +2582,7 @@ class NutriAgentOrchestrator:
     def presets(self) -> dict[str, Any]:
         return {
             "profiles": [dict(p) for p in PROFILE_PRESETS],
+            "default_biometrics": dict(DEFAULT_BIOMETRICS),
             "allergen_options": list(ALLERGEN_OPTIONS),
             "snacks": [dict(s) for s in SNACK_PRESETS],
             "kb_stats": self.kb.stats(),
@@ -2335,6 +2664,7 @@ class NutriAgentOrchestrator:
                 "llm_source": "offline_kb",
                 "notice": NOTICE,
                 "user_profile": profile,
+                "profile_metrics": profile.get("profile_metrics"),
             }
 
         # Stage 2: 知识库顾问 + 配料透视 + 人话翻译
@@ -2420,6 +2750,7 @@ class NutriAgentOrchestrator:
             "llm_source": audited["llm_source"],
             "notice": audited["notice"],
             "user_profile": profile,
+            "profile_metrics": profile.get("profile_metrics"),
             "ledger_projection": ledger_proj["projection"],
         }
 

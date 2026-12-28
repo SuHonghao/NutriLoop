@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NutriLoop · 工作台入口</title>
+  <title>NutriLoop · AI 营养标签核对与顾问</title>
   <link rel="icon" href="assets/leaf.svg">
   <link rel="stylesheet" href="styles.css">
   <script defer src="engine.js"></script>
@@ -43,8 +43,8 @@
       </div>
 
       <div class="cover-body">
-        <h1 class="cover-title">NutriLoop<br><span>营养标签核对</span></h1>
-        <p class="cover-sub">照片脱敏 · NRV% 校验 · 份量换算 · 数据闭环</p>
+        <h1 class="cover-title">NutriLoop<br><span>营养标签核对与 AI 顾问</span></h1>
+        <p class="cover-sub">拍照识表与配料解析 · 4-Agent 知识库营养决策 · 在线核对反馈回流 · 进化与轻量化对比</p>
 
         <div class="cover-actions">
           <button type="button" class="cover-enter-btn" id="enter-portal-btn">
@@ -52,13 +52,13 @@
             <span>→</span>
           </button>
           <button type="button" class="cover-secondary-btn cover-ai-btn" data-open="advisor">AI 营养顾问</button>
+          <button type="button" class="cover-secondary-btn" data-open="verify">标签核对与回流</button>
           <button type="button" class="cover-secondary-btn" data-open="evolution">进化效果对比</button>
-          <button type="button" class="cover-secondary-btn" data-open="verify">上传核对</button>
         </div>
       </div>
 
       <div class="cover-foot">
-        <span>GB 28050</span>
+        <span>GB 28050 · GB 7718 · GB 2760</span>
         <span>·</span>
         <span id="cover-db-stat">记录 0</span>
       </div>
@@ -70,10 +70,13 @@
   </section>
 
   <main class="shell" id="app-shell" hidden>
-    <!-- ==================== PORTAL VIEW: 1-Screen 8-Entry Grid ==================== -->
+    <!-- ==================== PORTAL VIEW: Clean 3-Card Focus Grid ==================== -->
     <section id="view-home" hidden>
       <div class="portal-top">
-        <h1>功能工作台</h1>
+        <div>
+          <h1>NutriLoop 核心工作台</h1>
+          <p>聚焦三大核心模块：AI 营养顾问、标签核对与反馈回流、模型进化与轻量化对比</p>
+        </div>
         <div class="quick-counters">
           <span>记录 <b id="cnt-pred">0</b></span>
           <span>待复核 <b id="cnt-review">0</b></span>
@@ -81,133 +84,56 @@
         </div>
       </div>
 
-      <div class="entry-grid">
-        <button type="button" class="entry-card featured" data-open="advisor">
+      <div class="entry-grid entry-grid-3">
+        <button type="button" class="entry-card entry-card-lg featured" data-open="advisor">
           <div class="entry-card-top">
             <span class="entry-icon entry-icon-ai"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 4.8L19 10l-4.8 2.2L12 17l-2.2-4.8L5 10l4.8-2.2L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg></span>
             <h2>AI 营养顾问</h2>
             <span class="entry-tag entry-tag-ai" id="tag-advisor">4-Agent · 知识库</span>
             <span class="entry-arrow">→</span>
           </div>
-          <p>配料表逐项透视、人群画像红绿灯、零食 PK 裁判与今日饮食账本</p>
+          <p>上传包装图自动识表与读配料，结合 BMI/BMR 个人画像、68 条国标知识库与通义千问（Qwen）输出红绿灯判定、零食 PK 与每日饮食账本。</p>
         </button>
 
-        <button type="button" class="entry-card" data-open="evolution">
+        <button type="button" class="entry-card entry-card-lg" data-open="verify">
+          <div class="entry-card-top">
+            <span class="entry-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6M7 17h10"/></svg></span>
+            <h2>标签核对与回流</h2>
+            <span class="entry-tag" id="tag-verify">OCR · 闭环</span>
+            <span class="entry-arrow">→</span>
+          </div>
+          <p>上传脱敏与 EXIF 归正、三行 GB 28050 NRV% 核验、Qwen-VL 外援复核、逐行纠错回流建单与实时队列统计。</p>
+        </button>
+
+        <button type="button" class="entry-card entry-card-lg" data-open="evolution">
           <div class="entry-card-top">
             <span class="entry-icon"><svg viewBox="0 0 24 24"><path d="M4 19L10 13L14 16L20 7"/><path d="M15 7h5v5"/></svg></span>
             <h2>进化效果对比</h2>
-            <span class="entry-tag" id="tag-evolution">R0→R3</span>
+            <span class="entry-tag" id="tag-evolution">R0→R3 · V2.5</span>
             <span class="entry-arrow">→</span>
           </div>
-          <p>48图实拍进化回放、轻量化切换与回滚</p>
-        </button>
-
-        <button type="button" class="entry-card" data-open="verify">
-          <div class="entry-card-top">
-            <span class="entry-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6M7 17h10"/></svg></span>
-            <h2>标签核对</h2>
-            <span class="entry-tag" id="tag-verify">核心</span>
-            <span class="entry-arrow">→</span>
-          </div>
-          <p>上传照片，核对三行读数</p>
-        </button>
-
-        <button type="button" class="entry-card" data-open="calc">
-          <div class="entry-card-top">
-            <span class="entry-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h3M13 12h3M8 16h3M13 16h3"/></svg></span>
-            <h2>数值换算</h2>
-            <span class="entry-tag">计算</span>
-            <span class="entry-arrow">→</span>
-          </div>
-          <p>输入含量，秒算食用占比</p>
-        </button>
-
-        <button type="button" class="entry-card" data-open="desensitize">
-          <div class="entry-card-top">
-            <span class="entry-icon"><svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/><path d="M9 12l2 2 4-4"/></svg></span>
-            <h2>隐私脱敏</h2>
-            <span class="entry-tag">图片</span>
-            <span class="entry-arrow">→</span>
-          </div>
-          <p>归正方向，涂黑导出 PNG</p>
-        </button>
-
-        <button type="button" class="entry-card" data-open="collect">
-          <div class="entry-card-top">
-            <span class="entry-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="3"/></svg></span>
-            <h2>采集与预检</h2>
-            <span class="entry-tag" id="tag-collect">198 张</span>
-            <span class="entry-arrow">→</span>
-          </div>
-          <p>OFF 扩充配对表与 CSV 预检</p>
-        </button>
-
-        <button type="button" class="entry-card" data-open="blind">
-          <div class="entry-card-top">
-            <span class="entry-icon"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg></span>
-            <h2>候选盲审</h2>
-            <span class="entry-tag" id="tag-blind">R1–R3</span>
-            <span class="entry-arrow">→</span>
-          </div>
-          <p>两遍盲审入口与选样进度</p>
-        </button>
-
-        <button type="button" class="entry-card" data-open="queue">
-          <div class="entry-card-top">
-            <span class="entry-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>
-            <h2>历史与队列</h2>
-            <span class="entry-tag" id="tag-queue">SQLite</span>
-            <span class="entry-arrow">→</span>
-          </div>
-          <p>识别记录与待同步任务</p>
-        </button>
-
-        <button type="button" class="entry-card" data-open="assets">
-          <div class="entry-card-top">
-            <span class="entry-icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg></span>
-            <h2>配置与快照</h2>
-            <span class="entry-tag" id="tag-assets">模板</span>
-            <span class="entry-arrow">→</span>
-          </div>
-          <p>标注模板与数据快照</p>
-        </button>
-
-        <button type="button" class="entry-card" data-open="report">
-          <div class="entry-card-top">
-            <span class="entry-icon"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/></svg></span>
-            <h2>评测报告</h2>
-            <span class="entry-tag" id="tag-report">指标</span>
-            <span class="entry-arrow">→</span>
-          </div>
-          <p>查看终局 ledger 结果</p>
+          <p>48 张锁定实拍同图进化回放、线上版本热切换与一键回滚、ONNX FP16 轻量化压缩与 Qwen2.5-VL L40 难例救场实测。</p>
         </button>
       </div>
     </section>
 
-    <!-- ==================== WORKSPACE VIEW: Single Active Tool ==================== -->
+    <!-- ==================== WORKSPACE VIEW: 3 Streamlined Tools ==================== -->
     <section id="view-workspace" hidden>
       <div class="tool-nav">
         <div class="tool-tabs" id="tool-tabs">
           <button type="button" class="tab-pill tab-pill-ai" data-open="advisor">AI 营养顾问</button>
-          <button type="button" class="tab-pill" data-open="evolution">进化对比台</button>
-          <button type="button" class="tab-pill" data-open="verify">标签核对</button>
-          <button type="button" class="tab-pill" data-open="calc">快速换算</button>
-          <button type="button" class="tab-pill" data-open="desensitize">隐私脱敏</button>
-          <button type="button" class="tab-pill" data-open="collect">采集与预检</button>
-          <button type="button" class="tab-pill" data-open="blind">候选盲审</button>
-          <button type="button" class="tab-pill" data-open="queue">队列与历史</button>
-          <button type="button" class="tab-pill" data-open="assets">配置与快照</button>
-          <button type="button" class="tab-pill" data-open="report">评测报告</button>
+          <button type="button" class="tab-pill" data-open="verify">标签核对与回流</button>
+          <button type="button" class="tab-pill" data-open="evolution">进化效果对比</button>
         </div>
       </div>
 
-      <!-- Tool AI: 4-Agent Collaborative Nutrition Advisor -->
+      <!-- ==================== TOOL 1: AI NUTRITION ADVISOR ==================== -->
       <div class="tool-pane" id="pane-advisor" hidden>
         <div class="advisor-hero panel">
           <div class="advisor-hero-left">
             <div class="advisor-kicker">4-AGENT COLLABORATIVE NUTRITION STUDIO · GB 28050 / GB 7718 / GB 2760</div>
-            <h3>AI 营养顾问：配料表透视 · 画像红绿灯 · 知识库溯源 · 零食 PK &amp; 每日账本</h3>
-            <p>由「质检员 → 知识库顾问 → 账本/PK裁判 → 安全审计保安」四角色协作完成；支持离线知识库秒级推理、云端 OpenAI 兼容 API 与本地小模型平滑切换。</p>
+            <h3>AI 营养顾问：拍照自动识表 · BMI/BMR 画像 · 国标知识库 · 零食 PK &amp; 每日账本</h3>
+            <p>由「质检员 → 知识库顾问 → 账本/PK裁判 → 安全审计保安」四角色协作；支持阿里云通义千问（Qwen + Qwen-VL）、本地 RapidOCR 与离线知识库秒级推理。</p>
           </div>
           <div class="advisor-hero-meta" id="adv-kb-meta">知识库加载中…</div>
         </div>
@@ -215,20 +141,87 @@
         <div class="advisor-grid">
           <!-- Left Column: Input Workspace -->
           <div class="advisor-left">
-            <!-- Card 1: User Profile -->
-            <div class="panel">
-              <div class="panel-head">
+            <!-- Card 0: Photo Upload & Auto-Extract (Top of Input Workspace) -->
+            <div class="panel adv-upload-panel">
+              <div class="panel-head" style="margin-bottom:10px;">
                 <div>
-                  <h3>1. 用户饮食画像</h3>
-                  <p class="sub-copy">按减脂、增肌、控盐、控糖、过敏原等目标动态调整红绿灯标准与每日上限</p>
+                  <h3>1. 上传包装照片自动识别</h3>
+                  <p class="sub-copy">支持拍摄/拖入零食营养成分表或配料表，自动填表并触发 4-Agent 分析</p>
+                </div>
+                <span class="pill" id="adv-extract-engine-pill" style="background:var(--surface-subtle);color:var(--ink-soft);">就绪</span>
+              </div>
+
+              <div class="adv-dropzone" id="adv-dropzone" role="button" tabindex="0">
+                <input type="file" id="adv-photo-file" accept="image/png,image/jpeg,image/webp" hidden>
+                <div class="adv-dropzone-empty" id="adv-dropzone-empty">
+                  <strong>点击或拖入「上传零食包装图（营养成分表 / 配料表）」</strong>
+                  <span>支持 JPG / PNG / WebP · 优先使用通义千问 Qwen-VL 识图，未配 Key 时自动调用本地 RapidOCR</span>
+                </div>
+                <div class="adv-dropzone-preview" id="adv-dropzone-preview" hidden>
+                  <img id="adv-photo-thumb" alt="上传零食包装预览">
+                  <div class="adv-dropzone-info">
+                    <strong id="adv-photo-name">已选择图片</strong>
+                    <span id="adv-photo-status">点击重新识图或更换图片</span>
+                    <div class="inline-bar" style="margin-top:6px;">
+                      <button type="button" class="btn btn-sm btn-ai-primary" id="adv-reextract-btn">重新识图</button>
+                      <button type="button" class="btn btn-sm" id="adv-change-photo-btn">更换图片</button>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div class="profile-pills" id="adv-profile-pills"></div>
-              <div class="profile-target-hint" id="adv-profile-meta"></div>
+
+              <div class="adv-upload-foot">
+                <label class="adv-check-inline" style="padding:0;">
+                  <input type="checkbox" id="adv-auto-analyze" checked> 识图后立即启动 4-Agent 分析
+                </label>
+                <span id="adv-extract-status" class="sub-copy" style="margin-top:0;"></span>
+              </div>
+            </div>
+
+            <!-- Card 1: Streamlined Biometric User Profile -->
+            <div class="panel">
+              <div class="panel-head" style="margin-bottom:10px;">
+                <div>
+                  <h3>2. 简约个人画像</h3>
+                  <p class="sub-copy">按性别、年龄、身高、体重自动核算 BMI / BMR 与个体化每日营养上限</p>
+                </div>
+              </div>
+
+              <div class="bio-grid">
+                <label class="field">
+                  <span>性别</span>
+                  <select id="adv-gender">
+                    <option value="male" selected>男</option>
+                    <option value="female">女</option>
+                    <option value="unspecified">保密</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>年龄（岁）</span>
+                  <input type="number" id="adv-age" value="22" min="3" max="120" step="1">
+                </label>
+                <label class="field">
+                  <span>身高（cm）</span>
+                  <input type="number" id="adv-height" value="172" min="60" max="240" step="0.5">
+                </label>
+                <label class="field">
+                  <span>体重（kg）</span>
+                  <input type="number" id="adv-weight" value="65" min="10" max="250" step="0.5">
+                </label>
+              </div>
+
+              <div class="bio-live-badge" id="adv-bio-live">BMI 22.0（正常） · 每日建议热量 ≈ 9150 kJ · 蛋白 65 g · 控钠 ≤ 2000 mg</div>
+
+              <div class="adv-subblock" style="margin-top:10px;padding-top:10px;">
+                <div class="adv-label-row">
+                  <span>核心饮食目标（5 选 1）</span>
+                </div>
+                <div class="profile-pills" id="adv-profile-pills"></div>
+              </div>
 
               <div class="adv-subblock">
                 <div class="adv-label-row">
-                  <span>过敏原红线（任一命中立即强制红灯警戒）</span>
+                  <span>过敏原红线（任一命中立即强制红灯拦截）</span>
                   <button type="button" class="btn-link" id="adv-clear-allergens">清空</button>
                 </div>
                 <div class="chips allergen-chips" id="adv-allergens"></div>
@@ -242,10 +235,10 @@
 
             <!-- Card 2: Snack Nutrition Table + Ingredients -->
             <div class="panel">
-              <div class="panel-head">
+              <div class="panel-head" style="margin-bottom:10px;">
                 <div>
-                  <h3>2. 本次零食营养表与配料表</h3>
-                  <p class="sub-copy">一键载入常见零食样例，或从「标签核对 / 快速换算」直接导入</p>
+                  <h3>3. 零食营养表与配料表</h3>
+                  <p class="sub-copy">由上方拍照识图自动填充，或点击下方 6 款演示样例快速体验</p>
                 </div>
               </div>
 
@@ -258,7 +251,7 @@
                 <div class="adv-row-2">
                   <label class="field" style="flex:1.4;">
                     <span>零食名称</span>
-                    <input type="text" id="adv-snack-name" value="经典麻辣面筋（辣条）" maxlength="80">
+                    <input type="text" id="adv-snack-name" value="麻辣面筋辣条" maxlength="80">
                   </label>
                   <label class="field" style="flex:1;">
                     <span>表头计量基准</span>
@@ -284,7 +277,7 @@
                   </label>
                   <label class="field">
                     <span>本次计划食用量（<span id="adv-portion-unit">g</span>）</span>
-                    <input type="number" id="adv-portion" value="65" min="0.01" max="100000" step="any">
+                    <input type="number" id="adv-portion" value="60" min="0.01" max="100000" step="any">
                   </label>
                   <label class="adv-check-inline">
                     <input type="checkbox" id="adv-solid" checked> 固体食品
@@ -294,15 +287,15 @@
                 <div class="adv-nutrition-inputs">
                   <label class="field">
                     <span>能量行</span>
-                    <input type="text" id="adv-energy" value="能量 1680 千焦 20%">
+                    <input type="text" id="adv-energy" value="能量 1680 kJ 20%">
                   </label>
                   <label class="field">
                     <span>蛋白质行</span>
-                    <input type="text" id="adv-protein" value="蛋白质 8.2 克 14%">
+                    <input type="text" id="adv-protein" value="蛋白质 8.4 g 14%">
                   </label>
                   <label class="field">
                     <span>钠行</span>
-                    <input type="text" id="adv-sodium" value="钠 2560 毫克 128%">
+                    <input type="text" id="adv-sodium" value="钠 2480 mg 124%">
                   </label>
                 </div>
 
@@ -313,64 +306,87 @@
               </div>
             </div>
 
-            <!-- Card 3: Model Engine & VLM Config (Collapsible) -->
+            <!-- Card 3: First-Class Alibaba Cloud Qwen (DashScope) One-Click Config -->
             <details class="panel adv-config-details" id="adv-config-details">
               <summary class="adv-config-summary">
                 <div>
-                  <strong>3. 模型引擎与外援配置（可选）</strong>
-                  <span class="sub-copy" style="display:block;">默认离线知识库秒级推理；可按需切换云端 API / 本地 Ollama / 外援 VLM</span>
+                  <strong>4. 阿里云通义千问（Qwen + Qwen-VL）一键接入</strong>
+                  <span class="sub-copy" style="display:block;">单 Key 同时驱动 4-Agent 分析、拍照识图与「标签核对」Qwen-VL 外援复核</span>
                 </div>
                 <span class="pill GREEN" id="adv-llm-badge">离线知识库引擎</span>
               </summary>
 
               <div class="form-grid" style="margin-top:12px;">
                 <label class="field">
-                  <span>对话分析引擎模式</span>
+                  <span>推理引擎模式</span>
                   <select id="adv-llm-provider">
-                    <option value="offline">离线知识库引擎（免配秒出）</option>
-                    <option value="deepseek">云端 API（DeepSeek · OpenAI 兼容）</option>
-                    <option value="qwen">云端 API（通义千问 DashScope · OpenAI 兼容）</option>
-                    <option value="openai">云端 API（自定义 OpenAI 兼容接口）</option>
-                    <option value="ollama">本地小模型（Ollama / CloudStudio 本地服务）</option>
+                    <option value="offline" selected>离线知识库引擎（免 Key 秒出）</option>
+                    <option value="qwen">阿里云通义千问（Qwen + Qwen-VL API）</option>
+                    <option value="custom">本地小模型 / 自定义 OpenAI 兼容（Ollama / CloudStudio）</option>
                   </select>
                 </label>
 
-                <div id="adv-llm-fields" class="form-grid" hidden>
+                <!-- Alibaba Cloud Qwen DashScope Panel -->
+                <div id="adv-qwen-fields" class="form-grid" hidden>
+                  <div class="adv-row-2">
+                    <label class="field">
+                      <span>对话模型（LLM）</span>
+                      <select id="adv-qwen-model">
+                        <option value="qwen-plus" selected>qwen-plus（推荐均衡）</option>
+                        <option value="qwen-max">qwen-max（旗舰深度）</option>
+                        <option value="qwen-turbo">qwen-turbo（极速低延迟）</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span>视觉识图模型（VLM）</span>
+                      <select id="adv-qwen-vlm-model">
+                        <option value="qwen-vl-max" selected>qwen-vl-max（推荐高精识表）</option>
+                        <option value="qwen-vl-plus">qwen-vl-plus（高性价比）</option>
+                        <option value="qwen2.5-vl-72b-instruct">qwen2.5-vl-72b-instruct</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <label class="field">
+                    <span>阿里云百炼 DashScope API Key（单 Key 复用，仅内存保存绝不落盘）</span>
+                    <input type="password" id="adv-qwen-key" autocomplete="off" placeholder="sk-...">
+                  </label>
+
+                  <div class="qwen-hint-row">
+                    <span>接口已预设为 <code>https://dashscope.aliyuncs.com/compatible-mode/v1</code> · 申请入口：阿里云百炼 DashScope API Key</span>
+                    <button type="button" class="btn btn-sm btn-ai" id="adv-test-qwen-btn">测试连通性</button>
+                  </div>
+                </div>
+
+                <!-- Custom OpenAI-Compatible / Local Ollama Panel -->
+                <div id="adv-custom-fields" class="form-grid" hidden>
                   <div class="adv-row-2">
                     <label class="field">
                       <span>Base URL</span>
-                      <input type="text" id="adv-llm-url" placeholder="https://api.deepseek.com/v1">
+                      <input type="text" id="adv-custom-url" placeholder="http://127.0.0.1:11434/v1">
                     </label>
                     <label class="field">
-                      <span>Model 名称</span>
-                      <input type="text" id="adv-llm-model" placeholder="deepseek-chat">
+                      <span>文本 Model</span>
+                      <input type="text" id="adv-custom-model" placeholder="qwen2.5:7b">
                     </label>
                   </div>
-                  <label class="field">
-                    <span>API Key（仅本次请求内存透传，绝不落盘保存）</span>
-                    <input type="password" id="adv-llm-key" autocomplete="off" placeholder="sk-...（本地 Ollama 可留空）">
-                  </label>
+                  <div class="adv-row-2">
+                    <label class="field">
+                      <span>VLM 识图 Model（可选，留空同上）</span>
+                      <input type="text" id="adv-custom-vlm-model" placeholder="qwen2.5vl:7b">
+                    </label>
+                    <label class="field">
+                      <span>API Key（本地 Ollama 可留空，仅内存保存）</span>
+                      <input type="password" id="adv-custom-key" autocomplete="off" placeholder="sk-...">
+                    </label>
+                  </div>
+                  <div class="qwen-hint-row">
+                    <span>支持 Ollama / vLLM / DeepSeek / 任意 OpenAI 兼容服务</span>
+                    <button type="button" class="btn btn-sm" id="adv-test-custom-btn">测试连通性</button>
+                  </div>
                 </div>
 
-                <div class="adv-vlm-box">
-                  <div class="adv-label-row">
-                    <span>外援 VLM 看图复核配置（供「标签核对 → 外援 VLM 复核」调用）</span>
-                  </div>
-                  <div class="adv-row-2" style="margin-top:6px;">
-                    <label class="field">
-                      <span>VLM Base URL</span>
-                      <input type="text" id="adv-vlm-url" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
-                    </label>
-                    <label class="field">
-                      <span>VLM Model</span>
-                      <input type="text" id="adv-vlm-model" placeholder="qwen2.5-vl-7b-instruct">
-                    </label>
-                  </div>
-                  <label class="field" style="margin-top:8px;">
-                    <span>VLM API Key（仅内存使用，不写盘）</span>
-                    <input type="password" id="adv-vlm-key" autocomplete="off" placeholder="sk-...（本地 vLLM / Ollama 可留空）">
-                  </label>
-                </div>
+                <div id="adv-conn-out" hidden></div>
               </div>
             </details>
 
@@ -399,7 +415,7 @@
                 </div>
                 <div class="agent-step idle">
                   <div class="agent-step-head"><span>2. 知识库顾问</span><span class="agent-ms">—</span></div>
-                  <p>配料透视、画像匹配与体感换算</p>
+                  <p>配料透视、BMI/BMR 画像匹配与体感换算</p>
                 </div>
                 <div class="agent-step idle">
                   <div class="agent-step-head"><span>3. 账本/PK裁判</span><span class="agent-ms">—</span></div>
@@ -415,8 +431,8 @@
             <!-- 2. Traffic Light Verdict & Everyday Equivalents -->
             <div class="panel" id="adv-verdict-card">
               <div class="adv-empty-state">
-                <strong>选择左侧零食样例或输入配料表，点击「启动 4-Agent 联合分析」</strong>
-                <p>系统将依次执行 GB 28050 数值质检、国标知识库 RAG 检索、配料表降序风险解析、生活化体感换算，以及过敏原红线安全审计。</p>
+                <strong>上传零食包装图或点击左侧试吃样例，启动 4-Agent 联合分析</strong>
+                <p>系统将依次执行 GB 28050 数值质检、国标知识库 RAG 检索、BMI/BMR 个体化限额评估、配料表降序风险解析、生活化体感换算与过敏原红线安全审计。</p>
               </div>
             </div>
 
@@ -461,7 +477,7 @@
             <div class="panel-head">
               <div>
                 <h3>两款零食 PK 裁判台</h3>
-                <p class="sub-copy">结合当前用户画像，按热量控制、蛋白质供给、控钠表现、配料纯净度四维裁决</p>
+                <p class="sub-copy">结合当前个人画像，按热量控制、蛋白质供给、控钠表现、配料纯净度四维裁决</p>
               </div>
               <div class="inline-bar">
                 <button type="button" class="btn btn-sm" id="pk-demo-btn">一键演示：辣条 vs 鸡胸肉</button>
@@ -501,7 +517,7 @@
             <div class="panel-head">
               <div>
                 <h3>今日饮食累计账本</h3>
-                <p class="sub-copy" id="ledger-subtitle">按当前选中画像的每日推荐限额实时累计（SQLite 持久化）</p>
+                <p class="sub-copy" id="ledger-subtitle">按当前个人画像的每日推荐限额实时累计（SQLite 持久化）</p>
               </div>
               <div class="inline-bar">
                 <button type="button" class="btn btn-sm" id="ledger-refresh-btn">刷新</button>
@@ -516,7 +532,88 @@
         </div>
       </div>
 
-      <!-- Tool 0: Model Evolution Lab & Live Version Switch Demo -->
+      <!-- ==================== TOOL 2: LABEL VERIFY & FEEDBACK LOOP ==================== -->
+      <div class="tool-pane" id="pane-verify" hidden>
+        <div class="split-2">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>包装原图与检测框</h3>
+              <div class="inline-bar">
+                <span class="pill GREEN" id="v-basis-pill">每 100 g</span>
+                <button type="button" class="btn btn-sm" id="v-load-example">载入纠错示例</button>
+                <button type="button" class="btn btn-sm btn-primary" id="v-open-upload">上传新照片</button>
+              </div>
+            </div>
+            <div class="image-stage">
+              <div class="photo-wrap" id="v-photo-wrap">
+                <img id="v-img" alt="营养成分表">
+              </div>
+            </div>
+            <p style="font-size:12px;color:var(--ink-soft);margin-top:10px;" id="v-img-hint">上传自动执行 EXIF 归正与隐私遮罩脱敏；点击图中框可查看局部切片，所有纠错以追加事件保存不覆盖原始快照。</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>逐行核对与纠错闭环</h3>
+              <div class="inline-bar">
+                <span class="pill YELLOW" id="v-status-pill">待核对</span>
+                <button type="button" class="btn btn-sm btn-amber" id="v-vlm-rescue-btn" hidden>Qwen-VL 外援复核</button>
+                <button type="button" class="btn btn-sm" id="v-replay-btn" hidden>反馈回放</button>
+              </div>
+            </div>
+            <div class="row-list" id="v-rows"></div>
+            <div id="v-vlm-out" hidden></div>
+
+            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);">
+              <div class="inline-bar">
+                <span style="font-size:13.5px;font-weight:650;">按食用量换算：</span>
+                <input type="number" id="v-portion" value="50" min="0.01" max="100000" step="any" style="width:82px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;">
+                <span id="v-unit" style="font-size:13px;color:var(--ink-soft);">g</span>
+                <select id="v-focus" style="padding:6px 9px;border:1px solid var(--line);border-radius:8px;font-size:13px;">
+                  <option value="">默认顺序</option>
+                  <option value="能量">关注：能量</option>
+                  <option value="蛋白质">关注：蛋白质</option>
+                  <option value="钠">关注：钠</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" id="v-analyze-btn">生成解读</button>
+                <button type="button" class="btn btn-sm btn-ai" id="v-send-advisor-btn">送入 AI 营养顾问 →</button>
+              </div>
+              <div id="v-analysis-out" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Embedded Feedback Queue & Recent Snapshots (Grading Criterion 5) -->
+        <details class="panel verify-queue-panel" id="v-queue-panel" open>
+          <summary class="verify-queue-summary">
+            <div>
+              <strong>反馈回流队列与最近记录（SQLite 实时闭环）</strong>
+              <span class="sub-copy" style="display:block;">提交「有误」反馈后自动按同图同版本去重归并建单，点击任意快照即可重新载入核对</span>
+            </div>
+            <div class="inline-bar">
+              <div class="quick-counters">
+                <span>记录 <b id="v-cnt-pred">0</b></span>
+                <span>待复核 <b id="v-cnt-review">0</b></span>
+                <span>待同步 <b id="v-cnt-sync">0</b></span>
+              </div>
+              <button type="button" class="btn btn-sm" id="v-queue-refresh-btn">刷新</button>
+            </div>
+          </summary>
+
+          <div class="split-2" style="margin-top:14px;">
+            <div>
+              <h4 style="font-size:13.5px;margin-bottom:8px;">最近识别快照</h4>
+              <div id="v-pred-list"></div>
+            </div>
+            <div>
+              <h4 style="font-size:13.5px;margin-bottom:8px;">报错回流任务队列（ls_tasks）</h4>
+              <div id="v-task-list"></div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- ==================== TOOL 3: MODEL EVOLUTION LAB ==================== -->
       <div class="tool-pane" id="pane-evolution" hidden>
         <div class="panel" style="margin-bottom:14px;">
           <div class="panel-head">
@@ -590,302 +687,20 @@
           </div>
         </div>
       </div>
-
-      <!-- Tool 1: Upload & Verify -->
-      <div class="tool-pane" id="pane-verify" hidden>
-        <div class="split-2">
-          <div class="panel">
-            <div class="panel-head">
-              <h3>包装原图</h3>
-              <div class="inline-bar">
-                <span class="pill GREEN" id="v-basis-pill">每 100 g</span>
-                <button type="button" class="btn btn-sm" id="v-load-example">载入纠错示例</button>
-                <button type="button" class="btn btn-sm btn-primary" id="v-open-upload">上传新照片</button>
-              </div>
-            </div>
-            <div class="image-stage">
-              <div class="photo-wrap" id="v-photo-wrap">
-                <img id="v-img" alt="营养成分表">
-              </div>
-            </div>
-            <p style="font-size:12px;color:var(--ink-soft);margin-top:10px;" id="v-img-hint">点击图中框可查看局部切片；所有纠错以追加事件保存，不覆盖原始快照。</p>
-          </div>
-
-          <div class="panel">
-            <div class="panel-head">
-              <h3>逐行核对</h3>
-              <div class="inline-bar">
-                <span class="pill YELLOW" id="v-status-pill">待核对</span>
-                <button type="button" class="btn btn-sm btn-amber" id="v-vlm-rescue-btn" hidden>外援 VLM 复核</button>
-                <button type="button" class="btn btn-sm" id="v-replay-btn" hidden>反馈回放</button>
-              </div>
-            </div>
-            <div class="row-list" id="v-rows"></div>
-            <div id="v-vlm-out" hidden></div>
-
-            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);">
-              <div class="inline-bar">
-                <span style="font-size:13.5px;font-weight:650;">按食用量换算：</span>
-                <input type="number" id="v-portion" value="50" min="0.01" max="100000" step="any" style="width:82px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;">
-                <span id="v-unit" style="font-size:13px;color:var(--ink-soft);">g</span>
-                <select id="v-focus" style="padding:6px 9px;border:1px solid var(--line);border-radius:8px;font-size:13px;">
-                  <option value="">默认顺序</option>
-                  <option value="能量">关注：能量</option>
-                  <option value="蛋白质">关注：蛋白质</option>
-                  <option value="钠">关注：钠</option>
-                </select>
-                <button type="button" class="btn btn-primary btn-sm" id="v-analyze-btn">生成解读</button>
-                <button type="button" class="btn btn-sm btn-ai" id="v-send-advisor-btn">送入 AI 营养顾问深度分析 →</button>
-              </div>
-              <div id="v-analysis-out" hidden></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tool 2: Quick NRV% Validator & Calculator -->
-      <div class="tool-pane" id="pane-calc" hidden>
-        <div class="split-2">
-          <div class="panel">
-            <div class="panel-head">
-              <h3>输入包装三行读数</h3>
-              <button type="button" class="btn btn-sm" id="q-fill-demo">填入典型误读样例</button>
-            </div>
-            <form id="q-form" class="form-grid">
-              <div class="inline-bar">
-                <label class="field" style="flex:1;">
-                  <span>表头基准</span>
-                  <select id="q-basis">
-                    <option value="100g">每 100 g</option>
-                    <option value="100mL">每 100 mL</option>
-                    <option value="serving">每份</option>
-                  </select>
-                </label>
-                <label class="field" id="q-serving-wrap" style="width:120px;" hidden>
-                  <span>每份大小 (g/mL)</span>
-                  <input type="number" id="q-serving-size" value="250" min="0.01" step="any">
-                </label>
-                <label class="field" style="width:120px;">
-                  <span>本次食用量</span>
-                  <input type="number" id="q-portion" value="50" min="0.01" step="any">
-                </label>
-              </div>
-              <label class="field">
-                <span>能量行原文（支持 千焦 / kJ / 千卡 / kcal）</span>
-                <input type="text" id="q-energy" value="能量 1680 千焦 20%">
-              </label>
-              <label class="field">
-                <span>蛋白质行原文（支持 克 / g）</span>
-                <input type="text" id="q-protein" value="蛋白质 7.2 克 12%">
-              </label>
-              <label class="field">
-                <span>钠行原文（支持 毫克 / mg；若误填 克 将自动预警）</span>
-                <input type="text" id="q-sodium" value="钠 680 毫克 34%">
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
-                <input type="checkbox" id="q-solid" checked> 固体食品（按每 100 g 计检验 GB 28050 附录 C 蛋白质门槛）
-              </label>
-              <div class="inline-bar">
-                <button type="submit" class="btn btn-primary" style="flex:1;">立即核验并换算</button>
-                <button type="button" class="btn btn-ai" id="q-send-advisor-btn">送入 AI 营养顾问深度分析 →</button>
-              </div>
-            </form>
-          </div>
-
-          <div class="panel">
-            <div class="panel-head"><h3>核验与换算结果</h3></div>
-            <div id="q-out"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tool 3: Photo Privacy Desensitizer -->
-      <div class="tool-pane" id="pane-desensitize" hidden>
-        <div class="split-2">
-          <div class="panel">
-            <div class="panel-head">
-              <h3>1. 选择图片并框选遮盖区域</h3>
-              <div class="inline-bar">
-                <button type="button" class="btn btn-sm" id="d-undo-btn" hidden>撤销遮罩</button>
-                <button type="button" class="btn btn-sm" id="d-clear-btn" hidden>清空</button>
-              </div>
-            </div>
-            <input type="file" id="d-file" accept="image/png,image/jpeg,image/webp" style="margin-bottom:12px;">
-            <div class="image-stage">
-              <div class="photo-wrap">
-                <canvas id="d-canvas" width="640" height="420" style="cursor:crosshair;"></canvas>
-              </div>
-            </div>
-            <p style="font-size:12px;color:var(--ink-soft);margin-top:8px;">在画布上按住鼠标拖动即可添加黑色隐私遮罩（用于遮盖人脸、订单贴或追溯条码）。</p>
-          </div>
-
-          <div class="panel">
-            <div class="panel-head">
-              <h3>2. 生成无 EXIF 归正脱敏 PNG</h3>
-              <button type="button" class="btn btn-primary btn-sm" id="d-run-btn" disabled>执行脱敏重建</button>
-            </div>
-            <div id="d-result" style="font-size:13px;color:var(--ink-soft);">
-              选择照片后点击「执行脱敏重建」，将调用仓库 <code>core/desensitizer.py</code> 归正 EXIF 方向、写入纯像素 PNG 并复验零元数据。
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tool 4: Collection Helper & CSV Preflight -->
-      <div class="tool-pane" id="pane-collect" hidden>
-        <div class="panel">
-          <div class="panel-head">
-            <h3>198 张 OFF 扩充版登记表与预检工具</h3>
-          </div>
-          <div class="link-box-grid" style="margin-bottom:18px;">
-            <div class="mini-box">
-              <div>
-                <strong>198 张扩充版登记表（当前采用）</strong>
-                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">公开图 150 张（R0 24 / 验证 6 / R1–R3 各 40）+ 实拍测试 48 张（12 款×4 条件），共 162 款商品。</p>
-              </div>
-              <a href="/configs/off_matched/photos.csv" download="off_matched_photos.csv" class="btn btn-primary btn-sm">下载 198 张 photos.csv</a>
-            </div>
-            <div class="mini-box">
-              <div>
-                <strong>公开图风险复核与实拍查重页</strong>
-                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">核对单列含量、隐私遮罩坐标与实拍 EAN-13 条码防撞款。</p>
-              </div>
-              <div class="inline-bar">
-                <a href="/configs/off_matched/01_按风险复核.html" target="_blank" rel="noopener" class="btn btn-sm">公开图复核 ↗</a>
-                <a href="/configs/off_matched/02_测试实拍.html" target="_blank" rel="noopener" class="btn btn-sm">实拍查重 ↗</a>
-              </div>
-            </div>
-            <div class="mini-box">
-              <div>
-                <strong>分区脱敏冻结命令</strong>
-                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">198 张已于 12-24 冻结通过，独立目录复跑时执行：</p>
-              </div>
-              <pre class="cmd-line">python -m scripts.ingest_and_split --csv ../dataset/ready.csv --freeze</pre>
-            </div>
-          </div>
-
-          <div style="padding-top:14px;border-top:1px solid var(--line);">
-            <div class="inline-bar" style="justify-content:space-between;">
-              <div>
-                <strong style="font-size:14px;">在线预检 photos.csv 表格合法性（兼容 21 列 OFF 扩充版）</strong>
-                <p style="font-size:12.5px;color:var(--ink-soft);">自动检查同款隔离、同基准两两配对 (selection_group)、防提前试读 (pre_read) 与计量基准：</p>
-              </div>
-              <input type="file" id="c-csv-file" accept=".csv,text/csv">
-            </div>
-            <div id="c-csv-out" style="margin-top:10px;"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tool 5: Blind Review Portal -->
-      <div class="tool-pane" id="pane-blind" hidden>
-        <div class="panel">
-          <div class="panel-head">
-            <h3>三轮配对盲审与并集精标（R1 – R3）</h3>
-            <div class="inline-bar">
-              <a href="http://127.0.0.1:18766/review/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">打开精标复核页 (:18766) ↗</a>
-              <a href="http://127.0.0.1:8091/" target="_blank" rel="noopener" class="btn btn-sm">打开盲审页 (:8091) ↗</a>
-            </div>
-          </div>
-          <div id="b-selections-status" style="margin-bottom:14px;font-size:13px;"></div>
-          <div class="link-box-grid">
-            <div class="mini-box">
-              <strong>1. 并集本机人工精标复核（Label Studio 1.23.2）</strong>
-              <pre class="cmd-line">PYTHONPATH=code .venv/bin/python -B code/tools/review_round.py --root ../nl-app --round R1 --review-dir ../nl-review-R1 --label-studio ../nl-ls/bin/label-studio --serve</pre>
-            </div>
-            <div class="mini-box">
-              <strong>2. 核验并发布当轮双分支训练快照</strong>
-              <pre class="cmd-line">PYTHONPATH=code .venv/bin/python -B code/tools/publish_round.py --root ../nl-app --round R1 --review-dir ../nl-review-R1 --publish-to ../nl-ready-R1
-PYTHONPATH=code .venv/bin/python -B code/tools/handoff.py merge --root ../nl-app --source ../nl-ready-R1</pre>
-            </div>
-            <div class="mini-box">
-              <strong>3. R2 / R3 纯人工两遍盲审与选样冻结</strong>
-              <pre class="cmd-line">PYTHONPATH=code .venv/bin/python -m frontend.blind --root ../nl-app --round R2 --host 127.0.0.1 --port 8091
-PYTHONPATH=code .venv/bin/python -m scripts.select_round --root ../nl-app --round R2 --mode freeze</pre>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tool 6: Queue & Prediction History -->
-      <div class="tool-pane" id="pane-queue" hidden>
-        <div class="split-2">
-          <div class="panel">
-            <div class="panel-head">
-              <h3>最近识别快照（点击可进入核对）</h3>
-              <button type="button" class="btn btn-sm" id="h-refresh-btn">刷新列表</button>
-            </div>
-            <div id="h-pred-list"></div>
-          </div>
-          <div class="panel">
-            <div class="panel-head">
-              <h3>待复核 / 待同步任务表（ls_tasks）</h3>
-            </div>
-            <div id="h-task-list"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tool 7: Configs, Label Studio & Snapshots -->
-      <div class="tool-pane" id="pane-assets" hidden>
-        <div class="panel">
-          <div class="panel-head"><h3>仓库标注模板与本地资产状态</h3></div>
-          <div class="link-box-grid" style="margin-bottom:16px;">
-            <div class="mini-box">
-              <div>
-                <strong>Label Studio 无旋转模板</strong>
-                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">关闭旋转控件的水平三行框与转录配置 XML。</p>
-              </div>
-              <a href="/configs/label_studio.xml" download="label_studio.xml" class="btn btn-sm">下载 label_studio.xml</a>
-            </div>
-            <div class="mini-box">
-              <div>
-                <strong>人工复核裁定登记模板</strong>
-                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">供 <code>export_snapshot.py approve</code> 核验唯一有效标注。</p>
-              </div>
-              <a href="/configs/approval_template.csv" download="approval_template.csv" class="btn btn-sm">下载 approval_template.csv</a>
-            </div>
-            <div class="mini-box">
-              <div>
-                <strong>双模型固定步数训练配置</strong>
-                <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">种子 <code>20261222</code>，YOLO 与 PP-OCRv4 各 300 步预算。</p>
-              </div>
-              <a href="/configs/training.json" target="_blank" rel="noopener" class="btn btn-sm">查看 training.json ↗</a>
-            </div>
-          </div>
-          <div id="a-inventory-box" style="font-size:13px;"></div>
-        </div>
-      </div>
-
-      <!-- Tool 8: Final Evaluation Report Viewer -->
-      <div class="tool-pane" id="pane-report" hidden>
-        <div class="panel">
-          <div class="panel-head">
-            <h3>终局评测账本查看器（ledger.json）</h3>
-            <div class="inline-bar">
-              <input type="file" id="r-file" accept=".json,application/json" hidden>
-              <button type="button" class="btn btn-primary btn-sm" id="r-import-btn">选择 ledger.json 查看</button>
-            </div>
-          </div>
-          <div id="r-body" style="font-size:13px;color:var(--ink-soft);">
-            正在检测仓库 <code>results/final/ledger.json</code>…
-          </div>
-        </div>
-      </div>
     </section>
   </main>
 
-  <!-- Upload Photo Dialog -->
+  <!-- Upload Photo Dialog (with Privacy Masking & EXIF Removal) -->
   <dialog id="upload-modal">
     <form id="u-form" class="form-grid">
       <div class="panel-head" style="margin-bottom:4px;">
-        <h3>上传营养成分表照片</h3>
+        <h3>上传营养成分表照片（自动脱敏归正）</h3>
         <button type="button" class="btn btn-sm" data-close="upload-modal">关闭</button>
       </div>
       <input type="file" id="u-file" accept="image/png,image/jpeg,image/webp" required>
       <div id="u-mask-wrap" hidden>
         <div class="inline-bar" style="justify-content:space-between;margin-bottom:6px;font-size:12px;color:var(--ink-soft);">
-          <span>可拖动涂黑敏感信息</span>
+          <span>可按住拖动涂黑人脸 / 条码等隐私信息，入库自动剥离全部 EXIF</span>
           <button type="button" class="btn btn-sm" id="u-undo">撤销遮盖</button>
         </div>
         <canvas id="u-canvas" style="width:100%;max-height:220px;object-fit:contain;border-radius:8px;border:1px solid var(--line);cursor:crosshair;"></canvas>
