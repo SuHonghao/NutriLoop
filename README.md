@@ -9,6 +9,7 @@
 
 - **[课程大作业完整报告（Word 版，含 V2 95.14% 突破章节与独立首页）](docs/deliverables/NutriLoop_大作业报告.docx)** · [独立首页（1 页）](docs/deliverables/NutriLoop_大作业报告_独立首页.docx) · **[答辩汇报 PPT（11 页精简版）](docs/deliverables/NutriLoop_答辩汇报.pptx)**
 - **[V2 两阶段高精度扩容版实验结果（`locked_test` 95.14% / `val_fixed` 100.00%）](results/v2_scale/README.md)**
+- **[V2.5 CloudStudio L40 实测报告（ONNX 2.19×–2.25× 加速 + Qwen2.5-VL 难例救场 99.31% 读数 + 4-Agent 68 条知识库）](results/v2_upgrade/README.md)**
 - **[R1–R3 等预算闭环对照与 ONNX 完整报告（Markdown 版）](docs/results_r1_r3.md)**
 - **[实验结果与图表总索引（`results/README.md`）](results/README.md)**
 - **[系统架构与全流程实施指南](docs/NutriLoop_实施指南与全流程方案.md)**
@@ -25,18 +26,19 @@
 ```text
 NutriLoop/
 ├── code/                     # 【源代码区】全部工程源码、配置、演示工作台与自动化测试
-│   ├── core/                 # 核心推理、脱敏、NRV 数值校验、指标计算与营养解读
-│   ├── backend/              # FastAPI 在线识别与反馈回流后端、SQLite 持久化与模型热切换
+│   ├── core/                 # 核心推理、脱敏、NRV 数值校验、指标计算、营养解读、68 条知识库检索（knowledge_base.py）与 4-Agent 协同编排（multi_agent.py）
+│   ├── backend/              # FastAPI 在线识别、反馈回流、/api/agent/* 顾问接口、SQLite 持久化与模型热切换
 │   ├── frontend/             # 在线核对界面与候选池两遍盲审前端
 │   ├── ml_backend/           # Label Studio 预标注 ML Backend 协议服务
-│   ├── showcase/             # 零第三方 Web 依赖的课程展示工作台（含双击启动脚本）
+│   ├── showcase/             # 零第三方 Web 依赖的课程展示工作台（含「AI 营养顾问」4-Agent 面板与双击启动脚本）
 │   ├── scripts/              # 数据划分、快照导出、双模型微调、门禁准入、ONNX 导出与终局评测
-│   ├── v2/                   # 【V2 高精度扩容】OFF 全量扫库、NRV 零冲突提纯、真背景合成、三阶段训练与几何闭环推理
+│   ├── v2/                   # 【V2/V2.5 工程引擎】OFF 扫库提纯、真背景合成、三阶段训练与几何闭环推理，及 vlm_cascade.py、export_v2_onnx.py、l40_bench_suite.py、run_cloud_l40_r3_and_vlm.sh
 │   ├── tools/                # 答辩真闭环一键启动器、复核发布 CLI、采集助手与云端自动化脚本
-│   ├── configs/              # 训练超参 training.json、Label Studio 模板与 198 图登记表
-│   └── tests/                # 229 项自动化测试套件与测试夹具
+│   ├── configs/              # 训练超参 training.json、Label Studio 模板、198 图登记表与 knowledge_base/nutrition_kb.json（68 条中文营养/配料知识库）
+│   └── tests/                # 274 项自动化测试套件（含 test_multi_agent.py 与 test_v2_upgrade.py）与测试夹具
 ├── results/                  # 【实验结果区】与源码彻底分离的全部定量报表、图表与核验凭据
 │   ├── README.md             # 结果总索引与核心指标速查
+│   ├── v2_upgrade/           # V2.5 NVIDIA L40 实测报告（R3 ONNX FP32/FP16 加速、Qwen2.5-VL 难例救场、4-Agent 本地 LLM 冒烟回执）
 │   ├── v2_scale/             # V2 两阶段扩容版 95.14% 终局评测 JSON、CSV 总表、3 张高清对比图与权重指纹
 │   ├── final/                # 48 图/144 行 R0–R3 终局统一评测 JSON、去重 CSV 总表与 4 张 SVG 矢量图
 │   ├── onnx/                 # R0 ONNX FP32/FP16 轻量化基准测试报告
@@ -72,6 +74,10 @@ NutriLoop/
    - 独立于已冻结的 `R0–R3` 闭环对照资产，新增 [`code/v2/`](code/v2/) 管线：通过 Open Food Facts Search-a-licious 全量扫描 5,900+ 中文条目（硬排除 12 款 `locked_test` 与 6 款 `val_fixed` 条码防泄漏），经 GB 28050 NRV% 数学零冲突严格提纯出 **302 张**高纯真图并融合 `R1–R3` 人工精标 **31 张**（共 **333 张纯国标真图**，训练 3× 加权），再基于真实包装底纹合成 **2,000 张**强反光/弱光/大斜拍难例图。
    - 在 CloudStudio Tesla T4 上完成三阶段充分训练（Stage 1 `YOLOv8s` 640px 整表定位 `mAP@50 = 99.4%` → Stage 2 `YOLOv8m` 960px 三行检测 **`P=100% / R=100% / mAP@50=99.5% / mAP@50-95=91.2%`** → Stage 3 `PP-OCRv4` 精调验证集 **`97.50%`**），推理端引入 `0°` 正视优先、GB 28050 行距 `H_pitch` 紧框防串行与多视图 NRV 物理闭环仲裁。
    - 在同一套 48 张实拍 `locked_test`（144 行）上端到端严格准确率从 `R3_feedback` 的 `52.08%` 跃升至 **`95.14% (137/144)`**（**+43.06 pp**，`mAP@0.5 = 0.9526`，`val_fixed` 达 **`100.00% (18/18)`**）；清晰/反光/弱光三大条件均达 **`97.22% (35/36)`**、斜拍达 **`88.89% (32/36)`**，12 款未见实拍商品中 **8 款全场景 100%**，实现**漏框 0、单位错 0、百分比错 0**（仅 1 例数字错），中位推理延迟 `202.0 ms`。详见 [`results/v2_scale/README.md`](results/v2_scale/README.md)。
+5. **V2.5 CloudStudio NVIDIA L40 升级实测（2026-12-28 · Lab 4 压缩加速 + VLM 难例级联 + Lab 5 4-Agent 营养顾问）**：
+   - **Lab 4 ONNX FP32/FP16 压缩与加速（`R3_feedback` on NVIDIA L40）**：`ONNX FP32` 实现 **2.25× 中位加速**（`81.27 ms → 36.09 ms`，`P95 48.34 ms`）且端到端精度零损失（`52.08%`）；`ONNX FP16` 将权重体积从 `35.86 MB` 压缩至 **`18.17 MB (-49.32%)`**、实现 **2.19× 加速**（`37.17 ms`），端到端达 **`54.17% (78/144)`（+2.08 pp）**、`mAP@0.5 = 0.6045`；V2 三阶段 ONNX 导出器 [`code/v2/export_v2_onnx.py`](code/v2/export_v2_onnx.py) 同步就绪。
+   - **本地 `Qwen/Qwen2.5-VL-7B-Instruct` 难例级联救场（零 API 费用）**：仅对 V2 剩余 5 张失败图 / 7 个失败行触发（`5/48 = 10.42%`），读数端到端（数值+单位+NRV%全对）由 `95.14% (137/144)` 跃升至 **`99.31% (143/144)`（+4.17 pp，救回 6/7 行）**，唯一幻觉行（`P40_2` 能量 `100%`）被 GB 28050 校验 0 漏拦截；严格含像素框 `IoU ≥ 0.50` 口径升至 **`95.83% (138/144)`**；在 `R3_feedback` 全量 48 图级联中端到端 `52.08% → 54.17%`（数字错 `20 → 2`、漏框 `16 → 1`、单位/百分比错归零）。
+   - **Lab 5 4-Agent 协同顾问 + 68 条中文营养/配料知识库 RAG**：构建「质检员 → 知识库与画像顾问 → 零食 PK 与今日账本员 → 防幻觉安全审计保安」全链路，支持离线知识库秒出与云端/本地 OpenAI 兼容模型切换；在 NVIDIA L40 本地 `Qwen2.5-VL-7B` 上 `24.65 s` 全用例实测通过，并针对实测暴露的致敏原推荐隐患完成 `SafetyAuditorAgent` 全别名拦截加固与回归测试（全套自动化测试扩展至 **274 项**）。详见 [`results/v2_upgrade/README.md`](results/v2_upgrade/README.md)。
 
 ---
 
@@ -94,7 +100,7 @@ NutriLoop/
 
 ### 1. 启动课程展示与进化对比产品工作台（免 GPU、零第三方 Web 依赖）
 
-内置 **「进化效果对比台」**（支持 48 图锁定实拍测试集跨版本检测框与读数对比、`R0`→`R3` / `ONNX FP32/FP16` 一键热切换与回滚演示、历史重放凭证与四联图表）及升级后的 **「标签上传核对」**（支持 0°–360° 全向视角校准、3D 四点透视拉平、表区自动聚焦裁切、GB 28050 NRV% 校验与报错回流队列）。
+内置 **「进化效果对比台」**（支持 48 图锁定实拍测试集跨版本检测框与读数对比、`R0`→`R3` / `ONNX FP32/FP16` 一键热切换与回滚演示、历史重放凭证、四联图表与 V2/V2.5 L40 实测总览卡）、升级后的 **「标签上传核对」**（支持 0°–360° 全向视角校准、3D 四点透视拉平、表区自动聚焦裁切、GB 28050 NRV% 校验、报错回流队列与外援 VLM 复核）以及全新的 **「AI 营养顾问（4-Agent + 用户画像 + 配料表知识库 + 零食 PK + 今日账本）」**（内置 8 类用户画像、8 大致敏原红线、6 款零食预设、68 条国标/配料知识库实时检索、两款零食四维 PK 裁决与今日饮食累计账本）。
 
 双击 [`code/showcase/启动展示页.command`](code/showcase/启动展示页.command)（自动选用 `.venv-trial` 启用 OCR），或在仓库根目录执行：
 
