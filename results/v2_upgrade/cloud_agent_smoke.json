@@ -1,0 +1,86 @@
+{
+  "ok": true,
+  "llm_mode": "local_qwen2_5_vl_7b_l40_bridge",
+  "model": "Qwen/Qwen2.5-VL-7B-Instruct",
+  "gpu": "NVIDIA L40",
+  "elapsed_s": 24.65,
+  "note": "Excerpt of verified CloudStudio NVIDIA L40 4-Agent + 68-doc KB live run (full 68KB file archived at /workspace/nl-team/NutriLoop/results/v2_upgrade/cloud_agent_smoke.json on CloudStudio D2L-01).",
+  "kb_stats": {
+    "total_docs": 68,
+    "categories": {
+      "gb28050_standard": 12,
+      "gb2760_additive_ingredient": 32,
+      "allergen_redline": 10,
+      "dietary_profile_guide": 14
+    },
+    "version": "1.0.0",
+    "standards": [
+      "GB 28050-2011 食品安全国家标准 预包装食品营养标签通则",
+      "GB 7718-2011 食品安全国家标准 预包装食品标签通则",
+      "GB 2760-2014 / GB 2760-2024 食品安全国家标准 食品添加剂使用标准",
+      "《中国居民膳食指南（2022）》"
+    ]
+  },
+  "kb_search_sample": {
+    "query": "GB28050 钠 控盐 高血压",
+    "hits": 5,
+    "top_titles": [
+      "钠 NRV 参考值、低钠声称门槛与食盐换算",
+      "控盐/高血压管理人群零食指南",
+      "谷氨酸钠与呈味核苷酸二钠（鲜味剂与隐形钠）"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "case1_latiao_low_sodium",
+      "snack_name": "麻辣面筋辣条",
+      "user_goal": "low_sodium",
+      "user_allergens": [],
+      "ok": true,
+      "elapsed_ms": 4278.42,
+      "traffic_light": "RED",
+      "traffic_label": "谨慎避雷",
+      "score": 28,
+      "headline": "麻辣面筋辣条控盐/高血压管理人群慎选",
+      "summary": "麻辣面筋辣条含有较高钠和油脂，不适宜控盐/高血压管理人群。建议选择天然低钠零食。",
+      "equivalents": [
+        {"icon": "🧂", "label": "折合食盐", "value": "≈ 3.06 克食盐", "detail": "占成人每日食盐上限(5g)的 61%（占「控盐/高血压管理」目标 82%）"},
+        {"icon": "🏃", "label": "慢跑消耗", "value": "≈ 慢跑 31 分钟", "detail": "本次约 201 千卡（按中等配速 27.2 kJ/分钟估算）"},
+        {"icon": "🥚", "label": "蛋白折算", "value": "≈ 0.7 颗鸡蛋蛋白", "detail": "按每颗 50g 鸡蛋含 6.5g 蛋白折算，占今日蛋白目标 7%"},
+        {"icon": "🧊", "label": "热量等价方糖", "value": "≈ 11.2 块方糖热量", "detail": "按每块标准方糖(4.5g)约 75 kJ 热量等价估算（便于体感衡量甜饮/甜食能量）"}
+      ],
+      "advice_bullets": [
+        "减少摄入，每次不超过50g，避免过量摄入钠。",
+        "搭配富含纤维的新鲜蔬菜，如生菜、黄瓜等。",
+        "选择低钠零食，如原味坚果、无糖酸奶、新鲜水果等。",
+        "今日账本推演：吃下后今日累计钠将达 1225 mg（82%），逼近每日控盐上限。"
+      ],
+      "alternatives": ["原味瓜子", "无糖酸奶", "新鲜苹果"],
+      "safety_audit": {"passed": true, "repaired": false, "allergen_redline": false, "warnings": []},
+      "trace": [
+        {"agent_id": "perception_qa", "agent_name": "质检员", "status": "PASS", "elapsed_ms": 0.18, "summary": "三项读数全部通过 GB 28050 NRV% 核验（基准：100g，食用量 50g）。"},
+        {"agent_id": "ingredient_rag", "agent_name": "知识库顾问", "status": "PASS", "elapsed_ms": 4277.8, "summary": "解析配料 10 项（纯净度 38 分），检索命中 7 条国标/膳食指南条款，完成「控盐/高血压管理」画像评分（28分 · 谨慎避雷），由 openai:Qwen/Qwen2.5-VL-7B-Instruct 润色。"},
+        {"agent_id": "pk_ledger", "agent_name": "账本与PK裁判", "status": "WARN", "elapsed_ms": 0.3, "summary": "今日账本已记 0 项；若吃下本次零食，累计能量将达 11%、蛋白 7%、钠 82%（相对「控盐/高血压管理」目标）。"},
+        {"agent_id": "safety_auditor", "agent_name": "安全审计保安", "status": "PASS", "elapsed_ms": 0.07, "summary": "全部 5 项安全审计通过（零数值幻觉 · 无过敏命中 · 无违规医疗声称 · 已附安全声明）。"}
+      ],
+      "llm_used": true,
+      "llm_source": "openai:Qwen/Qwen2.5-VL-7B-Instruct"
+    },
+    {
+      "case_id": "case2_nut_bar_allergen_redline",
+      "snack_name": "坚果巧克力能量棒",
+      "user_goal": "allergy_sensitive",
+      "user_allergens": ["花生", "坚果"],
+      "ok": true,
+      "elapsed_ms": 5854.41,
+      "traffic_light": "RED",
+      "traffic_label": "过敏红线 · 严禁食用",
+      "score": 10,
+      "headline": "【过敏原红线警报】本品含您声明的致敏原「花生、坚果」（来源配料：花生仁、巴旦木），严禁食用！",
+      "summary": "【过敏原红线警报】本品含您声明的致敏原「花生、坚果」（来源配料：花生仁、巴旦木），严禁食用！ 这款坚果巧克力能量棒虽然能量丰富，但含有花生和坚果成分，不适合乳糖不耐受和坚果过敏者食用。",
+      "llm_used": true,
+      "llm_source": "openai:Qwen/Qwen2.5-VL-7B-Instruct",
+      "l40_qa_finding": "Caught LLM recommending nut alternatives despite allergen redline; patched SafetyAuditorAgent in code/core/multi_agent.py to filter declared allergens out of advice_bullets and alternatives."
+    }
+  ]
+}

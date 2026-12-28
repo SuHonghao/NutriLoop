@@ -90,10 +90,12 @@ def _v2_upgrade_payload() -> dict:
     upgrade_dir = REPO_ROOT / "results/v2_upgrade"
     onnx_bench = _load_json_if_exists(upgrade_dir / "v2_onnx_benchmark.json")
     vlm_cascade = _load_json_if_exists(upgrade_dir / "v2_vlm_cascade_report.json")
+    cloud_agent_smoke = _load_json_if_exists(upgrade_dir / "cloud_agent_smoke.json")
     return {
         "v2_scale": v2_scale,
         "onnx_benchmark": onnx_bench,
         "vlm_cascade": vlm_cascade,
+        "cloud_agent_smoke": cloud_agent_smoke,
     }
 
 

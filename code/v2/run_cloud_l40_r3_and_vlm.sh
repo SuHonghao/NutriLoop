@@ -19,8 +19,8 @@ cd "$REPO_ROOT"
 
 if [ -f "$APP_ROOT/scripts/activate_cloud.sh" ]; then
   echo "=== [0/3] 激活 CloudStudio 运行环境: $APP_ROOT/scripts/activate_cloud.sh ==="
-  # shellcheck disable=SC1090
-  source "$APP_ROOT/scripts/activate_cloud.sh"
+  # shellcheck disable=SC1091
+  pushd "$APP_ROOT" >/dev/null && source scripts/activate_cloud.sh && popd >/dev/null
 else
   echo "=== [0/3] 未找到 activate_cloud.sh，沿用当前 Python 环境: $(which python) ==="
 fi

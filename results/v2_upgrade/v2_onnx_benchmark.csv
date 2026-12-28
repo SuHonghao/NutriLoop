@@ -1,0 +1,4 @@
+variant,model_family,size_mb,size_reduction_pct,median_ms,median_speedup_pct,median_speedup_x,p95_ms,p95_speedup_pct,end_to_end_pct,end_to_end_display,delta_e2e_pp,gt_ocr_pct,gt_ocr_display,map_50,missed,false_positives
+R3_feedback_native,R3_feedback,35.863,0.0,81.27,0.0,1.0,107.91,0.0,52.08,52.08% (75/144),0.0,72.92,72.92% (105/144),0.5905,43,114
+R3_feedback_onnx_fp32,R3_feedback,35.975,-0.31,36.09,55.59,2.25,48.34,55.2,52.08,52.08% (75/144),0.0,72.92,72.92% (105/144),0.5903,43,115
+R3_feedback_onnx_fp16,R3_feedback,18.174,49.32,37.17,54.26,2.19,49.83,53.82,54.17,54.17% (78/144),2.08,72.92,72.92% (105/144),0.6045,41,114

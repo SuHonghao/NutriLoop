@@ -462,3 +462,69 @@ def test_undeclared_allergen_ingredient_is_not_flagged_as_redline_chip(orch: Nut
     assert res["ingredient_analysis"]["allergen_hits"] == []
     assert all(it["risk_level"] != "allergen" for it in res["ingredient_analysis"]["items"])
 
+
+def test_safety_auditor_filters_allergens_from_llm_recommendations_on_redline_and_safe_snacks(
+    orch: NutriAgentOrchestrator,
+):
+    llm_cfg = {"provider": "openai", "base_url": "http://127.0.0.1:8000/v1", "model": "Qwen/Qwen2.5-VL-7B-Instruct"}
+
+    # 场景 A：复现 L40 实测 case2（坚果能量棒 + 花生/坚果过敏），LLM 仍错误推荐原味杏仁/核桃
+    nut_bar = _preset("nut_choco_bar")
+    leaky_llm_case2 = {
+        "headline": "不适合坚果过敏者",
+        "summary": "含花生仁和扁桃仁，请注意。",
+        "advice_bullets": [
+            "选择低糖、低钠的坚果零食，如原味烘烤的杏仁或核桃。",
+            "多喝温水并注意查看食品包装背面致敏说明。",
+        ],
+        "alternatives": ["原味杏仁", "每日核桃仁", "新鲜苹果"],
+    }
+    with patch.object(OpenAICompatClient, "chat_json", return_value=(leaky_llm_case2, None)):
+        res_red = orch.run_advisory(
+            _preset_to_payload(nut_bar, {"goal": "allergy_sensitive", "allergens": ["花生", "坚果"]}, llm_cfg)
+        )
+
+    assert res_red["traffic_light"] == "RED"
+    assert res_red["score"] <= 10
+    assert res_red["safety_audit"]["allergen_redline"] is True
+    assert res_red["safety_audit"]["repaired"] is True
+    assert len(res_red["alternatives"]) >= 2
+    for alt in res_red["alternatives"]:
+        assert match_allergens_in_text(alt, ["花生", "坚果"]) == [], f"unsafe alternative leaked: {alt}"
+    # 除首条系统红线警报外，所有建议均不得推荐含花生/坚果的食物
+    for bullet in res_red["advice_bullets"][1:]:
+        assert "杏仁" not in bullet and "核桃" not in bullet
+        assert match_allergens_in_text(bullet, ["花生", "坚果"]) == [], f"unsafe bullet leaked: {bullet}"
+    guard_chk = next(c for c in res_red["safety_audit"]["checks"] if c["id"] == "recommendation_allergen_guard")
+    assert guard_chk["repaired"] is True
+    assert "已拦截大模型建议中含用户致敏原的推荐项" in guard_chk["detail"]
+
+    # 场景 B：当前零食本身未命中过敏原（辣条不含坚果/奶制品），但用户声明了坚果 + 牛奶/乳制品过敏；
+    # LLM 建议吃原味坚果、奶酪、无糖酸奶 → 必须同样被安全审计保安拦截并替换为安全替代项！
+    latiao = _preset("latiao")
+    leaky_llm_safe_snack = {
+        "headline": "辣条高钠建议慎选",
+        "summary": "本次钠摄入偏高，建议减少频次。",
+        "advice_bullets": [
+            "选择低钠零食，如原味坚果、无糖酸奶、奶酪棒等。",
+            "每次减半食用以控制钠摄入。",
+        ],
+        "alternatives": ["原味无盐坚果", "低脂奶酪棒", "无糖希腊酸奶"],
+    }
+    with patch.object(OpenAICompatClient, "chat_json", return_value=(leaky_llm_safe_snack, None)):
+        res_non_hit = orch.run_advisory(
+            _preset_to_payload(latiao, {"goal": "low_sodium", "allergens": ["坚果", "牛奶/乳制品"]}, llm_cfg)
+        )
+
+    assert res_non_hit["safety_audit"]["allergen_redline"] is False
+    assert res_non_hit["safety_audit"]["repaired"] is True
+    assert len(res_non_hit["alternatives"]) >= 2
+    for alt in res_non_hit["alternatives"]:
+        assert match_allergens_in_text(alt, ["坚果", "牛奶/乳制品"]) == [], f"unsafe alternative leaked: {alt}"
+    for bullet in res_non_hit["advice_bullets"]:
+        assert match_allergens_in_text(bullet, ["坚果", "牛奶/乳制品"]) == [], f"unsafe bullet leaked: {bullet}"
+    guard_chk_b = next(c for c in res_non_hit["safety_audit"]["checks"] if c["id"] == "recommendation_allergen_guard")
+    assert guard_chk_b["repaired"] is True
+    assert "已拦截大模型建议中含用户致敏原的推荐项" in guard_chk_b["detail"]
+
+

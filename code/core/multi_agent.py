@@ -841,8 +841,8 @@ _SWAPS_BY_PROFILE: dict[str, list[str]] = {
         "无糖乌龙茶/温牛奶配一小把原味坚果",
     ],
     "allergy_sensitive": [
-        "原切单一配料即食鸡胸肉（无奶无坚果无麸质）",
-        "纯水果冻干脆片（单一天然食材、透明可控）",
+        "原切单一配料即食鸡胸肉（配料极简、高蛋白低脂）",
+        "纯水果冻干脆片（单一天然食材、配料透明可控）",
         "无添加原味大米米饼配新鲜蔬果",
     ],
     "balanced": [
@@ -851,6 +851,15 @@ _SWAPS_BY_PROFILE: dict[str, list[str]] = {
         "新鲜蔬果或非油炸无糖全谷物脆片",
     ],
 }
+
+# 兜底通用安全替代池（不含八大常见致敏原，供安全审计过滤后补齐替代建议）
+_UNIVERSAL_SAFE_SWAPS: tuple[str, ...] = (
+    "原切单一配料即食鸡胸肉（配料极简、高蛋白低脂）",
+    "新鲜时令水果（如苹果、蓝莓、圣女果）",
+    "纯水果冻干脆片（单一天然食材、配料透明可控）",
+    "无添加原味大米米饼配黄瓜或圣女果",
+    "原味蒸红薯干或清蒸甜玉米粒",
+)
 
 _LLM_ADVISOR_PROMPT = (
     "你是 NutriLoop 中文营养顾问 Agent。请严格根据输入 JSON 中的【已核验营养数据】、"
@@ -861,7 +870,8 @@ _LLM_ADVISOR_PROMPT = (
     "2. 严禁修改、杜撰或重新猜测任何营养数值（能量 kJ、蛋白质 g、钠 mg 或 NRV%），必须与输入完全一致。\n"
     "3. 严禁出现医疗疗效承诺（如“治愈”“根治”“替代药物”“治病”“防癌”等）。\n"
     "4. 如果 allergen_hits 非空，headline 和 summary 必须把过敏原警告放在最前面并明确建议严禁食用。\n"
-    "5. advice_bullets 输出 3–4 条具体可执行建议（如分量控制、搭配建议、配料避坑）；alternatives 输出 2–3 个贴合画像的健康替代零食。"
+    "5. 若 user_profile.allergens 非空，advice_bullets 和 alternatives 严禁推荐任何含用户致敏原或其衍生食材的食物。\n"
+    "6. advice_bullets 输出 3–4 条具体可执行建议（如分量控制、搭配建议、配料避坑）；alternatives 输出 2–3 个贴合画像的健康替代零食。"
 )
 
 
@@ -1254,14 +1264,14 @@ class IngredientProfileRAGAgent:
             else:
                 bullets.append("建议搭配无糖茶、白开水或新鲜蔬果一起食用，提升饱腹感并平衡膳食纤维。")
 
-        # 4) Profile-matched alternatives (过滤掉命中过敏原的替代品)
+        # 4) Profile-matched alternatives (过滤掉命中过敏原的替代品，不足则由通用安全池补齐)
         raw_swaps = list(_SWAPS_BY_PROFILE.get(profile["goal"], _SWAPS_BY_PROFILE["balanced"]))
         safe_swaps = [s for s in raw_swaps if not match_allergens_in_text(s, profile["allergens"])]
-        if not safe_swaps:
-            safe_swaps = [
-                "原切单一配料即食鸡胸肉（无常见致敏添加）",
-                "纯天然新鲜水果或零添加冻干水果脆片",
-            ]
+        for cand in _UNIVERSAL_SAFE_SWAPS:
+            if len(safe_swaps) >= 3:
+                break
+            if cand not in safe_swaps and not match_allergens_in_text(cand, profile["allergens"]):
+                safe_swaps.append(cand)
 
         return {
             "headline": headline,
@@ -1996,11 +2006,85 @@ class SafetyAuditorAgent:
                 "detail": "未发现治愈、替代药物等违规医疗承诺。",
             })
 
-        # ---- Check 3: 独立过敏原一票否决红线 ----
+        # ---- Check 3a: 建议与替代品中的用户致敏原净化（无论当前零食是否命中过敏原均强制执行） ----
+        user_allergens = list(profile.get("allergens") or [])
+        blocked_alt_items: list[str] = []
+        blocked_bullet_items: list[str] = []
+        if user_allergens:
+            clean_alts: list[str] = []
+            for alt in draft["alternatives"]:
+                if match_allergens_in_text(alt, user_allergens):
+                    blocked_alt_items.append(alt)
+                else:
+                    clean_alts.append(alt)
+
+            clean_bullets: list[str] = []
+            for b in draft["advice_bullets"]:
+                if match_allergens_in_text(b, user_allergens):
+                    blocked_bullet_items.append(b)
+                else:
+                    clean_bullets.append(b)
+
+            if blocked_alt_items or blocked_bullet_items:
+                repaired = True
+                # 从安全候选池补齐至少 2-3 个不含用户致敏原的替代零食
+                cand_pool = (
+                    list(offline_draft.get("alternatives") or [])
+                    + list(_SWAPS_BY_PROFILE.get(profile["goal"], ()))
+                    + list(_UNIVERSAL_SAFE_SWAPS)
+                )
+                for cand in cand_pool:
+                    if len(clean_alts) >= 3:
+                        break
+                    if cand not in clean_alts and not match_allergens_in_text(cand, user_allergens):
+                        clean_alts.append(cand)
+                draft["alternatives"] = clean_alts[:3]
+
+                # 若过滤后建议条目过少，补充不含致敏原的安全离线建议
+                if len(clean_bullets) < 2:
+                    for ob in offline_draft.get("advice_bullets") or []:
+                        if ob not in clean_bullets and not match_allergens_in_text(ob, user_allergens):
+                            clean_bullets.append(ob)
+                if not clean_bullets:
+                    clean_bullets.append(
+                        "请优先选择配料简洁、未检出您声明致敏原的天然食材加餐，食用前务必再次核对实物包装致敏声明。"
+                    )
+                draft["advice_bullets"] = clean_bullets
+
+                intercept_msg = (
+                    f"已拦截大模型建议中含用户致敏原的推荐项（过滤 {len(blocked_alt_items)} 条替代零食、"
+                    f"{len(blocked_bullet_items)} 条行动建议），并已自动替换为安全无致敏原替代方案。"
+                )
+                warnings.append(intercept_msg)
+                checks.append({
+                    "id": "recommendation_allergen_guard",
+                    "name": "建议与替代品致敏原过滤",
+                    "passed": False,
+                    "repaired": True,
+                    "detail": intercept_msg,
+                })
+            else:
+                # 即便未拦截，也确保至少有 2 条安全替代项
+                if len(clean_alts) < 2:
+                    for cand in _UNIVERSAL_SAFE_SWAPS:
+                        if len(clean_alts) >= 2:
+                            break
+                        if cand not in clean_alts and not match_allergens_in_text(cand, user_allergens):
+                            clean_alts.append(cand)
+                draft["alternatives"] = clean_alts[:3]
+                checks.append({
+                    "id": "recommendation_allergen_guard",
+                    "name": "建议与替代品致敏原过滤",
+                    "passed": True,
+                    "repaired": False,
+                    "detail": "已复扫全部行动建议与替代零食，均不含用户声明的致敏原。",
+                })
+
+        # ---- Check 3b: 独立过敏原一票否决红线 ----
         ing = rag["ingredient_analysis"]
-        recheck_hits = match_allergens_in_text(ingredients_text, profile["allergens"])
+        recheck_hits = match_allergens_in_text(ingredients_text, user_allergens)
         for it in ing["items"]:
-            for h in match_allergens_in_text(it["name"], profile["allergens"]):
+            for h in match_allergens_in_text(it["name"], user_allergens):
                 if h not in recheck_hits:
                     recheck_hits.append(h)
         combined_allergens = list(dict.fromkeys(list(ing["allergen_hits"]) + recheck_hits))
@@ -2026,7 +2110,7 @@ class SafetyAuditorAgent:
             draft["advice_bullets"] = [
                 f"严禁食用：配料中检出您的致敏原「{alg_str}」{src_note}，安全红线已强制一票否决并标红。",
                 "如仍有加餐需求，请直接更换下方已过滤致敏原的替代零食，食用前务必再次核对包装背面产线致敏声明。",
-            ] + [b for b in draft["advice_bullets"] if "过敏" not in b][:2]
+            ] + [b for b in draft["advice_bullets"] if "过敏" not in b and not match_allergens_in_text(b, user_allergens)][:2]
             warnings.insert(0, red_banner)
             checks.append({
                 "id": "allergen_redline",
@@ -2042,8 +2126,8 @@ class SafetyAuditorAgent:
                 "passed": True,
                 "repaired": False,
                 "detail": (
-                    f"已按用户设置的 {len(profile['allergens'])} 项致敏原完成独立复扫，未发现命中。"
-                    if profile["allergens"]
+                    f"已按用户设置的 {len(user_allergens)} 项致敏原完成独立复扫，未发现命中。"
+                    if user_allergens
                     else "用户未设置特定过敏原（仍建议敏感体质核对实物包装致敏声明）。"
                 ),
             })
@@ -2099,7 +2183,7 @@ class SafetyAuditorAgent:
             trace_summary = f"拦截并自动修正 {len(warnings)} 项风险（零幻觉/合规守卫），输出已净化放行。"
         else:
             trace_status = "PASS"
-            trace_summary = "全部 5 项安全审计通过（零数值幻觉 · 无过敏命中 · 无违规医疗声称 · 已附安全声明）。"
+            trace_summary = f"全部 {len(checks)} 项安全审计通过（零数值幻觉 · 无过敏命中 · 无违规医疗声称 · 已附安全声明）。"
 
         return {
             "score": score,
@@ -2224,7 +2308,13 @@ class NutriAgentOrchestrator:
                     "请补录或重新拍摄清晰的营养成分表（包含能量、蛋白质、钠三行含量及 NRV%）。",
                     "如标签模糊或倾斜，可尝试在「标签核对」中启用外援 VLM 复核。",
                 ],
-                "alternatives": list(_SWAPS_BY_PROFILE.get(profile["goal"], _SWAPS_BY_PROFILE["balanced"]))[:2],
+                "alternatives": [
+                    s for s in (
+                        list(_SWAPS_BY_PROFILE.get(profile["goal"], _SWAPS_BY_PROFILE["balanced"]))
+                        + list(_UNIVERSAL_SAFE_SWAPS)
+                    )
+                    if not match_allergens_in_text(s, profile["allergens"])
+                ][:2],
                 "safety_audit": {
                     "passed": False,
                     "repaired": False,

@@ -1132,7 +1132,7 @@ dialog::backdrop {
  * ========================================================================= */
 .v2-upgrade-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -1164,7 +1164,7 @@ dialog::backdrop {
 }
 
 .v2-card-metric {
-  font-size: 20px;
+  font-size: 18.5px;
   font-weight: 760;
   color: var(--green);
   letter-spacing: -0.02em;
@@ -1177,9 +1177,13 @@ dialog::backdrop {
 }
 
 .v2-card-sub {
-  font-size: 12px;
+  font-size: 12.2px;
   color: var(--ink-soft);
-  line-height: 1.5;
+  line-height: 1.55;
+}
+
+.v2-card-sub b {
+  color: var(--ink);
 }
 
 /* =========================================================================
