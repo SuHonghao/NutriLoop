@@ -958,6 +958,11 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
                     b64 = b64.split(",", 1)[1]
                 raw = base64.b64decode(b64)
                 basis_hint = str(body.get("basis") or "auto").strip() or "auto"
+                mode = str(body.get("mode") or "auto").strip() or "auto"
+                existing_readings = body.get("existing_readings") if isinstance(body.get("existing_readings"), dict) else None
+                existing_ingredients = body.get("existing_ingredients")
+                if existing_ingredients is not None:
+                    existing_ingredients = str(existing_ingredients)
                 raw_cfg = body.get("llm_config") if isinstance(body.get("llm_config"), dict) else None
                 cfg = LLMConfig.from_dict(raw_cfg) if raw_cfg else LLMConfig.from_env()
                 result = extract_label_and_ingredients(
@@ -965,6 +970,9 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
                     llm_config=cfg,
                     trial_ocr=TRIAL_OCR,
                     basis_hint=basis_hint,
+                    mode=mode,
+                    existing_readings=existing_readings,
+                    existing_ingredients=existing_ingredients,
                 )
                 self._send_json(result)
                 return

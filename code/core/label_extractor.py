@@ -33,7 +33,7 @@ DEFAULT_QWEN_LLM_MODEL = "qwen-plus"
 DEFAULT_QWEN_VLM_MODEL = "qwen-vl-max"
 
 _ING_HEADER_RE = re.compile(
-    r"(?:配\s*料\s*表|主\s*要\s*配\s*料|配\s*料|主\s*要\s*原\s*料|原\s*料|成\s*分\s*表|成\s*分)\s*[:：]?\s*",
+    r"(?:配\s*料\s*表|主\s*要\s*配\s*料|配\s*料|主\s*要\s*原\s*料|原\s*料|(?<!营养)成\s*分\s*表|(?<!营养)成\s*分)\s*[:：]?\s*",
     re.I,
 )
 _ING_STOP_RE = re.compile(
@@ -548,17 +548,104 @@ def _normalize_image_input(image_input: bytes | Image.Image) -> Image.Image:
     raise ValueError("image_input 必须为 bytes 或 PIL.Image.Image")
 
 
+def _compute_vlm_check_hint(
+    readings: dict[str, str],
+    checks: dict[str, dict],
+    ingredients_text: str,
+) -> tuple[bool, list[str]]:
+    """评估当前识别结果是否建议触发 VLM Check（任一营养行缺失/非 GREEN 或配料表为空）。"""
+    reasons: list[str] = []
+    for lbl in LABELS:
+        name = NAMES[lbl]
+        txt = (readings.get(lbl) or "").strip()
+        status = (checks.get(lbl) or {}).get("status")
+        if not txt:
+            reasons.append(f"缺少{name}行")
+        elif status != "GREEN":
+            reasons.append(f"{name}行待核对（GB 28050 状态 {status or 'RED'}）")
+    if not (ingredients_text or "").strip():
+        reasons.append("未识别到配料表")
+    return bool(reasons), reasons
+
+
+def _normalize_existing_readings(existing_readings: dict | None) -> dict[str, str]:
+    out = {lbl: "" for lbl in LABELS}
+    if not isinstance(existing_readings, dict):
+        return out
+    for lbl in LABELS:
+        short = lbl.replace("_row", "")
+        raw = existing_readings.get(lbl) or existing_readings.get(short) or existing_readings.get(NAMES[lbl]) or ""
+        out[lbl] = _normalize_row_text(lbl, str(raw))
+    return out
+
+
 def extract_label_and_ingredients(
     image_input: bytes | Image.Image,
     *,
     llm_config: Any = None,
     trial_ocr: Any = None,
     basis_hint: str = "auto",
+    mode: str = "auto",
+    existing_readings: dict | None = None,
+    existing_ingredients: str | None = None,
 ) -> dict[str, Any]:
-    """从包装图中一站式提取营养成分表三行 + 配料表 + 计量基准（Qwen-VL / OpenAI VLM / 本地 RapidOCR 混合）。"""
+    """从包装图中一站式提取营养成分表三行 + 配料表 + 计量基准。
+
+    `mode`:
+      - `"auto"`（默认）：若配置了 VLM 则调用 VLM，并按需用本地 RapidOCR 兜底/混合；
+      - `"local_only"`：严格只运行本地代码 OCR（`trial_ocr`），绝不请求任何 VLM 接口，
+        并输出 `needs_vlm_check` 与 `vlm_check_reasons` 提示前端是否建议点击 VLM Check；
+      - `"vlm_check"`：显式调用已配置的 VLM 对当前图片复核，与 `existing_readings`/`existing_ingredients`
+        按 GB 28050 仲裁融合（不降级既有 GREEN 行，优先补全缺失/冲突行及配料表），并输出 `vlm_changes`。
+    """
     t0 = perf_counter()
+    norm_mode = str(mode or "auto").strip().lower()
+    if norm_mode not in ("auto", "local_only", "vlm_check"):
+        raise ValueError(f"不支持的提取模式: {mode!r}，可选 'auto' / 'local_only' / 'vlm_check'")
+
     im = _normalize_image_input(image_input)
     ep = _resolve_endpoints(llm_config)
+
+    exist_readings = _normalize_existing_readings(existing_readings)
+    exist_ing = str(existing_ingredients or "").strip()
+    if exist_ing:
+        m_eh = _ING_HEADER_RE.match(exist_ing)
+        if m_eh:
+            exist_ing = exist_ing[m_eh.end():].strip()
+
+    # mode="vlm_check" 若未配置 VLM 密钥，立即返回清晰中文报错且不破坏既有识别结果
+    if norm_mode == "vlm_check" and not ep["vlm_configured"]:
+        basis_fallback = basis_hint if basis_hint in BASES else "100g"
+        fallback_rows = [
+            {"row_label": lbl, "text": exist_readings[lbl], "det_conf": 0.90, "rec_conf": 0.90, "source": "local_ocr"}
+            for lbl in LABELS
+            if exist_readings[lbl]
+        ]
+        fallback_checks = validate(fallback_rows, basis_fallback, {"det": 0.0, "rec": 0.0}, use_delta=True)
+        needs_vlm, vlm_reasons = _compute_vlm_check_hint(exist_readings, fallback_checks, exist_ing)
+        err_msg = "请先配置阿里云通义千问 API Key 或环境变量 DASHSCOPE_API_KEY"
+        return {
+            "ok": False,
+            "source": "manual",
+            "snack_name": "",
+            "basis": basis_fallback,
+            "serving_size": None,
+            "serving_unit": "mL" if basis_fallback == "100mL" else "g",
+            "solid": basis_fallback != "100mL",
+            "readings": exist_readings,
+            "rows": fallback_rows,
+            "ingredients_text": exist_ing,
+            "raw_ocr_lines": [],
+            "checks": fallback_checks,
+            "vlm_used": False,
+            "vlm_model": None,
+            "vlm_error": err_msg,
+            "needs_vlm_check": needs_vlm,
+            "vlm_check_reasons": vlm_reasons,
+            "vlm_changes": [],
+            "elapsed_ms": round((perf_counter() - t0) * 1000.0, 2),
+            "notice": err_msg,
+        }
 
     vlm_used = False
     vlm_model_used: str | None = None
@@ -571,7 +658,8 @@ def extract_label_and_ingredients(
     vlm_serving_unit: str | None = None
     vlm_solid: bool | None = None
 
-    if ep["vlm_configured"]:
+    should_call_vlm = (norm_mode == "vlm_check") or (norm_mode == "auto" and ep["vlm_configured"])
+    if should_call_vlm:
         vlm_model_used = ep["vlm_model"]
         try:
             vlm_obj = _call_vlm_extract(
@@ -613,7 +701,6 @@ def extract_label_and_ingredients(
 
             raw_ing = str(vlm_obj.get("ingredients_text") or vlm_obj.get("ingredients") or "").strip()
             if raw_ing:
-                # 若 VLM 自带「配料：」前缀则剥离，保持干净配料正文
                 m_hdr = _ING_HEADER_RE.match(raw_ing)
                 if m_hdr:
                     raw_ing = raw_ing[m_hdr.end():].strip()
@@ -621,12 +708,49 @@ def extract_label_and_ingredients(
         except Exception as exc:
             vlm_error = str(exc)
 
-    # 判断是否需要调用本地 TrialOCR 兜底或补全
+    # mode="vlm_check" 若调用 VLM 自身失败，返回 ok=False 但保留既有读数与清晰报错
+    if norm_mode == "vlm_check" and not vlm_used:
+        basis_fallback = basis_hint if basis_hint in BASES else "100g"
+        fallback_rows = [
+            {"row_label": lbl, "text": exist_readings[lbl], "det_conf": 0.90, "rec_conf": 0.90, "source": "local_ocr"}
+            for lbl in LABELS
+            if exist_readings[lbl]
+        ]
+        fallback_checks = validate(fallback_rows, basis_fallback, {"det": 0.0, "rec": 0.0}, use_delta=True)
+        needs_vlm, vlm_reasons = _compute_vlm_check_hint(exist_readings, fallback_checks, exist_ing)
+        return {
+            "ok": False,
+            "source": "manual",
+            "snack_name": "",
+            "basis": basis_fallback,
+            "serving_size": None,
+            "serving_unit": "mL" if basis_fallback == "100mL" else "g",
+            "solid": basis_fallback != "100mL",
+            "readings": exist_readings,
+            "rows": fallback_rows,
+            "ingredients_text": exist_ing,
+            "raw_ocr_lines": [],
+            "checks": fallback_checks,
+            "vlm_used": False,
+            "vlm_model": vlm_model_used,
+            "vlm_error": vlm_error,
+            "needs_vlm_check": needs_vlm,
+            "vlm_check_reasons": vlm_reasons,
+            "vlm_changes": [],
+            "elapsed_ms": round((perf_counter() - t0) * 1000.0, 2),
+            "notice": f"VLM Check 调用失败：{vlm_error}",
+        }
+
+    # 判断是否需要调用本地 TrialOCR
     tmp_basis = vlm_basis or (basis_hint if basis_hint in BASES else "100g")
     vlm_all_rows_ok = vlm_used and all(_row_nrv_quality(lbl, vlm_readings[lbl], tmp_basis)[0] == 1 for lbl in LABELS)
-    need_local_ocr = trial_ocr is not None and ((not vlm_used) or (not vlm_all_rows_ok) or (not vlm_ingredients))
+    if norm_mode == "local_only":
+        need_local_ocr = trial_ocr is not None
+    elif norm_mode == "vlm_check":
+        need_local_ocr = False
+    else:
+        need_local_ocr = trial_ocr is not None and ((not vlm_used) or (not vlm_all_rows_ok) or (not vlm_ingredients))
 
-    ocr_used = False
     ocr_rows_by_lbl: dict[str, dict] = {}
     ocr_readings: dict[str, str] = {lbl: "" for lbl in LABELS}
     raw_ocr_lines: list[str] = []
@@ -635,13 +759,10 @@ def extract_label_and_ingredients(
 
     if need_local_ocr:
         try:
-            ocr_used = True
-            # 1) 提取全图原始 OCR 行（用于配料表与计量基准识别）
             raw_ocr_lines = _extract_raw_ocr_lines(trial_ocr, im)
             if raw_ocr_lines:
                 ocr_ingredients = parse_ingredients_from_ocr_lines(raw_ocr_lines)
                 ocr_basis_tuple = infer_basis_from_ocr_lines(raw_ocr_lines)
-            # 2) 使用 TrialOCR 几何拉正与三行条带直读获取营养成分表
             if hasattr(trial_ocr, "rectify_and_predict"):
                 _, ocr_rows, _ = trial_ocr.rectify_and_predict(im)
             else:
@@ -672,19 +793,60 @@ def extract_label_and_ingredients(
 
     solid = vlm_solid if vlm_solid is not None else (basis != "100mL" and serving_unit != "mL")
 
-    # 按 GB 28050 数学闭环择优融合三行营养数据
+    # 基准侧候选：vlm_check 时对比 existing_readings/existing_ingredients；否则对比本地 OCR
+    base_readings = exist_readings if norm_mode == "vlm_check" else ocr_readings
+    base_ingredients = exist_ing if norm_mode == "vlm_check" else ocr_ingredients
+
     final_readings: dict[str, str] = {}
     final_rows: list[dict] = []
     used_vlm_any = False
-    used_ocr_any = False
+    used_base_any = False
+    vlm_changes: list[str] = []
 
     for lbl in LABELS:
         vt = vlm_readings[lbl]
-        ot = ocr_readings[lbl]
+        bt = base_readings[lbl]
         vq = _row_nrv_quality(lbl, vt, basis)
-        oq = _row_nrv_quality(lbl, ot, basis)
+        bq = _row_nrv_quality(lbl, bt, basis)
 
-        if vq >= oq and vt:
+        if norm_mode == "vlm_check":
+            # 严格 GB 28050 仲裁：绝不降级既有 GREEN 行；若 VLM 也通过 GREEN 或既有行缺失/非 GREEN 且 VLM 质量不低于既有行，则采纳 VLM
+            old_green = bq[0] == 1
+            vlm_green = vq[0] == 1
+            adopt_vlm = bool(vt) and (
+                (not old_green and vq >= bq)
+                or (old_green and vlm_green)
+            )
+            if adopt_vlm:
+                chosen_txt = vt
+                used_vlm_any = True
+                if re.sub(r"\s+", "", vt) != re.sub(r"\s+", "", bt):
+                    old_disp = bt if bt else "待核对"
+                    vlm_changes.append(f"{NAMES[lbl]}行由「{old_disp}」修正为「{vt}」")
+                final_rows.append({
+                    "row_label": lbl,
+                    "text": chosen_txt,
+                    "det_conf": 0.90,
+                    "rec_conf": 0.95,
+                    "source": "qwen_vl",
+                })
+            elif bt:
+                chosen_txt = bt
+                used_base_any = True
+                final_rows.append({
+                    "row_label": lbl,
+                    "text": chosen_txt,
+                    "det_conf": 0.90,
+                    "rec_conf": 0.90,
+                    "source": "local_ocr",
+                })
+            else:
+                chosen_txt = ""
+            final_readings[lbl] = chosen_txt
+            continue
+
+        # auto / local_only
+        if vq >= bq and vt:
             chosen_txt = vt
             used_vlm_any = True
             ocr_ref = ocr_rows_by_lbl.get(lbl) or {}
@@ -698,9 +860,9 @@ def extract_label_and_ingredients(
             if ocr_ref.get("bbox"):
                 row_entry["bbox"] = ocr_ref["bbox"]
             final_rows.append(row_entry)
-        elif ot:
-            chosen_txt = ot
-            used_ocr_any = True
+        elif bt:
+            chosen_txt = bt
+            used_base_any = True
             ocr_ref = dict(ocr_rows_by_lbl.get(lbl) or {"row_label": lbl, "text": chosen_txt})
             ocr_ref["text"] = chosen_txt
             ocr_ref["source"] = "local_ocr"
@@ -709,22 +871,38 @@ def extract_label_and_ingredients(
             chosen_txt = ""
         final_readings[lbl] = chosen_txt
 
-    # 融合配料表（优先保留更完整且非空的文本）
-    if vlm_ingredients and ocr_ingredients:
-        if len(vlm_ingredients) >= len(ocr_ingredients) * 0.7:
+    # 融合配料表
+    if norm_mode == "vlm_check":
+        if vlm_ingredients and (not base_ingredients or len(vlm_ingredients) >= len(base_ingredients) * 0.7):
             ingredients_text = vlm_ingredients
             used_vlm_any = True
+            if re.sub(r"\s+", "", vlm_ingredients) != re.sub(r"\s+", "", base_ingredients):
+                n_items = len(_split_top_level_ingredients(vlm_ingredients))
+                if not base_ingredients:
+                    vlm_changes.append(f"补全配料表（{n_items} 项）")
+                else:
+                    vlm_changes.append(f"优化配料表（{n_items} 项）")
+        elif base_ingredients:
+            ingredients_text = base_ingredients
+            used_base_any = True
         else:
-            ingredients_text = ocr_ingredients
-            used_ocr_any = True
-    elif vlm_ingredients:
-        ingredients_text = vlm_ingredients
-        used_vlm_any = True
-    elif ocr_ingredients:
-        ingredients_text = ocr_ingredients
-        used_ocr_any = True
+            ingredients_text = ""
     else:
-        ingredients_text = ""
+        if vlm_ingredients and base_ingredients:
+            if len(vlm_ingredients) >= len(base_ingredients) * 0.7:
+                ingredients_text = vlm_ingredients
+                used_vlm_any = True
+            else:
+                ingredients_text = base_ingredients
+                used_base_any = True
+        elif vlm_ingredients:
+            ingredients_text = vlm_ingredients
+            used_vlm_any = True
+        elif base_ingredients:
+            ingredients_text = base_ingredients
+            used_base_any = True
+        else:
+            ingredients_text = ""
 
     # 对本地试读（det_conf=None）仅在核验副本中补足置信度以便展示真实 GB 28050 状态（GREEN/YELLOW/RED），
     # 同时保留 final_rows 中原始 det_conf 字段不变。
@@ -733,13 +911,14 @@ def extract_label_and_ingredients(
         for r in final_rows
     ]
     checks = validate(val_rows, basis, {"det": 0.0, "rec": 0.0}, use_delta=True)
+    needs_vlm_check, vlm_check_reasons = _compute_vlm_check_hint(final_readings, checks, ingredients_text)
 
     # 归类来源
-    if used_vlm_any and used_ocr_any:
+    if used_vlm_any and used_base_any:
         source = "hybrid"
     elif used_vlm_any:
         source = "qwen_vl"
-    elif used_ocr_any:
+    elif used_base_any:
         source = "local_ocr"
     else:
         source = "manual"
@@ -747,14 +926,24 @@ def extract_label_and_ingredients(
     has_any_data = any(bool(v) for v in final_readings.values()) or bool(ingredients_text)
     elapsed_ms = round((perf_counter() - t0) * 1000.0, 2)
 
-    if source == "qwen_vl":
+    if norm_mode == "vlm_check":
+        if vlm_changes:
+            notice = f"VLM Check 完成（{vlm_model_used or 'VLM'}）：已更新 {len(vlm_changes)} 项（{'；'.join(vlm_changes[:3])}）。"
+        else:
+            notice = f"VLM Check 完成（{vlm_model_used or 'VLM'}）：与原读数及 GB 28050 校验一致。"
+    elif source == "qwen_vl":
         notice = f"已通过 {vlm_model_used or 'VLM'} 完成包装营养成分表与配料表视觉提取，请对照原包装核对关键数值。"
     elif source == "hybrid":
         notice = f"已融合 {vlm_model_used or 'VLM'} 与本地 RapidOCR 提取结果并按 GB 28050 择优校验。"
     elif source == "local_ocr":
-        notice = "已通过本地 RapidOCR 完成免 API 识图；如同时拍摄配料表较模糊，可配置通义千问 Qwen-VL 获得更高精度。"
+        if needs_vlm_check:
+            notice = f"已完成本地代码识图；检测到 {'、'.join(vlm_check_reasons)}，建议点击「VLM Check」进一步核验补全。"
+        else:
+            notice = "已通过本地代码 RapidOCR 完成免 API 识图且三行均通过 GB 28050 核验；如需进一步核对配料可点击「VLM Check」。"
     else:
-        if not ep["vlm_configured"] and trial_ocr is None:
+        if norm_mode == "local_only" and trial_ocr is None:
+            notice = "当前环境未启用本地 RapidOCR，请手动填写或点击「VLM Check」调用通义千问识图。"
+        elif not ep["vlm_configured"] and trial_ocr is None:
             notice = "当前未启用本地 RapidOCR 且未配置通义千问 API Key，请配置 Qwen API Key 或手动填写营养表与配料表。"
         elif vlm_error:
             notice = f"视觉提取未获取到有效营养行或配料（{vlm_error}），请重新清晰拍摄或手动补录。"
@@ -775,8 +964,11 @@ def extract_label_and_ingredients(
         "raw_ocr_lines": raw_ocr_lines,
         "checks": checks,
         "vlm_used": vlm_used,
-        "vlm_model": vlm_model_used if ep["vlm_configured"] else None,
+        "vlm_model": vlm_model_used if should_call_vlm else None,
         "vlm_error": vlm_error,
+        "needs_vlm_check": needs_vlm_check,
+        "vlm_check_reasons": vlm_check_reasons,
+        "vlm_changes": vlm_changes,
         "elapsed_ms": elapsed_ms,
         "notice": notice,
     }

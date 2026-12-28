@@ -501,6 +501,11 @@ def create_app(root=None, *, demo=False, trial_ocr=False, connect_ls=False, runt
             b64 = b64.split(",", 1)[1]
         raw = base64.b64decode(b64)
         basis_hint = str(payload.get("basis") or "auto").strip() or "auto"
+        mode = str(payload.get("mode") or "auto").strip() or "auto"
+        existing_readings = payload.get("existing_readings") if isinstance(payload.get("existing_readings"), dict) else None
+        existing_ingredients = payload.get("existing_ingredients")
+        if existing_ingredients is not None:
+            existing_ingredients = str(existing_ingredients)
         raw_cfg = payload.get("llm_config") if isinstance(payload.get("llm_config"), dict) else None
         cfg = LLMConfig.from_dict(raw_cfg) if raw_cfg else LLMConfig.from_env()
         live_ocr = runtime.current.predictor if (runtime.current and trial_ocr) else None
@@ -509,6 +514,9 @@ def create_app(root=None, *, demo=False, trial_ocr=False, connect_ls=False, runt
             llm_config=cfg,
             trial_ocr=live_ocr,
             basis_hint=basis_hint,
+            mode=mode,
+            existing_readings=existing_readings,
+            existing_ingredients=existing_ingredients,
         )
 
     @app.post("/api/agent/test-qwen")

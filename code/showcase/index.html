@@ -92,7 +92,7 @@
             <span class="entry-tag entry-tag-ai" id="tag-advisor">4-Agent · 知识库</span>
             <span class="entry-arrow">→</span>
           </div>
-          <p>上传包装图自动识表与读配料，结合 BMI/BMR 个人画像、68 条国标知识库与通义千问（Qwen）输出红绿灯判定、零食 PK 与每日饮食账本。</p>
+          <p>① 设置个人画像 → ② 单图或批量上传先跑本地代码识别，可选一键 VLM Check → ③ 4-Agent 基于配料与国标知识库给出红绿灯与行动建议。</p>
         </button>
 
         <button type="button" class="entry-card entry-card-lg" data-open="verify">
@@ -127,409 +127,241 @@
         </div>
       </div>
 
-      <!-- ==================== TOOL 1: AI NUTRITION ADVISOR ==================== -->
+      <!-- ==================== TOOL 1: AI NUTRITION ADVISOR (V2.7 MINIMAL 3-SECTION FLOW) ==================== -->
       <div class="tool-pane" id="pane-advisor" hidden>
-        <div class="advisor-hero panel">
-          <div class="advisor-hero-left">
-            <div class="advisor-kicker">4-AGENT COLLABORATIVE NUTRITION STUDIO · GB 28050 / GB 7718 / GB 2760</div>
-            <h3>AI 营养顾问：拍照自动识表 · BMI/BMR 画像 · 国标知识库 · 零食 PK &amp; 每日账本</h3>
-            <p>由「质检员 → 知识库顾问 → 账本/PK裁判 → 安全审计保安」四角色协作；支持阿里云通义千问（Qwen + Qwen-VL）、本地 RapidOCR 与离线知识库秒级推理。</p>
+        <!-- Sleek 1-Line Top Bar -->
+        <div class="adv-topbar">
+          <div class="adv-topbar-left">
+            <h2>AI 营养顾问</h2>
+            <span class="adv-step-flow">① 用户画像 → ② 传图识别 / VLM Check → ③ Agent 建议</span>
           </div>
-          <div class="advisor-hero-meta" id="adv-kb-meta">知识库加载中…</div>
+          <div class="adv-topbar-right">
+            <span class="pill GREEN" id="adv-llm-badge">离线知识库</span>
+            <button type="button" class="btn btn-sm" id="adv-toggle-api-btn">⚙ API 设置</button>
+            <button type="button" class="btn btn-sm" id="adv-toggle-kb-btn">📚 知识库</button>
+          </div>
         </div>
 
-        <div class="advisor-grid">
-          <!-- Left Column: Input Workspace -->
-          <div class="advisor-left">
-            <!-- Card 0: Photo Upload & Auto-Extract (Top of Input Workspace) -->
-            <div class="panel adv-upload-panel">
-              <div class="panel-head" style="margin-bottom:10px;">
-                <div>
-                  <h3>1. 上传包装照片自动识别</h3>
-                  <p class="sub-copy">支持拍摄/拖入零食营养成分表或配料表，自动填表并触发 4-Agent 分析</p>
-                </div>
-                <span class="pill" id="adv-extract-engine-pill" style="background:var(--surface-subtle);color:var(--ink-soft);">就绪</span>
-              </div>
-
-              <div class="adv-dropzone" id="adv-dropzone" role="button" tabindex="0">
-                <input type="file" id="adv-photo-file" accept="image/png,image/jpeg,image/webp" hidden>
-                <div class="adv-dropzone-empty" id="adv-dropzone-empty">
-                  <strong>点击或拖入「上传零食包装图（营养成分表 / 配料表）」</strong>
-                  <span>支持 JPG / PNG / WebP · 优先使用通义千问 Qwen-VL 识图，未配 Key 时自动调用本地 RapidOCR</span>
-                </div>
-                <div class="adv-dropzone-preview" id="adv-dropzone-preview" hidden>
-                  <img id="adv-photo-thumb" alt="上传零食包装预览">
-                  <div class="adv-dropzone-info">
-                    <strong id="adv-photo-name">已选择图片</strong>
-                    <span id="adv-photo-status">点击重新识图或更换图片</span>
-                    <div class="inline-bar" style="margin-top:6px;">
-                      <button type="button" class="btn btn-sm btn-ai-primary" id="adv-reextract-btn">重新识图</button>
-                      <button type="button" class="btn btn-sm" id="adv-change-photo-btn">更换图片</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="adv-upload-foot">
-                <label class="adv-check-inline" style="padding:0;">
-                  <input type="checkbox" id="adv-auto-analyze" checked> 识图后立即启动 4-Agent 分析
-                </label>
-                <span id="adv-extract-status" class="sub-copy" style="margin-top:0;"></span>
-              </div>
+        <!-- Collapsible Drawer 1: Qwen / Custom API Settings (Hidden by Default) -->
+        <div class="panel adv-drawer" id="adv-api-drawer" hidden>
+          <div class="panel-head" style="margin-bottom:10px;">
+            <div>
+              <h3>模型与 VLM Check 接口设置</h3>
+              <p class="sub-copy">填一次阿里云通义千问 DashScope Key，同时驱动 VLM Check 复核、4-Agent 建议与「标签核对」Qwen-VL 外援；仅内存保存绝不落盘</p>
             </div>
-
-            <!-- Card 1: Streamlined Biometric User Profile -->
-            <div class="panel">
-              <div class="panel-head" style="margin-bottom:10px;">
-                <div>
-                  <h3>2. 简约个人画像</h3>
-                  <p class="sub-copy">按性别、年龄、身高、体重自动核算 BMI / BMR 与个体化每日营养上限</p>
-                </div>
-              </div>
-
-              <div class="bio-grid">
-                <label class="field">
-                  <span>性别</span>
-                  <select id="adv-gender">
-                    <option value="male" selected>男</option>
-                    <option value="female">女</option>
-                    <option value="unspecified">保密</option>
-                  </select>
-                </label>
-                <label class="field">
-                  <span>年龄（岁）</span>
-                  <input type="number" id="adv-age" value="22" min="3" max="120" step="1">
-                </label>
-                <label class="field">
-                  <span>身高（cm）</span>
-                  <input type="number" id="adv-height" value="172" min="60" max="240" step="0.5">
-                </label>
-                <label class="field">
-                  <span>体重（kg）</span>
-                  <input type="number" id="adv-weight" value="65" min="10" max="250" step="0.5">
-                </label>
-              </div>
-
-              <div class="bio-live-badge" id="adv-bio-live">BMI 22.0（正常） · 每日建议热量 ≈ 9150 kJ · 蛋白 65 g · 控钠 ≤ 2000 mg</div>
-
-              <div class="adv-subblock" style="margin-top:10px;padding-top:10px;">
-                <div class="adv-label-row">
-                  <span>核心饮食目标（5 选 1）</span>
-                </div>
-                <div class="profile-pills" id="adv-profile-pills"></div>
-              </div>
-
-              <div class="adv-subblock">
-                <div class="adv-label-row">
-                  <span>过敏原红线（任一命中立即强制红灯拦截）</span>
-                  <button type="button" class="btn-link" id="adv-clear-allergens">清空</button>
-                </div>
-                <div class="chips allergen-chips" id="adv-allergens"></div>
-              </div>
-
-              <label class="field" style="margin-top:10px;">
-                <span>补充偏好或当前场景（可选）</span>
-                <input type="text" id="adv-custom-note" maxlength="160" placeholder="例如：正在减脂，晚上加餐想少摄入钠">
+            <button type="button" class="btn btn-sm" id="adv-close-api-btn">收起</button>
+          </div>
+          <div class="form-grid">
+            <div class="adv-row-2">
+              <label class="field">
+                <span>引擎模式</span>
+                <select id="adv-llm-provider">
+                  <option value="offline" selected>离线知识库引擎（免 Key 秒出）</option>
+                  <option value="qwen">阿里云通义千问（Qwen + Qwen-VL）</option>
+                  <option value="custom">本地小模型 / 自定义 OpenAI 兼容（Ollama / CloudStudio）</option>
+                </select>
               </label>
             </div>
 
-            <!-- Card 2: Snack Nutrition Table + Ingredients -->
-            <div class="panel">
-              <div class="panel-head" style="margin-bottom:10px;">
-                <div>
-                  <h3>3. 零食营养表与配料表</h3>
-                  <p class="sub-copy">由上方拍照识图自动填充，或点击下方 6 款演示样例快速体验</p>
-                </div>
-              </div>
-
-              <div class="adv-label-row" style="margin-bottom:6px;">
-                <span>一键试吃样例（含真实营养表 + 完整中文配料表）</span>
-              </div>
-              <div class="snack-preset-chips" id="adv-snack-chips"></div>
-
-              <div class="form-grid" style="margin-top:12px;">
-                <div class="adv-row-2">
-                  <label class="field" style="flex:1.4;">
-                    <span>零食名称</span>
-                    <input type="text" id="adv-snack-name" value="麻辣面筋辣条" maxlength="80">
-                  </label>
-                  <label class="field" style="flex:1;">
-                    <span>表头计量基准</span>
-                    <select id="adv-basis">
-                      <option value="100g">每 100 g</option>
-                      <option value="100mL">每 100 mL</option>
-                      <option value="serving">每份</option>
-                    </select>
-                  </label>
-                </div>
-
-                <div class="adv-row-3">
-                  <label class="field" id="adv-serving-wrap" hidden>
-                    <span>每份含量</span>
-                    <input type="number" id="adv-serving-size" value="250" min="0.01" step="any">
-                  </label>
-                  <label class="field" id="adv-serving-unit-wrap" hidden>
-                    <span>每份单位</span>
-                    <select id="adv-serving-unit">
-                      <option value="g">g</option>
-                      <option value="mL">mL</option>
-                    </select>
-                  </label>
-                  <label class="field">
-                    <span>本次计划食用量（<span id="adv-portion-unit">g</span>）</span>
-                    <input type="number" id="adv-portion" value="60" min="0.01" max="100000" step="any">
-                  </label>
-                  <label class="adv-check-inline">
-                    <input type="checkbox" id="adv-solid" checked> 固体食品
-                  </label>
-                </div>
-
-                <div class="adv-nutrition-inputs">
-                  <label class="field">
-                    <span>能量行</span>
-                    <input type="text" id="adv-energy" value="能量 1680 kJ 20%">
-                  </label>
-                  <label class="field">
-                    <span>蛋白质行</span>
-                    <input type="text" id="adv-protein" value="蛋白质 8.4 g 14%">
-                  </label>
-                  <label class="field">
-                    <span>钠行</span>
-                    <input type="text" id="adv-sodium" value="钠 2480 mg 124%">
-                  </label>
-                </div>
-
+            <div id="adv-qwen-fields" class="form-grid" hidden>
+              <div class="adv-row-3">
                 <label class="field">
-                  <span>包装配料表（按包装顺序列出，支持顿号 / 逗号 / 换行分隔）</span>
-                  <textarea id="adv-ingredients" rows="4" placeholder="粘贴或输入包装配料表，例如：小麦粉、植物油、白砂糖、食用盐、谷氨酸钠、柠檬黄..."></textarea>
-                </label>
-              </div>
-            </div>
-
-            <!-- Card 3: First-Class Alibaba Cloud Qwen (DashScope) One-Click Config -->
-            <details class="panel adv-config-details" id="adv-config-details">
-              <summary class="adv-config-summary">
-                <div>
-                  <strong>4. 阿里云通义千问（Qwen + Qwen-VL）一键接入</strong>
-                  <span class="sub-copy" style="display:block;">单 Key 同时驱动 4-Agent 分析、拍照识图与「标签核对」Qwen-VL 外援复核</span>
-                </div>
-                <span class="pill GREEN" id="adv-llm-badge">离线知识库引擎</span>
-              </summary>
-
-              <div class="form-grid" style="margin-top:12px;">
-                <label class="field">
-                  <span>推理引擎模式</span>
-                  <select id="adv-llm-provider">
-                    <option value="offline" selected>离线知识库引擎（免 Key 秒出）</option>
-                    <option value="qwen">阿里云通义千问（Qwen + Qwen-VL API）</option>
-                    <option value="custom">本地小模型 / 自定义 OpenAI 兼容（Ollama / CloudStudio）</option>
+                  <span>对话模型（LLM）</span>
+                  <select id="adv-qwen-model">
+                    <option value="qwen-plus" selected>qwen-plus</option>
+                    <option value="qwen-max">qwen-max</option>
+                    <option value="qwen-turbo">qwen-turbo</option>
                   </select>
                 </label>
-
-                <!-- Alibaba Cloud Qwen DashScope Panel -->
-                <div id="adv-qwen-fields" class="form-grid" hidden>
-                  <div class="adv-row-2">
-                    <label class="field">
-                      <span>对话模型（LLM）</span>
-                      <select id="adv-qwen-model">
-                        <option value="qwen-plus" selected>qwen-plus（推荐均衡）</option>
-                        <option value="qwen-max">qwen-max（旗舰深度）</option>
-                        <option value="qwen-turbo">qwen-turbo（极速低延迟）</option>
-                      </select>
-                    </label>
-                    <label class="field">
-                      <span>视觉识图模型（VLM）</span>
-                      <select id="adv-qwen-vlm-model">
-                        <option value="qwen-vl-max" selected>qwen-vl-max（推荐高精识表）</option>
-                        <option value="qwen-vl-plus">qwen-vl-plus（高性价比）</option>
-                        <option value="qwen2.5-vl-72b-instruct">qwen2.5-vl-72b-instruct</option>
-                      </select>
-                    </label>
-                  </div>
-
-                  <label class="field">
-                    <span>阿里云百炼 DashScope API Key（单 Key 复用，仅内存保存绝不落盘）</span>
-                    <input type="password" id="adv-qwen-key" autocomplete="off" placeholder="sk-...">
-                  </label>
-
-                  <div class="qwen-hint-row">
-                    <span>接口已预设为 <code>https://dashscope.aliyuncs.com/compatible-mode/v1</code> · 申请入口：阿里云百炼 DashScope API Key</span>
-                    <button type="button" class="btn btn-sm btn-ai" id="adv-test-qwen-btn">测试连通性</button>
-                  </div>
-                </div>
-
-                <!-- Custom OpenAI-Compatible / Local Ollama Panel -->
-                <div id="adv-custom-fields" class="form-grid" hidden>
-                  <div class="adv-row-2">
-                    <label class="field">
-                      <span>Base URL</span>
-                      <input type="text" id="adv-custom-url" placeholder="http://127.0.0.1:11434/v1">
-                    </label>
-                    <label class="field">
-                      <span>文本 Model</span>
-                      <input type="text" id="adv-custom-model" placeholder="qwen2.5:7b">
-                    </label>
-                  </div>
-                  <div class="adv-row-2">
-                    <label class="field">
-                      <span>VLM 识图 Model（可选，留空同上）</span>
-                      <input type="text" id="adv-custom-vlm-model" placeholder="qwen2.5vl:7b">
-                    </label>
-                    <label class="field">
-                      <span>API Key（本地 Ollama 可留空，仅内存保存）</span>
-                      <input type="password" id="adv-custom-key" autocomplete="off" placeholder="sk-...">
-                    </label>
-                  </div>
-                  <div class="qwen-hint-row">
-                    <span>支持 Ollama / vLLM / DeepSeek / 任意 OpenAI 兼容服务</span>
-                    <button type="button" class="btn btn-sm" id="adv-test-custom-btn">测试连通性</button>
-                  </div>
-                </div>
-
-                <div id="adv-conn-out" hidden></div>
+                <label class="field">
+                  <span>识图复核模型（VLM Check）</span>
+                  <select id="adv-qwen-vlm-model">
+                    <option value="qwen-vl-max" selected>qwen-vl-max</option>
+                    <option value="qwen-vl-plus">qwen-vl-plus</option>
+                    <option value="qwen2.5-vl-72b-instruct">qwen2.5-vl-72b-instruct</option>
+                  </select>
+                </label>
+                <label class="field" style="flex:1.5;">
+                  <span>DashScope API Key（单 Key 复用）</span>
+                  <input type="password" id="adv-qwen-key" autocomplete="off" placeholder="sk-...">
+                </label>
               </div>
-            </details>
-
-            <!-- Action CTA Bar -->
-            <div class="adv-cta-bar">
-              <button type="button" class="btn btn-ai-primary adv-cta-main" id="adv-run-btn">
-                启动 4-Agent 联合分析
-              </button>
-              <button type="button" class="btn" id="adv-add-pk-btn">加入零食 PK</button>
-              <button type="button" class="btn" id="adv-add-ledger-btn">记入今日饮食账本</button>
-            </div>
-          </div>
-
-          <!-- Right Column: 4-Agent Collaborative Output -->
-          <div class="advisor-right">
-            <!-- 1. 4-Agent Pipeline Strip -->
-            <div class="panel">
-              <div class="panel-head" style="margin-bottom:10px;">
-                <h3>4-Agent 协作流水线</h3>
-                <span class="pill" id="adv-engine-pill" style="background:var(--surface-subtle);color:var(--ink-soft);">待启动</span>
-              </div>
-              <div class="agent-pipeline" id="adv-pipeline">
-                <div class="agent-step idle">
-                  <div class="agent-step-head"><span>1. 质检员</span><span class="agent-ms">—</span></div>
-                  <p>GB 28050 校验与异常侦测</p>
-                </div>
-                <div class="agent-step idle">
-                  <div class="agent-step-head"><span>2. 知识库顾问</span><span class="agent-ms">—</span></div>
-                  <p>配料透视、BMI/BMR 画像匹配与体感换算</p>
-                </div>
-                <div class="agent-step idle">
-                  <div class="agent-step-head"><span>3. 账本/PK裁判</span><span class="agent-ms">—</span></div>
-                  <p>每日限额占比核算与 PK 预评估</p>
-                </div>
-                <div class="agent-step idle">
-                  <div class="agent-step-head"><span>4. 安全审计保安</span><span class="agent-ms">—</span></div>
-                  <p>防幻觉核验与过敏原红线拦截</p>
-                </div>
+              <div class="qwen-hint-row">
+                <span>默认接口：<code>https://dashscope.aliyuncs.com/compatible-mode/v1</code></span>
+                <button type="button" class="btn btn-sm btn-ai" id="adv-test-qwen-btn">测试连通性</button>
               </div>
             </div>
 
-            <!-- 2. Traffic Light Verdict & Everyday Equivalents -->
-            <div class="panel" id="adv-verdict-card">
-              <div class="adv-empty-state">
-                <strong>上传零食包装图或点击左侧试吃样例，启动 4-Agent 联合分析</strong>
-                <p>系统将依次执行 GB 28050 数值质检、国标知识库 RAG 检索、BMI/BMR 个体化限额评估、配料表降序风险解析、生活化体感换算与过敏原红线安全审计。</p>
+            <div id="adv-custom-fields" class="form-grid" hidden>
+              <div class="adv-row-2">
+                <label class="field">
+                  <span>Base URL</span>
+                  <input type="text" id="adv-custom-url" placeholder="http://127.0.0.1:11434/v1">
+                </label>
+                <label class="field">
+                  <span>文本 Model</span>
+                  <input type="text" id="adv-custom-model" placeholder="qwen2.5:7b">
+                </label>
+              </div>
+              <div class="adv-row-2">
+                <label class="field">
+                  <span>VLM Check Model（可选）</span>
+                  <input type="text" id="adv-custom-vlm-model" placeholder="qwen2.5vl:7b">
+                </label>
+                <label class="field">
+                  <span>API Key（本地可留空）</span>
+                  <input type="password" id="adv-custom-key" autocomplete="off" placeholder="sk-...">
+                </label>
+              </div>
+              <div class="qwen-hint-row">
+                <span>支持 Ollama / vLLM / DeepSeek / 任意 OpenAI 兼容服务</span>
+                <button type="button" class="btn btn-sm" id="adv-test-custom-btn">测试连通性</button>
               </div>
             </div>
-
-            <!-- 3. Ingredient Breakdown & Allergen Redline -->
-            <div class="panel" id="adv-ingredients-card" hidden></div>
-
-            <!-- 4. KB Citations + Live Interactive KB Search -->
-            <div class="panel" id="adv-kb-card">
-              <div class="panel-head" style="margin-bottom:10px;">
-                <div>
-                  <h3>知识库溯源引用（RAG Citations）与现场检索</h3>
-                  <p class="sub-copy">直查 GB 28050 / GB 7718 / GB 2760 /《中国居民膳食指南（2022）》权威条款</p>
-                </div>
-              </div>
-              <div id="adv-kb-citations"></div>
-
-              <div class="kb-search-block">
-                <div class="inline-bar">
-                  <input type="text" id="adv-kb-query" class="kb-search-input" placeholder="现场输入关键词检索知识库，例如：钠、植脂末、阿斯巴甜、配料顺序、花生过敏…">
-                  <button type="button" class="btn btn-primary btn-sm" id="adv-kb-search-btn">检索知识库</button>
-                </div>
-                <div class="kb-quick-tags" id="adv-kb-quick-tags">
-                  <button type="button" class="kb-tag-btn" data-kbq="高钠 控盐">高钠与控盐</button>
-                  <button type="button" class="kb-tag-btn" data-kbq="植脂末 反式脂肪酸">植脂末/反式脂肪</button>
-                  <button type="button" class="kb-tag-btn" data-kbq="配料 降序 GB 7718">配料表降序规则</button>
-                  <button type="button" class="kb-tag-btn" data-kbq="甜蜜素 柠檬黄 谷氨酸钠">常见添加剂</button>
-                  <button type="button" class="kb-tag-btn" data-kbq="花生 牛奶 过敏原">八大致敏原</button>
-                </div>
-                <div id="adv-kb-search-results"></div>
-              </div>
-            </div>
-
-            <!-- 5. Safety Auditor Receipt -->
-            <div class="panel" id="adv-audit-card" hidden></div>
+            <div id="adv-conn-out" hidden></div>
           </div>
         </div>
 
-        <!-- Bottom Full-Width Dual Section: Snack PK Arena + Daily Intake Ledger -->
-        <div class="advisor-bottom-grid">
-          <!-- Left: Snack PK Arena -->
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <h3>两款零食 PK 裁判台</h3>
-                <p class="sub-copy">结合当前个人画像，按热量控制、蛋白质供给、控钠表现、配料纯净度四维裁决</p>
-              </div>
-              <div class="inline-bar">
-                <button type="button" class="btn btn-sm" id="pk-demo-btn">一键演示：辣条 vs 鸡胸肉</button>
-                <button type="button" class="btn btn-primary btn-sm" id="pk-run-btn">开始 PK 裁决</button>
-              </div>
+        <!-- Collapsible Drawer 2: Live KB Search (Hidden by Default) -->
+        <div class="panel adv-drawer" id="adv-kb-drawer" hidden>
+          <div class="panel-head" style="margin-bottom:10px;">
+            <div>
+              <h3>国标与膳食知识库检索</h3>
+              <p class="sub-copy" id="adv-kb-meta">GB 28050 / GB 7718 / GB 2760 /《中国居民膳食指南（2022）》</p>
             </div>
-
-            <div class="pk-slots">
-              <div class="pk-slot-card">
-                <div class="pk-slot-head">
-                  <span class="pk-badge pk-a">零食 A</span>
-                  <select id="pk-preset-a" class="pk-select"></select>
-                  <button type="button" class="btn btn-sm" id="pk-use-current-a">用当前零食</button>
-                </div>
-                <div id="pk-preview-a" class="pk-preview"></div>
-              </div>
-
-              <div class="pk-vs">VS</div>
-
-              <div class="pk-slot-card">
-                <div class="pk-slot-head">
-                  <span class="pk-badge pk-b">零食 B</span>
-                  <select id="pk-preset-b" class="pk-select"></select>
-                  <button type="button" class="btn btn-sm" id="pk-use-current-b">用当前零食</button>
-                </div>
-                <div id="pk-preview-b" class="pk-preview"></div>
-              </div>
-            </div>
-
-            <div id="pk-result" class="pk-result-area">
-              <p class="sub-copy">选好 A / B 两款零食后点击「开始 PK 裁决」，或点击「一键演示」立即体验。</p>
-            </div>
+            <button type="button" class="btn btn-sm" id="adv-close-kb-btn">收起</button>
           </div>
-
-          <!-- Right: Daily Intake Ledger -->
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <h3>今日饮食累计账本</h3>
-                <p class="sub-copy" id="ledger-subtitle">按当前个人画像的每日推荐限额实时累计（SQLite 持久化）</p>
-              </div>
-              <div class="inline-bar">
-                <button type="button" class="btn btn-sm" id="ledger-refresh-btn">刷新</button>
-                <button type="button" class="btn btn-sm" id="ledger-clear-btn">清空今日</button>
-              </div>
-            </div>
-
-            <div id="ledger-alerts"></div>
-            <div id="ledger-bars" class="ledger-bars"></div>
-            <div id="ledger-entries" class="ledger-entries"></div>
+          <div class="inline-bar">
+            <input type="text" id="adv-kb-query" class="kb-search-input" placeholder="输入关键词检索，如：钠、植脂末、阿斯巴甜、配料顺序、花生过敏…">
+            <button type="button" class="btn btn-primary btn-sm" id="adv-kb-search-btn">检索</button>
           </div>
+          <div class="kb-quick-tags" id="adv-kb-quick-tags">
+            <button type="button" class="kb-tag-btn" data-kbq="高钠 控盐">高钠与控盐</button>
+            <button type="button" class="kb-tag-btn" data-kbq="植脂末 反式脂肪酸">植脂末/反式脂肪</button>
+            <button type="button" class="kb-tag-btn" data-kbq="配料 降序 GB 7718">配料降序规则</button>
+            <button type="button" class="kb-tag-btn" data-kbq="甜蜜素 柠檬黄 谷氨酸钠">常见添加剂</button>
+            <button type="button" class="kb-tag-btn" data-kbq="花生 牛奶 过敏原">八大致敏原</button>
+          </div>
+          <div id="adv-kb-search-results"></div>
         </div>
+
+        <!-- ==================== SECTION 1: USER PROFILE (Full-Width, Minimal) ==================== -->
+        <section class="panel adv-section" id="adv-sec-profile">
+          <div class="adv-sec-head">
+            <div class="adv-sec-title">
+              <span class="adv-step-num">1</span>
+              <h3>用户画像</h3>
+            </div>
+            <div class="bio-live-pill" id="adv-bio-live">BMI 22.0 正常 · 热量 7800 kJ · 蛋白 78 g · 钠 ≤1800 mg</div>
+          </div>
+
+          <div class="profile-row-1">
+            <label class="field">
+              <span>性别</span>
+              <select id="adv-gender">
+                <option value="male" selected>男</option>
+                <option value="female">女</option>
+                <option value="unspecified">保密</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>年龄 (岁)</span>
+              <input type="number" id="adv-age" value="22" min="3" max="120" step="1">
+            </label>
+            <label class="field">
+              <span>身高 (cm)</span>
+              <input type="number" id="adv-height" value="172" min="60" max="240" step="0.5">
+            </label>
+            <label class="field">
+              <span>体重 (kg)</span>
+              <input type="number" id="adv-weight" value="65" min="10" max="250" step="0.5">
+            </label>
+            <div class="field profile-goal-field">
+              <span>饮食目标</span>
+              <div class="profile-pills" id="adv-profile-pills"></div>
+            </div>
+          </div>
+
+          <div class="profile-row-2">
+            <div class="profile-allergen-inline">
+              <span class="inline-field-label">过敏原</span>
+              <div class="chips allergen-chips" id="adv-allergens"></div>
+            </div>
+            <input type="text" id="adv-custom-note" class="profile-note-input" maxlength="140" placeholder="补充说明（可选），如：晚上加餐想控钠">
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 2: IMAGE UPLOAD -> LOCAL OCR -> OPTIONAL VLM CHECK ==================== -->
+        <section class="panel adv-section" id="adv-sec-ocr">
+          <div class="adv-sec-head">
+            <div class="adv-sec-title">
+              <span class="adv-step-num">2</span>
+              <h3>上传图片 · 本地代码识别 · 可选 VLM Check</h3>
+            </div>
+            <div class="inline-bar">
+              <button type="button" class="btn btn-sm" id="adv-load-sample-img-btn">载入示例图</button>
+              <select id="adv-preset-select" class="adv-preset-select" title="无照片时可一键填入演示零食">
+                <option value="">填入演示文字样例…</option>
+              </select>
+              <button type="button" class="btn btn-sm" id="adv-clear-items-btn" hidden>清空列表</button>
+            </div>
+          </div>
+
+          <!-- Compact Multi-Image Upload Dropzone -->
+          <div class="adv-dropzone" id="adv-dropzone" role="button" tabindex="0">
+            <input type="file" id="adv-img-input" accept="image/png,image/jpeg,image/webp" multiple hidden>
+            <div class="adv-dropzone-empty">
+              <strong>点击或拖入 1 张或多张食品包装图（支持批量上传）</strong>
+              <span>自动先跑本地代码识别（RapidOCR + GB 28050 校验），识别完成后可按需对单张或全部图片点击「VLM Check」二次复核</span>
+            </div>
+          </div>
+
+          <!-- Batch Action Bar (Shown when >= 2 cards exist) -->
+          <div class="batch-bar" id="adv-batch-bar" hidden>
+            <div class="inline-bar">
+              <span class="batch-count" id="adv-batch-count">共 0 项</span>
+              <label class="batch-radio"><input type="radio" name="adv-batch-mode" value="batch" checked> 批量独立分析并对比</label>
+              <label class="batch-radio"><input type="radio" name="adv-batch-mode" value="merge"> 合并为同一零食（如营养表+配料表两张图）</label>
+            </div>
+            <button type="button" class="btn btn-sm btn-amber" id="adv-vlm-all-btn">✨ 全部执行 VLM Check</button>
+          </div>
+
+          <!-- Recognized Image / Snack Cards List -->
+          <div class="ocr-card-list" id="adv-items-list"></div>
+        </section>
+
+        <!-- ==================== SECTION 3: AGENT NUTRITION & INGREDIENT ADVICE ==================== -->
+        <section class="panel adv-section" id="adv-sec-advice">
+          <div class="adv-sec-head">
+            <div class="adv-sec-title">
+              <span class="adv-step-num">3</span>
+              <h3>Agent 配料与营养建议</h3>
+            </div>
+            <div class="inline-bar">
+              <span class="pill" id="adv-engine-pill" style="background:var(--surface-subtle);color:var(--ink-soft);">待生成</span>
+              <button type="button" class="btn btn-ai-primary" id="adv-run-btn">🚀 生成 Agent 营养与配料建议</button>
+            </div>
+          </div>
+
+          <!-- Sleek 1-Line 4-Agent Status Strip -->
+          <div class="agent-strip-mini" id="adv-pipeline">
+            <span class="agent-pill idle">1. 质检员</span>
+            <span class="agent-arrow">→</span>
+            <span class="agent-pill idle">2. 知识库顾问</span>
+            <span class="agent-arrow">→</span>
+            <span class="agent-pill idle">3. 对比/账本</span>
+            <span class="agent-arrow">→</span>
+            <span class="agent-pill idle">4. 安全保安</span>
+          </div>
+
+          <!-- Main Advice Output -->
+          <div id="adv-result-stage">
+            <div class="adv-empty-state">
+              <strong>上传图片完成代码识别（可选 VLM Check），点击右上角「生成 Agent 营养与配料建议」</strong>
+              <p>单图输出完整红绿灯判定、体感换算、配料逐项风险与个体化建议；批量多图自动对比排序并选出最适合当前画像的零食。</p>
+            </div>
+          </div>
+        </section>
       </div>
 
       <!-- ==================== TOOL 2: LABEL VERIFY & FEEDBACK LOOP ==================== -->

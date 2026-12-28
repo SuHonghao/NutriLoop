@@ -296,3 +296,120 @@ def test_qwen_connection_success_and_error_redacts_api_key(monkeypatch):
     no_key = check_qwen_connection({"provider": "qwen", "api_key": ""})
     assert no_key["ok"] is False
     assert "API Key" in no_key["message"]
+
+
+# ---------------------------------------------------------------------------
+# 4. V2.7 mode="local_only" and mode="vlm_check"
+# ---------------------------------------------------------------------------
+
+def test_extract_local_only_never_calls_vlm_even_when_dashscope_key_set(monkeypatch):
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "sk-live-should-not-be-called")
+    vlm_called = {"count": 0}
+
+    def _forbid_urlopen(*args, **kwargs):
+        vlm_called["count"] += 1
+        raise AssertionError("VLM must NOT be called in mode='local_only'")
+
+    monkeypatch.setattr("core.label_extractor.url_request.urlopen", _forbid_urlopen)
+
+    # Case A: missing sodium_row + empty ingredients -> needs_vlm_check=True with reasons
+    fake_partial = _FakeTrialOCR(
+        rows=[
+            {"row_label": "energy_row", "text": "能量 1680千焦 20%", "bbox": [10, 100, 300, 130], "det_conf": None, "rec_conf": 0.96},
+            {"row_label": "protein_row", "text": "蛋白质 7.2克 12%", "bbox": [10, 140, 300, 170], "det_conf": None, "rec_conf": 0.95},
+        ],
+        raw_lines=["营养成分表", "每100g NRV%"],
+    )
+    res_partial = extract_label_and_ingredients(
+        _sample_png_bytes(),
+        llm_config={"provider": "qwen", "api_key": "sk-explicit-key"},
+        trial_ocr=fake_partial,
+        mode="local_only",
+    )
+    assert vlm_called["count"] == 0
+    assert res_partial["ok"] is True
+    assert res_partial["source"] == "local_ocr"
+    assert res_partial["vlm_used"] is False
+    assert res_partial["needs_vlm_check"] is True
+    assert any("钠" in r for r in res_partial["vlm_check_reasons"])
+    assert any("配料表" in r for r in res_partial["vlm_check_reasons"])
+    assert res_partial["vlm_changes"] == []
+
+    # Case B: all 3 rows GREEN + ingredients present -> needs_vlm_check=False
+    fake_full = _FakeTrialOCR(
+        rows=[
+            {"row_label": "energy_row", "text": "能量 1680千焦 20%", "bbox": [10, 100, 300, 130], "det_conf": None, "rec_conf": 0.96},
+            {"row_label": "protein_row", "text": "蛋白质 7.2克 12%", "bbox": [10, 140, 300, 170], "det_conf": None, "rec_conf": 0.95},
+            {"row_label": "sodium_row", "text": "钠 680毫克 34%", "bbox": [10, 180, 300, 210], "det_conf": None, "rec_conf": 0.94},
+        ],
+        raw_lines=["配料表：小麦粉、植物油、食用盐", "营养成分表", "每100g NRV%"],
+    )
+    res_full = extract_label_and_ingredients(
+        _sample_png_bytes(),
+        llm_config={"provider": "qwen", "api_key": "sk-explicit-key"},
+        trial_ocr=fake_full,
+        mode="local_only",
+    )
+    assert vlm_called["count"] == 0
+    assert res_full["needs_vlm_check"] is False
+    assert res_full["vlm_check_reasons"] == []
+    assert res_full["vlm_changes"] == []
+
+
+def test_extract_vlm_check_upgrades_broken_rows_protects_green_and_handles_unconfigured(monkeypatch):
+    # 1. Unconfigured VLM -> ok=False with explicit Chinese message & preserves existing readings
+    monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
+    monkeypatch.delenv("NUTRILOOP_VLM_BASE_URL", raising=False)
+    unconf = extract_label_and_ingredients(
+        _sample_png_bytes(),
+        llm_config={"provider": "offline"},
+        mode="vlm_check",
+        existing_readings={"energy_row": "能量 1680千焦 20%"},
+        existing_ingredients="小麦粉、食用盐",
+    )
+    assert unconf["ok"] is False
+    assert "请先配置阿里云通义千问 API Key 或环境变量 DASHSCOPE_API_KEY" in (unconf["vlm_error"] or "")
+    assert unconf["readings"]["energy_row"] == "能量 1680千焦 20%"
+    assert unconf["ingredients_text"] == "小麦粉、食用盐"
+    assert unconf["vlm_changes"] == []
+
+    # 2. Configured VLM: rescues missing sodium_row + adds ingredients, but CANNOT degrade existing GREEN energy_row!
+    def _fake_urlopen(req, timeout=30):
+        return _MockHTTPResponse({
+            "choices": [{
+                "message": {
+                    "content": json.dumps({
+                        "snack_name": "香脆苏打饼干",
+                        "basis": "100g",
+                        "energy_row": "能量 1680千焦 99%",  # invalid NRV delta -> MUST NOT overwrite existing GREEN!
+                        "protein_row": "蛋白质 7.2克 12%",
+                        "sodium_row": "钠 680毫克 34%",    # rescues missing row!
+                        "ingredients_text": "小麦粉、植物油、白砂糖、食用盐、碳酸氢钠、酵母",
+                    })
+                }
+            }]
+        })
+
+    monkeypatch.setattr("core.label_extractor.url_request.urlopen", _fake_urlopen)
+    res = extract_label_and_ingredients(
+        _sample_png_bytes(),
+        llm_config={"provider": "qwen", "api_key": "sk-vlm-check"},
+        mode="vlm_check",
+        existing_readings={
+            "energy_row": "能量 1680千焦 20%",   # GREEN -> protected!
+            "protein_row": "蛋白质 7.2克 12%",  # GREEN -> unchanged
+            "sodium_row": "",                   # missing -> rescued!
+        },
+        existing_ingredients="",
+    )
+    assert res["ok"] is True
+    assert res["vlm_used"] is True
+    assert res["source"] == "hybrid"  # energy_row kept from local_ocr, sodium_row + ingredients from qwen_vl
+    assert res["readings"]["energy_row"] == "能量 1680千焦 20%"
+    assert res["readings"]["sodium_row"] == "钠 680毫克 34%"
+    assert res["ingredients_text"] == "小麦粉、植物油、白砂糖、食用盐、碳酸氢钠、酵母"
+    assert res["needs_vlm_check"] is False
+    assert res["vlm_check_reasons"] == []
+    assert any("钠行" in c and "钠 680毫克 34%" in c for c in res["vlm_changes"])
+    assert any("补全配料表" in c and "6 项" in c for c in res["vlm_changes"])
+
