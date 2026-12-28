@@ -53,4 +53,5 @@
 - [`v2_weights_sha256.csv`](v2_weights_sha256.csv)：V2 三套核心训练权重体积与 SHA-256 指纹表；
 - [`fig_v2_evolution.png`](fig_v2_evolution.png) / [`.svg`](fig_v2_evolution.svg)：全周期准确率演进图（`16.67% → 52.08% → 95.14%`）；
 - [`fig_v2_conditions_products.png`](fig_v2_conditions_products.png) / [`.svg`](fig_v2_conditions_products.svg)：四大实拍场景与 12 款未见商品突破对比图；
-- [`fig_v2_errors.png`](fig_v2_errors.png) / [`.svg`](fig_v2_errors.svg)：五大类错因清零演进图。
+- [`fig_v2_errors.png`](fig_v2_errors.png) / [`.svg`](fig_v2_errors.svg)：五大类错因清零演进图；
+- **[GitHub Release `v2.0-dataset`](https://github.com/SuHonghao/NutriLoop/releases/tag/v2.0-dataset)**：完整 V2 三阶段训练集（`dataset_v2_compact.tar`，493 MB）、实拍锁定测试集（`NL-locked_test.zip`，57 MB）、公开验证集（`val_fixed_imgs.tar.gz`，11 MB）与扫库提纯清单下载归档。

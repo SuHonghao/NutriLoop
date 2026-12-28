@@ -15,7 +15,7 @@
 - **[系统架构与全流程实施指南](docs/NutriLoop_实施指南与全流程方案.md)**
 - **[AI 协作清单（按大作业提交规范整理）](docs/AI协作清单.md)**
 - **[报告撰写与现场答辩演示手册](docs/report_handoff.md)**
-- **[GitHub Release 全套权重与交接包 (`final-r1-r3-20261225`)](https://github.com/SuHonghao/NutriLoop/releases/tag/final-r1-r3-20261225)** · [初始数据基线 (`handoff-r1-20261224`)](https://github.com/SuHonghao/NutriLoop/releases/tag/handoff-r1-20261224)
+- **[GitHub Release V2 数据集资产包 (`v2.0-dataset`)](https://github.com/SuHonghao/NutriLoop/releases/tag/v2.0-dataset)** · [全套权重与交接包 (`final-r1-r3-20261225`)](https://github.com/SuHonghao/NutriLoop/releases/tag/final-r1-r3-20261225) · [初始数据基线 (`handoff-r1-20261224`)](https://github.com/SuHonghao/NutriLoop/releases/tag/handoff-r1-20261224)
 
 ---
 
@@ -94,6 +94,28 @@ NutriLoop/
 | `R2` 候选池 | 40 | 各 20 | 64 图 / 192 行 | 交集 10 张 → 去重精标 30 张 |
 | `R3` 候选池 | 40 | 各 20 | 84 图 / 252 行 | 交集 8 张 → 去重精标 32 张 |
 | `locked_test` 锁定测试 | 48 | 0 | — | 12 款实拍商品 × 4 条件（144 行），仅用于终局统一评测 |
+
+### 数据集二进制资产下载（GitHub Releases [`v2.0-dataset`](https://github.com/SuHonghao/NutriLoop/releases/tag/v2.0-dataset)）
+
+为避免大体积原图污染 Git 历史，仓库内仅保留元数据、标注真值与 SHA-256 清单（`data_assets/`），完整训练与实拍评测图片包已统一归档至 **[GitHub Release `v2.0-dataset`](https://github.com/SuHonghao/NutriLoop/releases/tag/v2.0-dataset)**：
+
+- `dataset_v2_compact.tar.part00` ~ `part10`（共 493 MB）：V2 三阶段精简训练集（333 张 NRV 零冲突纯国标真图 + 2,000 张真背景难例合成图）；
+- `NL-locked_test.zip.part00` ~ `part01`（共 57 MB）：48 张实拍锁定测试集原图（144 行严格评测基准）；
+- `val_fixed_imgs.tar.gz`（11 MB）：6 张固定公开验证集原图；
+- `v2_metadata_manifests.tar.gz`（268 KB）：Open Food Facts 全量中文扫库清单、提纯标注与统计摘要；
+- `SHA256SUMS.txt` & `SHA256SUMS_PARTS.txt`：整包与分卷双重 SHA-256 校验文件。
+
+下载全部附件至同一目录后，执行以下命令即可完成合并、校验与解压：
+
+```bash
+shasum -a 256 -c SHA256SUMS_PARTS.txt
+cat dataset_v2_compact.tar.part* > dataset_v2_compact.tar
+cat NL-locked_test.zip.part* > NL-locked_test.zip
+shasum -a 256 -c SHA256SUMS.txt
+tar -xf dataset_v2_compact.tar
+unzip NL-locked_test.zip -d locked_test_imgs
+tar -xzf val_fixed_imgs.tar.gz
+```
 
 ---
 
