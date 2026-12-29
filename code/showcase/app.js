@@ -260,11 +260,15 @@
     return item.basis === '100mL' ? 'mL' : (item.basis === 'serving' ? (item.serving_unit || 'g') : 'g');
   }
 
+  let openInlineFbRow = null;
+  let lastVerifyVlmReview = null;
+
   function drawVerifyBoxes() {
     const img = $('v-img');
     const wrap = $('v-photo-wrap');
     wrap.querySelectorAll('.bbox').forEach((b) => b.remove());
     if (!currentItem || !img.naturalWidth) return;
+    if ($('v-toggle-boxes') && !$('v-toggle-boxes').checked) return;
 
     const scale = Math.min(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight);
     const ox = (img.clientWidth - img.naturalWidth * scale) / 2;
@@ -276,23 +280,61 @@
       const st = currentItem.checks[r.row_label]?.status || 'YELLOW';
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `bbox ${st}`;
-      btn.title = `点击核对 ${NAMES[r.row_label]}`;
+      btn.className = `bbox ${st}${openInlineFbRow === r.row_label ? ' active' : ''}`;
+      btn.dataset.boxRow = r.row_label;
+      const confParts = [];
+      if (r.det_conf != null && Number(r.det_conf) > 0) confParts.push(`${Math.round(Number(r.det_conf) * 100)}%`);
+      else if (r.rec_conf != null && Number(r.rec_conf) > 0) confParts.push(`${Math.round(Number(r.rec_conf) * 100)}%`);
+      const labelTxt = `${NAMES[r.row_label] || r.row_label}${confParts.length ? ' ' + confParts[0] : ''}`;
+      btn.title = `${labelTxt}：${r.text || ''}（点击展开反馈控件）`;
+
+      const leftPx = ox + x0 * scale;
+      const topPx = oy + y0 * scale;
+      const widthPx = Math.max(12, (x1 - x0) * scale);
+      const heightPx = Math.max(12, (y1 - y0) * scale);
       Object.assign(btn.style, {
-        left: `${ox + x0 * scale}px`,
-        top: `${oy + y0 * scale}px`,
-        width: `${(x1 - x0) * scale}px`,
-        height: `${(y1 - y0) * scale}px`
+        left: `${leftPx}px`,
+        top: `${topPx}px`,
+        width: `${widthPx}px`,
+        height: `${heightPx}px`
       });
-      btn.addEventListener('click', () => openFeedbackModal(r.row_label));
+
+      const tag = document.createElement('span');
+      tag.className = 'bbox-tag';
+      tag.textContent = labelTxt;
+      if (topPx < 24) {
+        tag.style.top = '2px';
+        tag.style.borderRadius = '4px';
+      }
+      btn.appendChild(tag);
+
+      btn.addEventListener('click', () => {
+        openInlineFbRow = openInlineFbRow === r.row_label ? null : r.row_label;
+        renderVerifyItem(currentItem, { keepVlm: true });
+        const card = $('v-rows').querySelector(`[data-row-card="${r.row_label}"]`);
+        card?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
       wrap.appendChild(btn);
     });
   }
 
-  function renderVerifyItem(p) {
+  function highlightVerifyBox(rowLabel, active) {
+    $('v-photo-wrap')?.querySelectorAll('.bbox').forEach((b) => {
+      const match = rowLabel && b.dataset.boxRow === rowLabel;
+      b.classList.toggle('active', Boolean((active && match) || openInlineFbRow === b.dataset.boxRow));
+    });
+  }
+
+  function renderVerifyItem(p, opts = {}) {
+    const prevId = currentItem?.prediction_id;
     currentItem = p;
+    if (prevId !== p.prediction_id) {
+      openInlineFbRow = null;
+      lastVerifyVlmReview = null;
+    }
     $('v-analysis-out').hidden = true;
-    $('v-vlm-out').hidden = true;
+    if (!opts.keepVlm) $('v-vlm-out').hidden = true;
+
     const img = $('v-img');
     if (img.getAttribute('src') !== p.image_url) {
       img.src = p.image_url;
@@ -309,24 +351,62 @@
     stPill.className = `pill ${blockedCount ? 'YELLOW' : 'GREEN'}`;
     stPill.textContent = blockedCount ? `${blockedCount} 项待核对` : '全部通过';
     $('v-replay-btn').hidden = !p.feedback || p.feedback.length === 0;
-    $('v-vlm-rescue-btn').hidden = !(blockedCount > 0 || (p.missing && p.missing.length > 0));
+    $('v-vlm-rescue-btn').hidden = false;
+
+    const fbList = p.feedback || [];
+    const latestFbByRow = {};
+    fbList.forEach((ev) => { latestFbByRow[ev.row_label] = ev; });
 
     $('v-rows').innerHTML = LABELS.map((k) => {
       const c = p.checks[k];
       const ok = c.status === 'GREEN';
       const missing = p.missing.includes(k);
+      const rawRow = (p.rows || []).find((r) => r.row_label === k);
+      const lastEv = latestFbByRow[k];
+      const vlmHint = lastVerifyVlmReview?.[k] || null;
       const badgeTxt = c.confirmed && ok ? '已核实' : ({ GREEN: '无冲突', YELLOW: '待核对', RED: '待补录' })[c.status];
       const valTxt = c.raw_value != null ? `${esc(c.raw_value)} ${esc(c.raw_unit || '')}` : '—';
+      const isDrawerOpen = openInlineFbRow === k;
+
+      const confMeta = [];
+      if (rawRow?.det_conf != null && Number(rawRow.det_conf) > 0) confMeta.push(`框 ${Math.round(Number(rawRow.det_conf) * 100)}%`);
+      if (rawRow?.rec_conf != null && Number(rawRow.rec_conf) > 0) confMeta.push(`字 ${Math.round(Number(rawRow.rec_conf) * 100)}%`);
+
+      const defaultReasons = new Set(
+        (opts.prefillRow === k && opts.prefillReasons?.length)
+          ? opts.prefillReasons
+          : (vlmHint?.reasons?.length ? vlmHint.reasons : (
+              missing ? ['漏框'] : (!ok ? ['数字错'] : [])
+            ))
+      );
+      const prefillCorr = (opts.prefillRow === k && opts.prefillCorrection != null)
+        ? opts.prefillCorrection
+        : (vlmHint?.suggested_correction || '');
+      const placeholderTxt = {
+        energy_row: '可选：如 能量 1680 千焦 20%（留空也可直接上报入队）',
+        protein_row: '可选：如 蛋白质 7.2 克 12%（留空也可直接上报入队）',
+        sodium_row: '可选：如 钠 680 毫克 34%（留空也可直接上报入队）'
+      }[k];
+
+      const lastFbTag = lastEv
+        ? `<span class="pill NEUTRAL" style="font-size:11px;">${lastEv.reviewer_source === 'vlm' ? 'VLM 已反馈' : (lastEv.reviewer_source === 'human+vlm' ? '人机协同反馈' : '人工已反馈')}</span>`
+        : '';
 
       return `
-        <div class="row-card ${c.status}">
+        <div class="row-card ${c.status}" data-row-card="${k}">
           <div class="row-top">
             <h4>${NAMES[k]}</h4>
             <span class="pill ${c.status}">${badgeTxt}</span>
+            ${lastFbTag}
             <div class="row-actions">
               ${missing ? '' : `<button type="button" class="btn btn-sm" data-v-ok="${k}" ${c.confirmed && ok ? 'disabled' : ''}>正确</button>`}
-              <button type="button" class="btn btn-sm ${ok ? '' : 'btn-amber'}" data-v-edit="${k}">${missing ? '补录' : '有误'}</button>
+              <button type="button" class="btn btn-sm ${isDrawerOpen ? 'btn-primary' : (ok ? '' : 'btn-amber')}" data-v-toggle-fb="${k}">${isDrawerOpen ? '收起反馈' : (missing ? '补录 / 反馈' : '有误 / 反馈')}</button>
+              <button type="button" class="btn btn-sm btn-ghost" data-v-edit="${k}" title="打开切片放大弹窗">切片</button>
             </div>
+          </div>
+          <div class="row-ocr-line">
+            <span>识别结果：<code>${esc(rawRow?.text || '未检出目标行（漏框）')}</code></span>
+            ${confMeta.length ? `<span class="row-ocr-conf">${confMeta.join(' · ')}</span>` : ''}
           </div>
           <div class="row-metrics">
             <div>含量<strong>${valTxt}</strong></div>
@@ -334,16 +414,86 @@
             <div>计算 NRV<strong>${c.calculated == null ? '—' : c.calculated + '%'}</strong></div>
           </div>
           ${c.reasons.length ? `<p class="row-note">${c.reasons.map(esc).join(' · ')}</p>` : ''}
+
+          ${isDrawerOpen ? `
+            <div class="inline-fb-drawer" data-fb-drawer="${k}">
+              <div class="inline-fb-title">
+                <span>人类 / VLM 反馈控件 · ${NAMES[k]}（标记有误并选择错误类型）</span>
+                <button type="button" class="btn btn-sm btn-ai" data-v-vlm-fill="${k}">${SVG.spark}<span>VLM 帮填错因与改正</span></button>
+              </div>
+              <div class="fb-reason-chips" data-fb-reasons="${k}">
+                ${ERRORS.map((err) => `
+                  <label class="fb-reason-chip">
+                    <input type="checkbox" value="${err}" ${defaultReasons.has(err) ? 'checked' : ''}>
+                    <span>${err}</span>
+                  </label>
+                `).join('')}
+              </div>
+              <input type="text" class="fb-corr-input" data-fb-corr="${k}" value="${esc(prefillCorr)}" maxlength="120" autocomplete="off" placeholder="${placeholderTxt}">
+              <div class="inline-fb-foot">
+                <label class="fb-confirm-check">
+                  <input type="checkbox" data-fb-conf="${k}" ${prefillCorr ? 'checked' : ''}>
+                  <span>填写改正文本后同时标记为已核实</span>
+                </label>
+                <div class="inline-bar">
+                  <button type="button" class="btn btn-sm btn-ghost" data-fb-cancel="${k}">取消</button>
+                  <button type="button" class="btn btn-sm btn-primary" data-fb-submit="${k}">上报有误并入回流队列</button>
+                </div>
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
     }).join('');
 
+    $('v-rows').querySelectorAll('[data-row-card]').forEach((card) => {
+      const k = card.dataset.rowCard;
+      card.addEventListener('mouseenter', () => highlightVerifyBox(k, true));
+      card.addEventListener('mouseleave', () => highlightVerifyBox(null, false));
+    });
     $('v-rows').querySelectorAll('[data-v-ok]').forEach((b) => {
-      b.addEventListener('click', () => submitRowFeedback(b.dataset.vOk, 'correct', [], null, true));
+      b.addEventListener('click', () => submitRowFeedback(b.dataset.vOk, 'correct', [], null, true, 'human'));
+    });
+    $('v-rows').querySelectorAll('[data-v-toggle-fb]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const k = b.dataset.vToggleFb;
+        openInlineFbRow = openInlineFbRow === k ? null : k;
+        renderVerifyItem(currentItem, { keepVlm: true });
+      });
     });
     $('v-rows').querySelectorAll('[data-v-edit]').forEach((b) => {
       b.addEventListener('click', () => openFeedbackModal(b.dataset.vEdit));
     });
+    $('v-rows').querySelectorAll('[data-fb-cancel]').forEach((b) => {
+      b.addEventListener('click', () => {
+        openInlineFbRow = null;
+        renderVerifyItem(currentItem, { keepVlm: true });
+      });
+    });
+    $('v-rows').querySelectorAll('[data-fb-corr]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const k = inp.dataset.fbCorr;
+        const chk = $('v-rows').querySelector(`[data-fb-conf="${k}"]`);
+        if (chk) chk.checked = Boolean(inp.value.trim());
+      });
+    });
+    $('v-rows').querySelectorAll('[data-v-vlm-fill]').forEach((b) => {
+      b.addEventListener('click', () => runVerifyVlmRescue(b.dataset.vVlmFill));
+    });
+    $('v-rows').querySelectorAll('[data-fb-submit]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const k = b.dataset.fbSubmit;
+        const reasons = [...$('v-rows').querySelectorAll(`[data-fb-reasons="${k}"] input:checked`)].map((i) => i.value);
+        if (!reasons.length) return toast('请至少选择一项错误类型');
+        const corr = ($('v-rows').querySelector(`[data-fb-corr="${k}"]`)?.value || '').trim() || null;
+        const conf = Boolean(corr && $('v-rows').querySelector(`[data-fb-conf="${k}"]`)?.checked);
+        const verdict = reasons.includes('标签疑点') ? 'label_issue' : 'wrong';
+        const src = lastVerifyVlmReview?.[k] ? 'human+vlm' : 'human';
+        submitRowFeedback(k, verdict, reasons, corr, conf, src);
+      });
+    });
+
+    drawVerifyBoxes();
   }
 
   function openFeedbackModal(k) {
@@ -366,16 +516,16 @@
     `).join('');
 
     $('f-correction').placeholder = {
-      energy_row: '例如：能量 1680 千焦 20%',
-      protein_row: '例如：蛋白质 7.2 克 12%',
-      sodium_row: '例如：钠 680 毫克 34%'
+      energy_row: '可选：例如 能量 1680 千焦 20%（留空也可上报入队）',
+      protein_row: '可选：例如 蛋白质 7.2 克 12%（留空也可上报入队）',
+      sodium_row: '可选：例如 钠 680 毫克 34%（留空也可上报入队）'
     }[k];
     $('f-correction').value = '';
-    $('f-confirmed').checked = true;
+    $('f-confirmed').checked = false;
     $('feedback-modal').showModal();
   }
 
-  async function submitRowFeedback(rowLabel, verdict, reasons, correction, confirmed) {
+  async function submitRowFeedback(rowLabel, verdict, reasons, correction, confirmed, reviewerSource = 'human', opts = {}) {
     const evt = {
       feedback_event_id: 'evt_' + crypto.randomUUID().replace(/-/g, ''),
       prediction_id: currentItem.prediction_id,
@@ -383,12 +533,14 @@
       user_verdict: verdict,
       reasons,
       correction,
-      confirmed
+      confirmed: Boolean(confirmed && (verdict === 'correct' || correction)),
+      reviewer_source: reviewerSource
     };
     try {
       if (serverOnline && currentItem.prediction_id !== 'local_demo') {
         const res = await api('feedback', evt);
-        renderVerifyItem(res.prediction);
+        openInlineFbRow = null;
+        renderVerifyItem(res.prediction, { keepVlm: Boolean(opts.keepVlm) });
         refreshStatus();
       } else {
         currentItem.feedback.push(evt);
@@ -402,12 +554,45 @@
         });
         currentItem.checks = window.NutriEngine.validate(merged, currentItem.basis, { det: 0.5, rec: 0.7 });
         currentItem.blocked = LABELS.filter((k) => currentItem.checks[k].status !== 'GREEN');
-        renderVerifyItem(currentItem);
+        openInlineFbRow = null;
+        renderVerifyItem(currentItem, { keepVlm: Boolean(opts.keepVlm) });
       }
-      $('feedback-modal').close();
-      toast('核对结果已保存（回流任务队列已更新）');
+      if ($('feedback-modal').open) $('feedback-modal').close();
+      if (!opts.silent) {
+        const srcTxt = reviewerSource === 'vlm' ? 'VLM ' : (reviewerSource === 'human+vlm' ? '人机协同 ' : '');
+        toast(verdict === 'correct'
+          ? `${srcTxt}已标记「${NAMES[rowLabel]}」正确`
+          : `${srcTxt}已上报「${NAMES[rowLabel]}」有误并写入回流队列`);
+      }
     } catch (err) {
       toast(err.message);
+    }
+  }
+
+  async function uploadVerifyFileDirectly(file, basis = '100g') {
+    if (!file || !file.type.startsWith('image/')) return toast('请上传 JPG / PNG / WebP 图片');
+    try {
+      const dataUrl = await fileToDataURL(file);
+      toast('正在脱敏校正并执行本地 RapidOCR 识别…');
+      const res = await api('predict-json', {
+        image_base64: dataUrl,
+        masks: [],
+        basis,
+        serving_size: null,
+        serving_unit: 'g',
+        solid: true
+      });
+      renderVerifyItem(res);
+      refreshStatus();
+      if (repoStatus && !repoStatus.trial_ocr_ready) {
+        toast('当前环境未加载 RapidOCR，已按手工补录模式入库；可使用 .venv-trial 启动以启用本地 OCR');
+      } else if (!res.rows || !res.rows.length) {
+        toast('未自动检出三行读数，可点击「VLM 自动复核反馈」或直接展开行反馈补录');
+      } else {
+        toast(`已识别 ${res.rows.length} 行并绘制检测框，可标记正确/有误或调用 VLM 复核`);
+      }
+    } catch (err) {
+      toast('上传识别失败：' + err.message);
     }
   }
 
@@ -1334,7 +1519,16 @@
       id: `item_${advItemSeq}`,
       filename: overrides.filename || '',
       thumbUrl: overrides.thumbUrl || '',
+      displayThumbUrl: overrides.displayThumbUrl || '',
       imageBase64: overrides.imageBase64 || '',
+      imageSize: overrides.imageSize || null,
+      ocrRows: overrides.ocrRows || [],
+      predictionId: overrides.predictionId || null,
+      fbOpen: Boolean(overrides.fbOpen),
+      fbRow: overrides.fbRow || 'energy_row',
+      fbVerdict: overrides.fbVerdict || 'wrong',
+      fbReasons: overrides.fbReasons || ['数字错'],
+      fbCorrection: overrides.fbCorrection || '',
       snack_name: overrides.snack_name || '待识别零食',
       basis,
       serving_size: overrides.serving_size ?? null,
@@ -1390,13 +1584,37 @@
         return st || ((it[k] || '').trim() ? 'YELLOW' : 'RED');
       };
 
+      const boxSvg = (() => {
+        const rowsWithBox = (it.ocrRows || []).filter((r) => Array.isArray(r.bbox) && r.bbox.length === 4);
+        if (!rowsWithBox.length || !Array.isArray(it.imageSize) || it.imageSize.length !== 2) return '';
+        const [iw, ih] = it.imageSize;
+        if (!iw || !ih) return '';
+        const sw = Math.max(2, iw * 0.008);
+        return `
+          <svg class="ocr-thumb-svg" viewBox="0 0 ${iw} ${ih}" preserveAspectRatio="xMidYMid meet">
+            ${rowsWithBox.map((r) => {
+              const [x0, y0, x1, y1] = r.bbox;
+              const st = checks[r.row_label]?.status || 'YELLOW';
+              const col = st === 'GREEN' ? '#0f7657' : (st === 'RED' ? '#c22727' : '#d98218');
+              return `<rect x="${x0}" y="${y0}" width="${Math.max(4, x1 - x0)}" height="${Math.max(4, y1 - y0)}" fill="${col}" fill-opacity="0.16" stroke="${col}" stroke-width="${sw.toFixed(1)}" rx="${(sw * 1.2).toFixed(1)}"/>`;
+            }).join('')}
+          </svg>
+        `;
+      })();
+      const previewUrl = it.displayThumbUrl || it.thumbUrl;
+      const boxCount = (it.ocrRows || []).filter((r) => Array.isArray(r.bbox) && r.bbox.length === 4).length;
+
       return `
         <div class="ocr-card ${cardCls}" data-item-id="${esc(it.id)}">
           <div class="ocr-card-media">
-            ${it.thumbUrl
-              ? `<img src="${esc(it.thumbUrl)}" alt="${esc(it.snack_name)}" class="ocr-thumb">`
+            ${previewUrl
+              ? `<div class="ocr-thumb-box" title="${boxCount ? `已检出 ${boxCount} 个定位框（点击进入大图框选核对）` : '包装预览'}">
+                   <img src="${esc(previewUrl)}" alt="${esc(it.snack_name)}" class="ocr-thumb">
+                   ${boxSvg}
+                 </div>`
               : `<div class="ocr-thumb-placeholder">${SVG.doc}<span>文字样例</span></div>`}
             ${badge}
+            ${boxCount ? `<span class="pill NEUTRAL" style="font-size:10.5px;">已标 ${boxCount} 框</span>` : ''}
             ${it.filename ? `<div class="ocr-filename" title="${esc(it.filename)}">${esc(it.filename)}</div>` : ''}
           </div>
 
@@ -1435,6 +1653,12 @@
               ${it.vlmDiffNote ? `<div class="ocr-diff-note ${it.vlmDiffWarn ? 'warn' : ''}">${esc(it.vlmDiffNote)}</div>` : '<span></span>'}
               <div class="ocr-card-actions">
                 ${it.imageBase64 ? `
+                  <button type="button" class="btn btn-sm ${it.fbOpen ? 'btn-primary' : ''}" data-adv-fb-toggle="${esc(it.id)}" title="标记正确/有误、选择错误类型与可选改正文本并回流队列">
+                    <span>${it.fbOpen ? '收起反馈' : '人工反馈'}</span>
+                  </button>
+                  <button type="button" class="btn btn-sm" data-adv-open-verify="${esc(it.id)}" title="在「标签核对与回流」中查看大图检测框">
+                    <span>大图检测框</span>
+                  </button>
                   <button type="button" class="btn btn-sm ${it.needsVlmCheck ? 'btn-amber' : 'btn-ai'}" data-vlm-check="${esc(it.id)}" ${it.state === 'ocr_running' || it.state === 'vlm_running' ? 'disabled' : ''}>
                     ${SVG.spark}
                     <span>${it.state === 'vlm_running' ? '复核中…' : 'VLM Check'}</span>
@@ -1443,6 +1667,38 @@
                 <button type="button" class="btn btn-sm btn-ghost" data-remove-item="${esc(it.id)}" title="移除此项">${SVG.trash}</button>
               </div>
             </div>
+
+            ${it.fbOpen && it.imageBase64 ? `
+              <div class="adv-fb-panel" data-adv-fb-box="${esc(it.id)}">
+                <div class="adv-fb-head">
+                  <span>反馈目标行与判定</span>
+                  <div class="adv-fb-row-pills">
+                    ${LABELS.map((lbl) => `
+                      <button type="button" class="adv-fb-row-pill ${it.fbRow === lbl ? 'active' : ''}" data-adv-fb-row="${esc(it.id)}" data-row-key="${lbl}">${NAMES[lbl]}</button>
+                    `).join('')}
+                  </div>
+                  <div class="inline-bar">
+                    <button type="button" class="btn btn-sm ${it.fbVerdict === 'correct' ? 'btn-primary' : ''}" data-adv-fb-verdict="${esc(it.id)}" data-verdict="correct">正确</button>
+                    <button type="button" class="btn btn-sm ${it.fbVerdict === 'wrong' ? 'btn-amber' : ''}" data-adv-fb-verdict="${esc(it.id)}" data-verdict="wrong">有误</button>
+                  </div>
+                </div>
+                ${it.fbVerdict === 'wrong' ? `
+                  <div class="fb-reason-chips">
+                    ${ERRORS.map((err) => `
+                      <label class="fb-reason-chip">
+                        <input type="checkbox" value="${err}" data-adv-fb-reason="${esc(it.id)}" ${(it.fbReasons || []).includes(err) ? 'checked' : ''}>
+                        <span>${err}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                  <input type="text" class="fb-corr-input" data-adv-fb-corr="${esc(it.id)}" value="${esc(it.fbCorrection || '')}" placeholder="可选改正文本（留空亦可直接上报有误并入回流队列）">
+                ` : ''}
+                <div class="inline-fb-foot">
+                  <span style="font-size:11.5px;color:var(--ink-soft);">提交后将自动写入 SQLite 反馈事件与回流队列（ls_tasks）</span>
+                  <button type="button" class="btn btn-sm btn-primary" data-adv-fb-submit="${esc(it.id)}">提交反馈并更新队列</button>
+                </div>
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
@@ -1481,12 +1737,104 @@
       });
 
       card.querySelector('[data-vlm-check]')?.addEventListener('click', () => runSingleVlmCheck(id));
+      card.querySelector('[data-adv-fb-toggle]')?.addEventListener('click', () => {
+        item.fbOpen = !item.fbOpen;
+        renderAdvItems();
+      });
+      card.querySelector('[data-adv-open-verify]')?.addEventListener('click', () => openAdvItemInVerify(id));
+      card.querySelectorAll('[data-adv-fb-row]').forEach((b) => {
+        b.addEventListener('click', () => {
+          item.fbRow = b.dataset.rowKey;
+          renderAdvItems();
+        });
+      });
+      card.querySelectorAll('[data-adv-fb-verdict]').forEach((b) => {
+        b.addEventListener('click', () => {
+          item.fbVerdict = b.dataset.verdict;
+          renderAdvItems();
+        });
+      });
+      card.querySelectorAll('[data-adv-fb-reason]').forEach((chk) => {
+        chk.addEventListener('change', () => {
+          item.fbReasons = [...card.querySelectorAll('[data-adv-fb-reason]:checked')].map((x) => x.value);
+        });
+      });
+      card.querySelector('[data-adv-fb-corr]')?.addEventListener('input', (e) => {
+        item.fbCorrection = e.target.value;
+      });
+      card.querySelector('[data-adv-fb-submit]')?.addEventListener('click', () => submitAdvisorItemFeedback(id));
       card.querySelector('[data-remove-item]')?.addEventListener('click', () => {
         if (item.thumbUrl && item.thumbUrl.startsWith('blob:')) URL.revokeObjectURL(item.thumbUrl);
         advItems = advItems.filter((x) => x.id !== id);
         renderAdvItems();
       });
     });
+  }
+
+  async function ensureAdvSnapshot(item) {
+    if (item.predictionId) return item.predictionId;
+    const res = await api('predict-json', {
+      image_base64: item.imageBase64,
+      masks: [],
+      basis: item.basis || '100g',
+      serving_size: item.serving_size ?? null,
+      serving_unit: item.serving_unit || 'g',
+      solid: item.solid !== false
+    });
+    item.predictionId = res.prediction_id;
+    return res;
+  }
+
+  async function openAdvItemInVerify(itemId) {
+    const item = advItems.find((x) => x.id === itemId);
+    if (!item || !item.imageBase64) return;
+    try {
+      const snap = await ensureAdvSnapshot(item);
+      const pred = typeof snap === 'string' ? await api('predictions/' + snap) : snap;
+      openView('verify');
+      renderVerifyItem(pred);
+      refreshStatus();
+      toast('已载入大图检测框与完整人类 / VLM 反馈控件');
+    } catch (err) {
+      toast('打开核对台失败：' + err.message);
+    }
+  }
+
+  async function submitAdvisorItemFeedback(itemId) {
+    const item = advItems.find((x) => x.id === itemId);
+    if (!item || !item.imageBase64) return;
+    const verdict = item.fbVerdict === 'correct' ? 'correct' : ((item.fbReasons || []).includes('标签疑点') ? 'label_issue' : 'wrong');
+    const reasons = verdict === 'correct' ? [] : (item.fbReasons || []);
+    if (verdict !== 'correct' && !reasons.length) return toast('请至少选择一项错误类型');
+    const corr = verdict === 'correct' ? null : ((item.fbCorrection || '').trim() || null);
+    try {
+      const snap = await ensureAdvSnapshot(item);
+      const pid = typeof snap === 'string' ? snap : snap.prediction_id;
+      await api('feedback', {
+        feedback_event_id: 'evt_' + crypto.randomUUID().replace(/-/g, ''),
+        prediction_id: pid,
+        row_label: item.fbRow || 'energy_row',
+        user_verdict: verdict,
+        reasons,
+        correction: corr,
+        confirmed: Boolean(verdict === 'correct' || corr),
+        reviewer_source: item.state === 'vlm_done' ? 'human+vlm' : 'human'
+      });
+      if (corr && LABELS.includes(item.fbRow)) {
+        item[item.fbRow] = corr;
+        item.checks = computeLocalChecks(item);
+      }
+      item.fbOpen = false;
+      item.vlmDiffNote = verdict === 'correct'
+        ? `已标记「${NAMES[item.fbRow]}」正确（快照 ${pid.slice(0, 6)}）`
+        : `已上报「${NAMES[item.fbRow]}」${reasons.join('、')}并入回流队列（快照 ${pid.slice(0, 6)}）`;
+      item.vlmDiffWarn = false;
+      renderAdvItems();
+      refreshStatus();
+      toast('反馈已写入 SQLite 并同步更新回流队列');
+    } catch (err) {
+      toast('提交反馈失败：' + err.message);
+    }
   }
 
   async function runLocalOcrOnItem(item) {
@@ -1511,6 +1859,9 @@
       item.sodium_row = r.sodium_row || '';
       item.ingredients_text = res.ingredients_text || '';
       item.checks = res.checks || computeLocalChecks(item);
+      item.ocrRows = Array.isArray(res.rows) ? res.rows : [];
+      item.imageSize = Array.isArray(res.image_size) ? res.image_size : null;
+      item.displayThumbUrl = res.display_image_data_url || '';
       item.source = res.source || 'local_ocr';
       item.elapsedMs = res.elapsed_ms ?? null;
       item.needsVlmCheck = Boolean(res.needs_vlm_check);
@@ -2099,29 +2450,30 @@
     await runAgentAdvice();
   }
 
-  async function runVerifyVlmRescue() {
+  async function runVerifyVlmRescue(targetRow = null) {
     if (!currentItem) return;
     const btn = $('v-vlm-rescue-btn');
     const out = $('v-vlm-out');
     const prevHtml = btn.innerHTML;
     btn.disabled = true;
-    btn.textContent = 'Qwen-VL 复核中…';
+    btn.textContent = 'VLM 自动复核中…';
     out.hidden = false;
-    out.innerHTML = '<div class="vlm-compare-box">正在检测疑难行并调用 Qwen-VL 外援模型进行 GB 28050 仲裁复核…</div>';
+    out.innerHTML = '<div class="vlm-compare-box">正在调用 Qwen-VL 自动复核三行读数、推断错误类型并生成 GB 28050 仲裁建议…</div>';
     try {
       const shared = getSharedVlmPayload();
       const res = await api('agent/vlm-rescue', {
         prediction_id: currentItem.prediction_id !== 'local_demo' ? currentItem.prediction_id : null,
         rows: currentItem.rows,
         basis: currentItem.basis,
+        force: true,
         ...shared
       });
       if (!res.configured || !res.ok) {
         const reasons = (res.reasons || []).map(esc).join('；');
         out.innerHTML = `
           <div class="result-box warn">
-            <strong>Qwen-VL 外援尚未配置（已检出疑难原因：${reasons || '存在待核对行'}）</strong><br>
-            ${esc(res.detail || '请先在 AI 营养顾问 →「API 设置」填入通义千问 DashScope Key。')}
+            <strong>VLM 自动复核未就绪${reasons ? `（待核对原因：${reasons}）` : ''}</strong><br>
+            ${esc(res.detail || '请先在「API 设置」填入阿里云通义千问 DashScope Key。')}
             <div style="margin-top:8px;">
               <button type="button" class="btn btn-sm" id="v-goto-vlm-cfg">前往配置通义千问 Key →</button>
             </div>
@@ -2136,28 +2488,57 @@
         return;
       }
 
+      const review = res.vlm_review || {};
+      lastVerifyVlmReview = review;
       const rescued = res.rescued_labels || [];
-      const beforeRows = Object.fromEntries((res.before_rows || []).map((r) => [r.row_label, r.text]));
-      const afterRows = Object.fromEntries((res.after_rows || []).map((r) => [r.row_label, r.text]));
+      const wrongCount = LABELS.filter((k) => review[k]?.verdict === 'wrong').length;
+
+      if (targetRow && LABELS.includes(targetRow)) {
+        const rv = review[targetRow] || {};
+        openInlineFbRow = targetRow;
+        renderVerifyItem(currentItem, {
+          keepVlm: true,
+          prefillRow: targetRow,
+          prefillReasons: rv.reasons || [],
+          prefillCorrection: rv.suggested_correction || ''
+        });
+      }
+
       out.innerHTML = `
         <div class="vlm-compare-box">
           <div class="panel-head" style="margin-bottom:8px;">
-            <strong>Qwen-VL 外援复核完成（耗时 ${esc(res.vlm_ms)} ms）</strong>
-            <span class="pill ${rescued.length ? 'GREEN' : 'YELLOW'}">${rescued.length ? `已救回 ${rescued.length} 行` : '未触发改写'}</span>
+            <div>
+              <strong>VLM 自动复核反馈完成（耗时 ${esc(res.vlm_ms)} ms）</strong>
+              <span class="sub-copy" style="margin-left:6px;">判定 ${wrongCount} 项有误 · ${3 - wrongCount} 项正确</span>
+            </div>
+            <div class="inline-bar">
+              <span class="pill ${rescued.length ? 'GREEN' : 'YELLOW'}">${rescued.length ? `救回 ${rescued.length} 行` : '已生成逐行判定'}</span>
+              <button type="button" class="btn btn-sm btn-primary" id="v-apply-all-vlm">一键采纳全部 VLM 反馈并回流</button>
+            </div>
           </div>
           <table class="clean-table">
-            <thead><tr><th>行</th><th>复核前</th><th>VLM 仲裁后</th><th>操作</th></tr></thead>
+            <thead><tr><th>行</th><th>复核前 OCR</th><th>VLM 判定与错因</th><th>建议改正文本</th><th>操作</th></tr></thead>
             <tbody>
               ${LABELS.map((k) => {
-                const bTxt = beforeRows[k] || '（漏检）';
-                const aTxt = afterRows[k] || '（未检出）';
-                const changed = rescued.includes(k) && aTxt !== bTxt;
+                const rv = review[k] || {};
+                const bTxt = rv.before_text || '（漏框）';
+                const vTxt = rv.suggested_correction || rv.vlm_text || '—';
+                const isWrong = rv.verdict === 'wrong';
+                const verdictHtml = isWrong
+                  ? `<span class="pill RED">有误</span> <span style="font-size:11.5px;color:var(--ink-soft);">${esc((rv.reasons || ['数字错']).join('、'))}</span>`
+                  : '<span class="pill GREEN">正确</span>';
                 return `
                   <tr>
                     <td><strong>${NAMES[k]}</strong></td>
                     <td>${esc(bTxt)}</td>
-                    <td>${esc(aTxt)} ${changed ? '<span class="pill GREEN">已修正</span>' : ''}</td>
-                    <td>${changed ? `<button type="button" class="btn btn-sm btn-primary" data-apply-vlm="${k}" data-vlm-text="${esc(aTxt)}">采纳</button>` : '—'}</td>
+                    <td>${verdictHtml}</td>
+                    <td>${isWrong ? esc(vTxt) : '<span style="color:var(--ink-muted);">无需改正</span>'}</td>
+                    <td>
+                      <div class="inline-bar">
+                        ${isWrong ? `<button type="button" class="btn btn-sm" data-fill-vlm="${k}">填入人工控件</button>` : ''}
+                        <button type="button" class="btn btn-sm btn-primary" data-apply-vlm="${k}">采纳上报</button>
+                      </div>
+                    </td>
                   </tr>
                 `;
               }).join('')}
@@ -2165,13 +2546,56 @@
           </table>
         </div>
       `;
+
+      out.querySelector('#v-apply-all-vlm')?.addEventListener('click', async () => {
+        for (const k of LABELS) {
+          const rv = review[k] || {};
+          const isWrong = rv.verdict === 'wrong';
+          await submitRowFeedback(
+            k,
+            isWrong ? 'wrong' : 'correct',
+            isWrong ? (rv.reasons?.length ? rv.reasons : ['数字错']) : [],
+            isWrong ? (rv.suggested_correction || null) : null,
+            Boolean(!isWrong || (rv.suggested_correction && rv.nrv_ok)),
+            'vlm',
+            { keepVlm: true, silent: true }
+          );
+        }
+        toast('已按 VLM 逐行反馈提交全部 3 行并更新回流队列');
+      });
+
+      out.querySelectorAll('[data-fill-vlm]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const k = b.dataset.fillVlm;
+          const rv = review[k] || {};
+          openInlineFbRow = k;
+          renderVerifyItem(currentItem, {
+            keepVlm: true,
+            prefillRow: k,
+            prefillReasons: rv.reasons || ['数字错'],
+            prefillCorrection: rv.suggested_correction || ''
+          });
+        });
+      });
+
       out.querySelectorAll('[data-apply-vlm]').forEach((b) => {
         b.addEventListener('click', () => {
-          submitRowFeedback(b.dataset.applyVlm, 'wrong', ['数字错'], b.dataset.vlmText, true);
+          const k = b.dataset.applyVlm;
+          const rv = review[k] || {};
+          const isWrong = rv.verdict === 'wrong';
+          submitRowFeedback(
+            k,
+            isWrong ? 'wrong' : 'correct',
+            isWrong ? (rv.reasons?.length ? rv.reasons : ['数字错']) : [],
+            isWrong ? (rv.suggested_correction || null) : null,
+            Boolean(!isWrong || (rv.suggested_correction && rv.nrv_ok)),
+            'vlm',
+            { keepVlm: true }
+          );
         });
       });
     } catch (err) {
-      out.innerHTML = `<div class="result-box warn">Qwen-VL 外援复核失败：${esc(err.message)}</div>`;
+      out.innerHTML = `<div class="result-box warn">VLM 自动复核失败：${esc(err.message)}</div>`;
     } finally {
       btn.disabled = false;
       btn.innerHTML = prevHtml;
@@ -2343,8 +2767,35 @@
     // Verify & Feedback Loop events
     $('v-img').addEventListener('load', drawVerifyBoxes);
     new ResizeObserver(drawVerifyBoxes).observe($('v-img'));
+    $('v-toggle-boxes').addEventListener('change', drawVerifyBoxes);
     $('v-load-example').addEventListener('click', loadVerifyExample);
-    $('v-vlm-rescue-btn').addEventListener('click', runVerifyVlmRescue);
+    $('v-quick-upload').addEventListener('click', () => $('v-quick-file').click());
+    $('v-quick-file').addEventListener('change', () => {
+      const f = $('v-quick-file').files?.[0];
+      if (f) {
+        uploadVerifyFileDirectly(f);
+        $('v-quick-file').value = '';
+      }
+    });
+    const vStage = $('v-image-stage');
+    vStage.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      vStage.classList.add('dragover');
+    });
+    vStage.addEventListener('dragleave', () => vStage.classList.remove('dragover'));
+    vStage.addEventListener('drop', (e) => {
+      e.preventDefault();
+      vStage.classList.remove('dragover');
+      const f = e.dataTransfer?.files?.[0];
+      if (f) uploadVerifyFileDirectly(f);
+    });
+    $('v-vlm-rescue-btn').addEventListener('click', () => runVerifyVlmRescue());
+    $('v-open-vlm-cfg').addEventListener('click', () => {
+      openView('advisor');
+      $('adv-api-drawer').hidden = false;
+      $('adv-llm-provider').value = 'qwen';
+      updateEngineConfigUI();
+    });
     $('v-queue-toggle-btn').addEventListener('click', () => {
       const body = $('v-queue-body');
       const btn = $('v-queue-toggle-btn');
@@ -2377,14 +2828,16 @@
       });
     });
 
+    $('f-correction').addEventListener('input', () => {
+      $('f-confirmed').checked = Boolean($('f-correction').value.trim());
+    });
     $('f-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const reasons = [...$('f-reasons').querySelectorAll('input:checked')].map((i) => i.value);
       if (!reasons.length) return toast('请至少选择一项错因');
       const corr = $('f-correction').value.trim() || null;
-      const conf = $('f-confirmed').checked;
-      if (conf && !corr && !reasons.includes('标签疑点')) return toast('请填写核实后的整行文字');
-      submitRowFeedback(editingRow, reasons.includes('标签疑点') ? 'label_issue' : 'wrong', reasons, corr, conf);
+      const conf = Boolean(corr && $('f-confirmed').checked);
+      submitRowFeedback(editingRow, reasons.includes('标签疑点') ? 'label_issue' : 'wrong', reasons, corr, conf, 'human');
     });
 
     $('v-analyze-btn').addEventListener('click', async () => {

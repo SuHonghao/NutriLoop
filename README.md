@@ -7,7 +7,8 @@
 
 ## 快速导航
 
-- **[课程大作业完整报告（Word 版，18 页纯黑学术排版 · V1 `R0–R3` → V2 → V2.5 完整版）](docs/deliverables/NutriLoop_大作业报告.docx)** · [独立首页（1 页）](docs/deliverables/NutriLoop_大作业报告_独立首页.docx) · **[答辩汇报 PPT（8 页精华版）](docs/deliverables/NutriLoop_答辩汇报.pptx)**
+- **[课程大作业完整报告（Word 版，17 页纯黑高清学术排版 · 10 组 350-DPI 图表 · V1 `R0–R3` → V2 → V2.5 完整版）](docs/deliverables/NutriLoop_大作业报告.docx)** · [独立首页（1 页）](docs/deliverables/NutriLoop_大作业报告_独立首页.docx) · **[答辩汇报 PPT（8 页精华版）](docs/deliverables/NutriLoop_答辩汇报.pptx)**
+- **[CloudStudio 云端 Web 演示指南（1 条命令启动 + HTTPS 预览地址 · `docs/cloudstudio_demo.md`）](docs/cloudstudio_demo.md)**
 - **[V2 两阶段高精度扩容版实验结果（`locked_test` 95.14% / `val_fixed` 100.00%）](results/v2_scale/README.md)**
 - **[V2.5 CloudStudio L40 实测报告（ONNX 2.19×–2.25× 加速 + Qwen2.5-VL 难例救场 99.31% 读数 + 4-Agent 68 条知识库）](results/v2_upgrade/README.md)**
 - **[R1–R3 等预算闭环对照与 ONNX 完整报告（Markdown 版）](docs/results_r1_r3.md)**
@@ -30,14 +31,15 @@ NutriLoop/
 │   ├── backend/              # FastAPI 在线识别、反馈回流、/api/agent/* 顾问接口、SQLite 持久化与模型热切换
 │   ├── frontend/             # 在线核对界面与候选池两遍盲审前端
 │   ├── ml_backend/           # Label Studio 预标注 ML Backend 协议服务
-│   ├── showcase/             # 零第三方 Web 依赖的极简 3 模块展示工作台（「AI 营养顾问」3 栏顺序流、「标签核对与回流」、「进化效果对比」一屏看板与端口防冲突一键启动脚本）
+│   ├── showcase/             # 零第三方 Web 依赖的极简 3 模块展示工作台（「AI 营养顾问」、「标签核对与回流」支持上传图检测框与人类/VLM 双源反馈控件、「进化效果对比」看板及 CloudStudio 一键启动脚本 start_cloudstudio.sh）
 │   ├── scripts/              # 数据划分、快照导出、双模型微调、门禁准入、ONNX 导出与终局评测
 │   ├── v2/                   # 【V2/V2.5 工程引擎】OFF 扫库提纯、真背景合成、三阶段训练与几何闭环推理，及 vlm_cascade.py、export_v2_onnx.py、l40_bench_suite.py、run_cloud_l40_r3_and_vlm.sh
 │   ├── tools/                # 答辩真闭环一键启动器、复核发布 CLI、采集助手与云端自动化脚本
 │   ├── configs/              # 训练超参 training.json、Label Studio 模板、198 图登记表与 knowledge_base/nutrition_kb.json（68 条中文营养/配料知识库）
-│   └── tests/                # 296 项自动化测试套件（含 test_multi_agent.py、test_v2_upgrade.py 与 test_label_extractor.py）与测试夹具
+│   └── tests/                # 300 项自动化测试套件（含 test_multi_agent.py、test_v2_upgrade.py 与 test_label_extractor.py 22 项）与测试夹具
 ├── results/                  # 【实验结果区】与源码彻底分离的全部定量报表、图表与核验凭据
 │   ├── README.md             # 结果总索引与核心指标速查
+│   ├── report_hd_figs/       # 10 组 350-DPI 报告高清数据分析图与 Retina 2× 实机 UI 截图（≥ 2440 px）
 │   ├── v2_upgrade/           # V2.5 NVIDIA L40 实测报告（R3 ONNX FP32/FP16 加速、Qwen2.5-VL 难例救场、4-Agent 本地 LLM 冒烟回执）
 │   ├── v2_scale/             # V2 两阶段扩容版 95.14% 终局评测 JSON、CSV 总表、3 张高清对比图与权重指纹
 │   ├── final/                # 48 图/144 行 R0–R3 终局统一评测 JSON、去重 CSV 总表与 4 张 SVG 矢量图
@@ -82,8 +84,8 @@ NutriLoop/
 5. **V2.5 CloudStudio NVIDIA L40 升级实测（2026-12-28 · Lab 4 压缩加速 + VLM 难例级联 + Lab 5 4-Agent 营养顾问）**：
    - **Lab 4 ONNX FP32/FP16 压缩与加速（`R3_feedback` on NVIDIA L40）**：`ONNX FP32` 实现 **2.25× 中位加速**（`81.27 ms → 36.09 ms`，`P95 48.34 ms`）且端到端精度零损失（`52.08%`）；`ONNX FP16` 将权重体积从 `35.86 MB` 压缩至 **`18.17 MB (-49.32%)`**、实现 **2.19× 加速**（`37.17 ms`），端到端达 **`54.17% (78/144)`（+2.08 pp）**、`mAP@0.5 = 0.6045`；V2 三阶段 ONNX 导出器 [`code/v2/export_v2_onnx.py`](code/v2/export_v2_onnx.py) 同步就绪。
    - **本地 `Qwen/Qwen2.5-VL-7B-Instruct` 难例级联救场（零 API 费用）**：仅对 V2 剩余 5 张失败图 / 7 个失败行触发（`5/48 = 10.42%`），读数端到端（数值+单位+NRV%全对）由 `95.14% (137/144)` 跃升至 **`99.31% (143/144)`（+4.17 pp，救回 6/7 行）**，唯一幻觉行（`P40_2` 能量 `100%`）被 GB 28050 校验 0 漏拦截；严格含像素框 `IoU ≥ 0.50` 口径升至 **`95.83% (138/144)`**；在 `R3_feedback` 全量 48 图级联中端到端 `52.08% → 54.17%`（数字错 `20 → 2`、漏框 `16 → 1`、单位/百分比错归零）。
-   - **Lab 5 4-Agent 协同顾问 + 68 条中文营养/配料知识库 RAG**：构建「质检员 → 知识库与画像顾问 → 零食 PK 与今日账本员 → 防幻觉安全审计保安」全链路，支持离线知识库秒出与云端/本地 OpenAI 兼容模型切换；在 NVIDIA L40 本地 `Qwen2.5-VL-7B` 上 `24.65 s` 全用例实测通过，并针对实测暴露的致敏原推荐隐患完成 `SafetyAuditorAgent` 全别名拦截加固与回归测试（全套自动化测试扩展至 **296 项**）。详见 [`results/v2_upgrade/README.md`](results/v2_upgrade/README.md)。
-   - **V2.5 极简展示工作台与阿里云通义千问一键接入**：将 Web 端精简为极简高质感 3 大核心模块，新增基于 WS/T 428-2013 BMI 与 Mifflin-St Jeor BMR 的个人体征画像计算、单图/批量包装图**本地 RapidOCR 优先 + 可选 `Qwen-VL Check`** 渐进核验流、阿里云百炼 `DASHSCOPE_API_KEY` 单 Key 一键直连（支持国内北京站/新加坡国际站切换、视觉模型自填与 `HTTP 404 model_not_found` 自动探测回退缓存），以及进化对比台 48 张真实脱敏实拍底图接入。
+   - **Lab 5 4-Agent 协同顾问 + 68 条中文营养/配料知识库 RAG**：构建「质检员 → 知识库与画像顾问 → 零食 PK 与今日账本员 → 防幻觉安全审计保安」全链路，支持离线知识库秒出与云端/本地 OpenAI 兼容模型切换；在 NVIDIA L40 本地 `Qwen2.5-VL-7B` 上 `24.65 s` 全用例实测通过，并针对实测暴露的致敏原推荐隐患完成 `SafetyAuditorAgent` 全别名拦截加固与回归测试（全套自动化测试扩展至 **300 项**）。详见 [`results/v2_upgrade/README.md`](results/v2_upgrade/README.md)。
+   - **V2.5 极简展示工作台、Web 检测框与人类/VLM 反馈控件及 CloudStudio 一键演示**：将 Web 端精简为极简高质感 3 大核心模块，全新升级**上传包装图实时叠加带置信度与状态灯的三行检测框（能量/蛋白质/钠）+ 人类/VLM 双源反馈控件（标记正确/有误、6 类错因多选、可选改正文本留空亦可入队、VLM 自动复核帮填）**，同步新增腾讯云 CloudStudio 一键启动脚本 [`code/showcase/start_cloudstudio.sh`](code/showcase/start_cloudstudio.sh) 与标准 HTTPS 预览地址机制，以及基于 WS/T 428-2013 BMI/BMR 的个人体征画像与阿里云百炼 `DASHSCOPE_API_KEY` 单 Key 直连。
 
 ---
 
@@ -126,11 +128,29 @@ tar -xzf val_fixed_imgs.tar.gz
 
 ## 快速启动与运行验证
 
-### 1. 启动课程展示与进化对比产品工作台（免 GPU、零第三方 Web 依赖）
+### 1. CloudStudio 云端在线演示启动与预览地址（免 GPU、1 条命令直达）
+
+项目已适配腾讯云 **CloudStudio 课程工作空间**（课程主页：<https://cloudstudio.net/courses/36835559150264320> · 学习工作区：<https://cloudstudio.net/a/39421925908107264/learn>），完整部署与答辩演示说明见 **[`docs/cloudstudio_demo.md`](docs/cloudstudio_demo.md)**。在 CloudStudio 终端进入仓库根目录后执行：
+
+```bash
+# 可选：通过环境变量注入阿里云百炼单 Key，开启通义千问 Qwen-VL 外援复核与 4-Agent 云端增强（切勿写入代码）
+# export DASHSCOPE_API_KEY="sk-..."
+
+bash code/showcase/start_cloudstudio.sh
+# 支持参数：--port 8788 / --host 0.0.0.0 / --auto-port / --install-ocr / --dry-run
+```
+
+- **CloudStudio 标准 HTTPS 预览地址**：脚本会自动识别工作空间预置环境变量 `X_IDE_SPACE_KEY`、`X_IDE_SPACE_REGION`、`X_IDE_SPACE_HOST` 并打印可点击地址（也可通过 `GET /api/status` 的 `cloudstudio.preview_url` 获取）：
+  ```text
+  https://<X_IDE_SPACE_KEY>--8788.<X_IDE_SPACE_REGION>.<X_IDE_SPACE_HOST>/showcase/
+  ```
+- 若未注入上述变量，点击 CloudStudio 右侧边栏 **「预览 / Preview」** 或底部 **「端口 (Ports)」** 打开 `8788` 端口即可访问；无 GPU CPU 空间与无 API Key 离线模式均完整可用。
+
+### 2. 本地启动课程展示与进化对比产品工作台（免 GPU、零第三方 Web 依赖）
 
 采用极简高质感 3 大核心模块设计（全矢量 SVG + 端口防冲突自动启动）：
+- **「标签核对与回流」**：支持拖放/上传包装图自动执行 EXIF 剥离、360° 视角拉平与本地 RapidOCR，在原图画布实时叠加**能量 / 蛋白质 / 钠三行带置信度与红黄绿状态灯的检测框**；点击任意框即可展开**人类 / VLM 双源反馈控件**（标记「正确/有误」、多选 6 类错因、填写可选改正文本支持留空入队，或一键调用 `Qwen-VL` 自动复核与帮填），提交后幂等写入 SQLite 并实时更新同屏 `ls_tasks` 回流队列；
 - **「AI 营养顾问」**：极简 3 栏顺序流（`① 个人体征 BMI/BMR 画像与过敏原红线` → `② 单图/批量上传先跑本地 RapidOCR 代码识图，再按需一键 Qwen-VL Check` → `③ 4-Agent 配料与营养建议、环形评分仪、生活化换算、国标知识库依据与批量优选 PK`），顶部收纳 `API 设置` 与 `68 条知识库` 抽屉；
-- **「标签核对与回流」**：单图脱敏上传、0°–360° 全向矫正与 3D 透视拉平、逐行 GB 28050 NRV% 校验、Qwen-VL 外援复核、报错入队与同屏回流队列统计；
 - **「进化效果对比」**：一屏极简看板（`R0`→`R3` / `ONNX FP32/FP16` 热切换与回滚 + V2 `95.14%` / L40 ONNX / Qwen-VL `99.31%` / 4-Agent 四列大数字卡片 + `同图效果对比` / `进化图表与重放` 子切换）。
 
 双击 [`code/showcase/启动展示页.command`](code/showcase/启动展示页.command)（自动选用 `.venv-trial` 启用本地 RapidOCR 并自动避让端口占用），或在仓库根目录执行：
@@ -143,7 +163,7 @@ tar -xzf val_fixed_imgs.tar.gz
 # 浏览器访问 http://127.0.0.1:8788/showcase/
 ```
 
-### 2. 启动本地试用服务（含通用 OCR 试读与反馈核对）
+### 3. 启动本地试用服务（含通用 OCR 试读与反馈核对）
 
 macOS 可直接双击根目录 [`启动试用.command`](启动试用.command)，或命令行运行：
 
@@ -153,7 +173,7 @@ python3 -m venv .venv-trial
 PYTHONPATH=code .venv-trial/bin/python -m frontend.app --demo --trial-ocr --port 8765 --open
 ```
 
-### 3. 启动答辩现场真闭环（Label Studio + 实时预标注 + 在线报错回流）
+### 4. 启动答辩现场真闭环（Label Studio + 实时预标注 + 在线报错回流）
 
 ```bash
 PYTHONPATH=code .venv-trial/bin/python code/tools/live_demo.py --label-studio ../nl-ls/bin/label-studio --root ../nl-app
@@ -161,9 +181,9 @@ PYTHONPATH=code .venv-trial/bin/python code/tools/live_demo.py --label-studio ..
 
 > 若无 GPU/未恢复模型权重，可省略 `--root` 启动通用 OCR 真回流演示；完整步骤见 [`docs/report_handoff.md`](docs/report_handoff.md)。
 
-### 4. 运行自动化测试套件
+### 5. 运行自动化测试套件
 
-仓库根目录已配置 [`pyproject.toml`](pyproject.toml)，安装 `requirements.txt` 后直接执行即可：
+仓库根目录已配置 [`pyproject.toml`](pyproject.toml)，安装 `requirements.txt` 后直接执行即可（共 **300 项**自动化测试通过，1 跳过）：
 
 ```bash
 .venv/bin/python -m pytest -q

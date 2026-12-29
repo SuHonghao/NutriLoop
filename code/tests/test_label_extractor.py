@@ -574,3 +574,230 @@ def test_vlm_cascade_and_multi_agent_404_fallback(monkeypatch):
     assert parsed == {"headline": "测试通过", "summary": "OK"}
     assert client.config.model == "qwen-turbo-latest"
 
+
+# ---------------------------------------------------------------------------
+# 6. image_size / rectified / display_image_data_url, VLM Review, CloudStudio & Feedback API
+# ---------------------------------------------------------------------------
+
+def test_extract_label_returns_image_size_rectified_and_display_url(monkeypatch):
+    monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
+    monkeypatch.delenv("NUTRILOOP_VLM_BASE_URL", raising=False)
+    base_rows = [
+        {"row_label": "energy_row", "text": "能量 1527千焦 18%", "bbox": [10, 100, 300, 130], "det_conf": None, "rec_conf": 0.96},
+        {"row_label": "protein_row", "text": "蛋白质 19.9克 33%", "bbox": [10, 140, 300, 170], "det_conf": None, "rec_conf": 0.95},
+        {"row_label": "sodium_row", "text": "钠 461毫克 23%", "bbox": [10, 180, 300, 210], "det_conf": None, "rec_conf": 0.94},
+    ]
+
+    # Case 1: unrectified image -> image_size matches input, rectified=False, display_image_data_url=None
+    fake_plain = _FakeTrialOCR(rows=base_rows, raw_lines=["配料表：小麦粉、食用盐", "每100g NRV%"])
+    res_plain = extract_label_and_ingredients(
+        Image.new("RGB", (640, 480), (255, 255, 255)),
+        llm_config={"provider": "offline"},
+        trial_ocr=fake_plain,
+        mode="local_only",
+    )
+    assert res_plain["image_size"] == [640, 480]
+    assert res_plain["rectified"] is False
+    assert res_plain["display_image_data_url"] is None
+
+    # Case 2: rectified image -> updated image_size, rectified=True, valid JPEG data URL
+    class _RectifyingTrialOCR(_FakeTrialOCR):
+        def rectify_and_predict(self, im):
+            self.calls += 1
+            rect_im = Image.new("RGB", (480, 640), (240, 248, 240))
+            return rect_im, list(self._rows), {"rectified": True, "total_deg": 90.0}
+
+    fake_rect = _RectifyingTrialOCR(rows=base_rows, raw_lines=["配料表：小麦粉、食用盐", "每100g NRV%"])
+    res_rect = extract_label_and_ingredients(
+        Image.new("RGB", (640, 480), (255, 255, 255)),
+        llm_config={"provider": "offline"},
+        trial_ocr=fake_rect,
+        mode="local_only",
+    )
+    assert res_rect["image_size"] == [480, 640]
+    assert res_rect["rectified"] is True
+    assert isinstance(res_rect["display_image_data_url"], str)
+    assert res_rect["display_image_data_url"].startswith("data:image/jpeg;base64,")
+    import base64
+    raw_jpg = base64.b64decode(res_rect["display_image_data_url"].split(",", 1)[1])
+    with Image.open(BytesIO(raw_jpg)) as decoded:
+        assert decoded.size == (480, 640)
+
+
+def test_build_vlm_review_classifies_rows_and_infers_error_reasons():
+    from core.nrv_validator import validate
+    from showcase import server as showcase_srv
+
+    th = {"det": 0.5, "rec": 0.7}
+    before_rows = [
+        {"row_label": "energy_row", "text": "能量 1527千焦 18%", "det_conf": 0.95, "rec_conf": 0.96},
+        # protein_row intentionally omitted -> 漏框
+        {"row_label": "sodium_row", "text": "钠 46克 99%", "det_conf": 0.92, "rec_conf": 0.91},
+    ]
+    after_rows = [
+        {"row_label": "energy_row", "text": "能量 1527千焦 18%", "det_conf": 0.95, "rec_conf": 0.96},
+        {"row_label": "protein_row", "text": "蛋白质 19.9克 33%", "det_conf": 0.90, "rec_conf": 0.95},
+        {"row_label": "sodium_row", "text": "钠 461毫克 23%", "det_conf": 0.92, "rec_conf": 0.95},
+    ]
+    before_checks = validate(before_rows, "100g", th)
+    after_checks = validate(after_rows, "100g", th)
+    vlm_raw = {
+        "energy_row": "能量 1527千焦 18%",
+        "protein_row": "蛋白质 19.9克 33%",
+        "sodium_row": "钠 461毫克 23%",
+    }
+
+    review = showcase_srv._build_vlm_review(before_rows, after_rows, before_checks, after_checks, vlm_raw)
+
+    assert review["energy_row"]["verdict"] == "correct"
+    assert review["energy_row"]["reasons"] == []
+    assert review["energy_row"]["suggested_correction"] == ""
+    assert review["energy_row"]["nrv_ok"] is True
+
+    assert review["protein_row"]["verdict"] == "wrong"
+    assert review["protein_row"]["reasons"] == ["漏框"]
+    assert review["protein_row"]["suggested_correction"] == "蛋白质 19.9克 33%"
+    assert review["protein_row"]["nrv_ok"] is True
+
+    assert review["sodium_row"]["verdict"] == "wrong"
+    assert set(review["sodium_row"]["reasons"]) == {"数字错", "单位错", "百分比错"}
+    assert review["sodium_row"]["suggested_correction"] == "钠 461毫克 23%"
+    assert review["sodium_row"]["nrv_ok"] is True
+
+    # Isolated error inference checks: 数字错 / 单位错 / 百分比错 individually
+    iso_before = [
+        {"row_label": "energy_row", "text": "能量 1500千焦 18%", "det_conf": 0.95, "rec_conf": 0.96},
+        {"row_label": "protein_row", "text": "蛋白质 19.9毫克 33%", "det_conf": 0.95, "rec_conf": 0.96},
+        {"row_label": "sodium_row", "text": "钠 461毫克 88%", "det_conf": 0.95, "rec_conf": 0.96},
+    ]
+    iso_review = showcase_srv._build_vlm_review(
+        iso_before,
+        after_rows,
+        validate(iso_before, "100g", th),
+        after_checks,
+        vlm_raw,
+    )
+    assert iso_review["energy_row"]["reasons"] == ["数字错"]
+    assert iso_review["protein_row"]["reasons"] == ["单位错"]
+    assert iso_review["sodium_row"]["reasons"] == ["百分比错"]
+
+
+def test_cloudstudio_demo_info_env_and_fallback(monkeypatch):
+    from showcase import server as showcase_srv
+
+    monkeypatch.setenv("X_IDE_SPACE_KEY", "cs-space-987654")
+    monkeypatch.setenv("X_IDE_SPACE_REGION", "ap-shanghai2")
+    monkeypatch.setenv("X_IDE_SPACE_HOST", "cloudstudio.club")
+    info_cs = showcase_srv._cloudstudio_demo_info("0.0.0.0", 8788)
+    assert info_cs["is_cloudstudio"] is True
+    assert info_cs["space_key"] == "cs-space-987654"
+    assert info_cs["region"] == "ap-shanghai2"
+    assert info_cs["space_host"] == "cloudstudio.club"
+    assert info_cs["preview_url"] == "https://cs-space-987654--8788.ap-shanghai2.cloudstudio.club/showcase/"
+    assert info_cs["course_url"] == "https://cloudstudio.net/courses/36835559150264320"
+    assert info_cs["launch_cmd"] == "bash code/showcase/start_cloudstudio.sh --port 8788"
+    assert info_cs["listen_url"] == "http://127.0.0.1:8788/showcase/"
+
+    monkeypatch.delenv("X_IDE_SPACE_KEY", raising=False)
+    monkeypatch.delenv("X_IDE_SPACE_REGION", raising=False)
+    monkeypatch.delenv("X_IDE_SPACE_HOST", raising=False)
+    info_local = showcase_srv._cloudstudio_demo_info("127.0.0.1", 8788)
+    assert info_local["is_cloudstudio"] is False
+    assert info_local["space_key"] is None
+    assert info_local["region"] is None
+    assert info_local["space_host"] is None
+    assert info_local["preview_url"] is None
+    assert info_local["course_url"] == "https://cloudstudio.net/courses/36835559150264320"
+    assert info_local["launch_cmd"] == "bash code/showcase/start_cloudstudio.sh --port 8788"
+    assert info_local["listen_url"] == "http://127.0.0.1:8788/showcase/"
+
+
+def test_api_feedback_optional_correction_reviewer_source_and_status(monkeypatch, tmp_path):
+    import threading
+    from urllib import request as url_req
+    from backend import store
+    from showcase import server as showcase_srv
+
+    store.init_db(tmp_path)
+    monkeypatch.setattr(showcase_srv, "DEMO_ROOT", tmp_path)
+    monkeypatch.setenv("X_IDE_SPACE_KEY", "cs-test-key01")
+    monkeypatch.setenv("X_IDE_SPACE_REGION", "ap-guangzhou")
+    monkeypatch.setenv("X_IDE_SPACE_HOST", "cloudstudio.net")
+
+    srv, port = showcase_srv._bind_server("127.0.0.1", 0, auto_port=False)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    base = f"http://127.0.0.1:{port}"
+
+    def _req_json(method: str, path: str, payload: dict | None = None, origin: str | None = None):
+        data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        headers = {"Content-Type": "application/json"} if payload is not None else {}
+        if origin:
+            headers["Origin"] = origin
+        req = url_req.Request(f"{base}{path}", data=data, headers=headers, method=method)
+        with url_req.urlopen(req, timeout=5) as resp:
+            return resp.status, dict(resp.headers), json.loads(resp.read().decode("utf-8"))
+
+    try:
+        # 1) GET /api/status includes live CloudStudio metadata + safe CORS check
+        cs_origin = f"https://cs-test-key01--{port}.ap-guangzhou.cloudstudio.net"
+        st, hdrs, status_body = _req_json("GET", "/api/status", origin=cs_origin)
+        assert st == 200
+        assert hdrs.get("Access-Control-Allow-Origin") == cs_origin
+        assert status_body["cloudstudio"]["is_cloudstudio"] is True
+        assert status_body["cloudstudio"]["preview_url"] == f"{cs_origin}/showcase/"
+
+        _, evil_hdrs, _ = _req_json("GET", "/api/status", origin="https://evil.example.com")
+        assert "Access-Control-Allow-Origin" not in evil_hdrs
+
+        # 2) Create prediction snapshot via /api/example
+        st, _, pred = _req_json("POST", "/api/example", {"mode": "misread"})
+        assert st == 200
+        pid = pred["prediction_id"]
+
+        # 3) Human feedback with optional blank correction=None, confirmed=False -> enqueues into ls_tasks
+        st, _, fb_human = _req_json("POST", "/api/feedback", {
+            "feedback_event_id": "evt-human-blank-1",
+            "prediction_id": pid,
+            "row_label": "energy_row",
+            "user_verdict": "wrong",
+            "reasons": ["数字错"],
+            "correction": None,
+            "confirmed": False,
+            "reviewer_source": "human",
+        })
+        assert st == 200
+        assert fb_human["duplicate"] is False
+        last_fb = fb_human["prediction"]["feedback"][-1]
+        assert last_fb["correction"] is None
+        assert last_fb["confirmed"] is False
+        assert last_fb["reviewer_source"] == "human"
+        assert store.counts(tmp_path)["pending_sync"] == 1
+
+        # 4) VLM feedback with reviewer_source="vlm" -> persists & increments report_count in ls_tasks
+        st, _, fb_vlm = _req_json("POST", "/api/feedback", {
+            "feedback_event_id": "evt-vlm-check-2",
+            "prediction_id": pid,
+            "row_label": "sodium_row",
+            "user_verdict": "wrong",
+            "reasons": ["单位错"],
+            "correction": "钠 461毫克 23%",
+            "confirmed": True,
+            "reviewer_source": "vlm",
+        })
+        assert st == 200
+        assert fb_vlm["duplicate"] is False
+        vlm_entry = fb_vlm["prediction"]["feedback"][-1]
+        assert vlm_entry["reviewer_source"] == "vlm"
+        assert vlm_entry["correction"] == "钠 461毫克 23%"
+        assert vlm_entry["confirmed"] is True
+
+        with store.database(tmp_path) as db:
+            rows = db.execute("SELECT sync_status, report_count FROM ls_tasks").fetchall()
+        assert len(rows) == 1
+        assert rows[0]["sync_status"] == "pending_sync"
+        assert rows[0]["report_count"] == 2
+    finally:
+        srv.shutdown()
+        srv.server_close()
+

@@ -53,6 +53,53 @@ _MODEL_ORDER = (
     "R0", "R1_feedback", "R1_random", "R2_feedback", "R2_random",
     "R3_feedback", "R3_random", "R0__fp32", "R0__fp16",
 )
+_COURSE_CLOUDSTUDIO_URL = "https://cloudstudio.net/courses/36835559150264320"
+_COURSE_LEARN_URL = "https://cloudstudio.net/a/39421925908107264/learn"
+_SERVER_BIND = {"host": "127.0.0.1", "port": 8788}
+_TRUSTED_ORIGIN_RE = re.compile(
+    r"^(?:https?://(?:127\.0\.0\.1|localhost)(?::\d{1,5})?|"
+    r"https://(?:[a-zA-Z0-9-]+\.)*cloudstudio\.(?:club|net)(?::\d{1,5})?)$"
+)
+
+
+def _trusted_cors_origin(origin: str | None) -> str | None:
+    """仅允许本机回环地址与腾讯云 CloudStudio 官方域名的跨域来源，避免开放通配符影响本机安全。"""
+    val = str(origin or "").strip()
+    if val and _TRUSTED_ORIGIN_RE.fullmatch(val):
+        return val
+    return None
+
+
+def _cloudstudio_demo_info(host: str | None = None, port: int | None = None) -> dict:
+    """汇总当前服务的 CloudStudio 预览 URL、课程空间入口与启动命令元数据。"""
+    bind_host = str(host if host is not None else _SERVER_BIND["host"]).strip() or "127.0.0.1"
+    bind_port = int(port if port is not None else _SERVER_BIND["port"])
+    space_key = str(os.environ.get("X_IDE_SPACE_KEY") or "").strip()
+    region = str(os.environ.get("X_IDE_SPACE_REGION") or "").strip()
+    space_host = str(os.environ.get("X_IDE_SPACE_HOST") or "").strip()
+    is_cloudstudio = bool(space_key)
+    preview_url = None
+    if is_cloudstudio:
+        eff_host = space_host or "cloudstudio.club"
+        if region:
+            preview_url = f"https://{space_key}--{bind_port}.{region}.{eff_host}/showcase/"
+        else:
+            preview_url = f"https://{space_key}--{bind_port}.{eff_host}/showcase/"
+    display_host = "127.0.0.1" if bind_host in ("0.0.0.0", "::", "") else bind_host
+    return {
+        "is_cloudstudio": is_cloudstudio,
+        "space_key": space_key or None,
+        "region": region or None,
+        "space_host": space_host or None,
+        "preview_url": preview_url,
+        "preview_url_template": f"https://<X_IDE_SPACE_KEY>--{bind_port}.<X_IDE_SPACE_REGION>.<X_IDE_SPACE_HOST>/showcase/",
+        "course_url": _COURSE_CLOUDSTUDIO_URL,
+        "learn_url": _COURSE_LEARN_URL,
+        "launch_cmd": f"bash code/showcase/start_cloudstudio.sh --port {bind_port}",
+        "listen_url": f"http://{display_host}:{bind_port}/showcase/",
+        "bind_host": bind_host,
+        "port": bind_port,
+    }
 
 
 def _resolve_evolution_image(image_id: str) -> Path | None:
@@ -359,11 +406,64 @@ def _resolve_vlm_endpoint(body: dict) -> tuple[str, str, str, str]:
     return backend, base_url, api_key, model
 
 
+def _build_vlm_review(
+    before_rows: list[dict],
+    after_rows: list[dict],
+    before_checks: dict,
+    after_checks: dict,
+    vlm_raw: dict | None,
+) -> dict:
+    """对比本地 OCR 与 VLM 复核结果，生成逐行 VLM 反馈建议（正确/有误 + 错误类型 + 建议改正文本）。"""
+    before_map = {r.get("row_label"): str(r.get("text") or "").strip() for r in (before_rows or []) if r.get("row_label")}
+    after_map = {r.get("row_label"): str(r.get("text") or "").strip() for r in (after_rows or []) if r.get("row_label")}
+    raw_map = vlm_raw if isinstance(vlm_raw, dict) else {}
+
+    def _norm(txt: str) -> str:
+        return "".join(str(txt or "").split()).lower()
+
+    review: dict[str, dict] = {}
+    for lbl in LABELS:
+        b_txt = before_map.get(lbl, "")
+        a_txt = after_map.get(lbl, "")
+        v_txt = str(raw_map.get(lbl) or "").strip() or a_txt
+        b_chk = before_checks.get(lbl) or {}
+        a_chk = after_checks.get(lbl) or {}
+        nrv_ok = a_chk.get("status") == "GREEN"
+
+        reasons: list[str] = []
+        if not b_txt:
+            reasons.append("漏框")
+        elif v_txt and _norm(b_txt) != _norm(v_txt):
+            if b_chk.get("raw_value") != a_chk.get("raw_value"):
+                reasons.append("数字错")
+            if (b_chk.get("raw_unit") or "").lower() != (a_chk.get("raw_unit") or "").lower():
+                reasons.append("单位错")
+            if b_chk.get("percent") != a_chk.get("percent"):
+                reasons.append("百分比错")
+            if not reasons:
+                reasons.append("数字错")
+        elif b_chk.get("status") != "GREEN":
+            reasons.append("数字错")
+
+        is_wrong = bool(reasons)
+        review[lbl] = {
+            "verdict": "wrong" if is_wrong else "correct",
+            "reasons": reasons,
+            "before_text": b_txt,
+            "vlm_text": v_txt,
+            "suggested_correction": (a_txt or v_txt) if is_wrong and (a_txt or v_txt) else "",
+            "nrv_ok": nrv_ok,
+        }
+    return review
+
+
 def _run_vlm_rescue(body: dict) -> dict:
-    """触发外援 VLM 对疑似疑难标签（漏行 / NRV 冲突 / 低置信度 / 几何异常）进行复核救场。"""
+    """触发外援 VLM 对疑似疑难标签（漏行 / NRV 冲突 / 低置信度 / 几何异常）或人工强制复核进行仲裁与反馈建议。"""
     from v2.vlm_cascade import VLMRescuer, detect_hard_case, rescue_single_image
 
     pid = str(body.get("prediction_id") or "").strip() or None
+    if pid == "local_demo":
+        pid = None
     thresholds = {"det": 0.5, "rec": 0.7}
     if pid:
         with store.database(DEMO_ROOT) as db:
@@ -380,11 +480,12 @@ def _run_vlm_rescue(body: dict) -> dict:
         before_checks = disp_pred["checks"]
     else:
         b64 = str(body.get("image_base64") or "")
-        if not b64:
-            raise ValueError("请提供 prediction_id 或 image_base64")
-        if "," in b64:
-            b64 = b64.split(",", 1)[1]
-        raw = base64.b64decode(b64)
+        if b64:
+            if "," in b64:
+                b64 = b64.split(",", 1)[1]
+            raw = base64.b64decode(b64)
+        else:
+            raw = (FIXTURE_DIR / "example.png").read_bytes()
         with Image.open(BytesIO(raw)) as im:
             img_pil = im.convert("RGB")
         v2_preds = body.get("rows") if isinstance(body.get("rows"), list) else []
@@ -408,9 +509,10 @@ def _run_vlm_rescue(body: dict) -> dict:
             "after_rows": v2_preds,
             "after_checks": before_checks,
             "rescued_labels": [],
+            "vlm_review": {},
             "detail": (
                 "未配置通义千问 DashScope API Key 或外援 VLM 接口。"
-                "请在「AI 营养顾问 → 阿里云通义千问（Qwen + Qwen-VL）一键接入」填入 DashScope API Key 后再试。"
+                "请在「API 设置」填入阿里云百炼 DashScope API Key 后再试。"
             ),
         }
 
@@ -426,6 +528,7 @@ def _run_vlm_rescue(body: dict) -> dict:
     after_rows = res.get("predictions") if isinstance(res.get("predictions"), list) else v2_preds
     after_checks = validate(after_rows, basis, thresholds)
     err_msg = res.get("error")
+    vlm_review = _build_vlm_review(v2_preds, after_rows, before_checks, after_checks, res.get("vlm_raw"))
     return {
         "ok": not bool(err_msg),
         "configured": True,
@@ -439,6 +542,7 @@ def _run_vlm_rescue(body: dict) -> dict:
         "before_checks": before_checks,
         "after_rows": after_rows,
         "after_checks": after_checks,
+        "vlm_review": vlm_review,
         "arbitration": res.get("arbitration") or {},
         "vlm_raw": res.get("vlm_raw"),
         "vlm_ms": round(float(res.get("vlm_ms") or 0.0), 1),
@@ -494,7 +598,7 @@ def _load_json_if_exists(path: Path):
     return json.loads(path.read_text("utf-8")) if path.is_file() else None
 
 
-def _repo_inventory() -> dict:
+def _repo_inventory(host: str | None = None, port: int | None = None) -> dict:
     snapshots_dir = REPO_ROOT / "data_assets/snapshots"
     snapshots = sorted([d.name for d in snapshots_dir.glob("*") if d.is_dir()]) if snapshots_dir.exists() else []
     approvals_dir = REPO_ROOT / "registry/approvals"
@@ -540,6 +644,7 @@ def _repo_inventory() -> dict:
         "partitions_locked": partitions_locked,
         "has_final_ledger": final_ledger.is_file(),
         "checks": checks,
+        "cloudstudio": _cloudstudio_demo_info(host, port),
     }
 
 
@@ -621,9 +726,16 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         return
 
+    def _send_cors_headers(self):
+        allowed = _trusted_cors_origin(self.headers.get("Origin"))
+        if allowed:
+            self.send_header("Access-Control-Allow-Origin", allowed)
+            self.send_header("Vary", "Origin")
+
     def _send_json(self, payload: dict, status: int = 200):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
+        self._send_cors_headers()
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
@@ -634,6 +746,22 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         raw = self.rfile.read(length) if length > 0 else b"{}"
         return json.loads(raw.decode("utf-8"))
+
+    def do_OPTIONS(self):
+        allowed = _trusted_cors_origin(self.headers.get("Origin"))
+        if not allowed:
+            self.send_response(HTTPStatus.FORBIDDEN)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self.send_response(HTTPStatus.NO_CONTENT)
+        self.send_header("Access-Control-Allow-Origin", allowed)
+        self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Requested-With")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -646,7 +774,10 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api/status":
-            self._send_json(_repo_inventory())
+            addr = getattr(self.server, "server_address", None)
+            h = addr[0] if isinstance(addr, tuple) and len(addr) >= 2 else None
+            p = addr[1] if isinstance(addr, tuple) and len(addr) >= 2 else None
+            self._send_json(_repo_inventory(host=h, port=p))
             return
 
         if path.startswith("/api/predictions/"):
@@ -667,6 +798,7 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
                     raise KeyError("图像不存在")
                 data = img_path.read_bytes()
                 self.send_response(200)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "image/png")
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Cache-Control", "private, no-store")
@@ -708,6 +840,7 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
             try:
                 data = img_path.read_bytes()
                 self.send_response(200)
+                self._send_cors_headers()
                 self.send_header("Content-Type", "image/png")
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Cache-Control", "private, max-age=300")
@@ -809,6 +942,7 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
         ctype, _ = mimetypes.guess_type(str(target))
         data = target.read_bytes()
         self.send_response(200)
+        self._send_cors_headers()
         self.send_header("Content-Type", ctype or "application/octet-stream")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-cache")
@@ -892,6 +1026,8 @@ class ShowcaseHandler(SimpleHTTPRequestHandler):
                     "correction": (body.get("correction") or "").strip() or None,
                     "confirmed": bool(body.get("confirmed", False)),
                 }
+                if body.get("reviewer_source"):
+                    event["reviewer_source"] = str(body["reviewer_source"])
                 duplicate, _ = store.submit(DEMO_ROOT, event)
                 self._send_json({"duplicate": duplicate, "prediction": _read_prediction(event["prediction_id"])})
                 return
@@ -1107,6 +1243,8 @@ def _bind_server(
         try:
             server = ReusableThreadingHTTPServer((host, candidate), ShowcaseHandler)
             actual_port = int(server.server_address[1])
+            _SERVER_BIND["host"] = host
+            _SERVER_BIND["port"] = actual_port
             return server, actual_port
         except OSError as exc:
             if auto_port and exc.errno in (errno.EADDRINUSE, 48, 98):
@@ -1119,18 +1257,39 @@ def _bind_server(
 
 def main():
     parser = argparse.ArgumentParser(description="NutriLoop Web 应用入口服务")
-    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument(
+        "--host",
+        default=None,
+        help="监听地址（默认 127.0.0.1；启用 --cloudstudio 时默认 0.0.0.0）",
+    )
     parser.add_argument("--port", type=int, default=8788)
     parser.add_argument(
         "--auto-port",
         action="store_true",
         help="若指定端口已被占用，自动顺延探测后续最多 20 个可用端口",
     )
+    parser.add_argument(
+        "--cloudstudio",
+        action="store_true",
+        help="CloudStudio 云端演示模式（默认监听 0.0.0.0 并开启 --auto-port，输出预览地址）",
+    )
     args = parser.parse_args()
-    server, actual_port = _bind_server(args.host, args.port, auto_port=args.auto_port)
+    host = args.host if args.host is not None else ("0.0.0.0" if args.cloudstudio else "127.0.0.1")
+    auto_port = bool(args.auto_port or args.cloudstudio)
+    server, actual_port = _bind_server(host, args.port, auto_port=auto_port)
+    cs_info = _cloudstudio_demo_info(host, actual_port)
     if actual_port != args.port:
         print(f"提示：端口 {args.port} 已被占用，已自动切换至可用端口 {actual_port}", flush=True)
-    print(f"NutriLoop 应用前端已就绪: http://{args.host}:{actual_port}/showcase/", flush=True)
+    print(f"NutriLoop 应用前端已就绪: {cs_info['listen_url']} (绑定 {host}:{actual_port})", flush=True)
+    if cs_info["preview_url"]:
+        print(f"CloudStudio 预览地址: {cs_info['preview_url']}", flush=True)
+        print(
+            f"提示：也可在 CloudStudio 右侧边栏「预览 / Preview」或底部「端口 (Ports)」打开端口 {actual_port}。",
+            flush=True,
+        )
+    elif args.cloudstudio:
+        print(f"CloudStudio 预览模板: {cs_info['preview_url_template']}", flush=True)
+        print(f"CloudStudio 课程入口: {cs_info['course_url']}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

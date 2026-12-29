@@ -429,35 +429,57 @@
         <div class="split-2">
           <div class="panel">
             <div class="panel-head">
-              <h3>包装原图与检测框</h3>
+              <div>
+                <h3>包装原图与检测框</h3>
+                <p class="sub-copy">支持直接拖入或上传包装图，展示识别结果与定位框并点击核对</p>
+              </div>
               <div class="inline-bar">
                 <span class="pill GREEN" id="v-basis-pill">每 100 g</span>
+                <input type="file" id="v-quick-file" accept="image/png,image/jpeg,image/webp" hidden>
                 <button type="button" class="btn btn-sm" id="v-load-example">载入示例</button>
-                <button type="button" class="btn btn-sm btn-primary" id="v-open-upload">上传新照片</button>
+                <button type="button" class="btn btn-sm btn-primary" id="v-quick-upload">上传图片识别</button>
+                <button type="button" class="btn btn-sm" id="v-open-upload" title="需要涂黑人脸或条码隐私区时使用">脱敏上传</button>
               </div>
             </div>
-            <div class="image-stage">
+            <div class="image-stage" id="v-image-stage">
               <div class="photo-wrap" id="v-photo-wrap">
                 <img id="v-img" alt="营养成分表">
               </div>
             </div>
-            <p class="sub-copy" style="margin-top:10px;" id="v-img-hint">上传自动执行 EXIF 归正与隐私遮罩脱敏；点击图中框可查看局部切片，所有纠错以追加事件保存不覆盖原始快照。</p>
+            <div class="bbox-toolbar" id="v-bbox-legend">
+              <div class="bbox-legend-items">
+                <span><i class="legend-dot GREEN"></i>校验通过</span>
+                <span><i class="legend-dot YELLOW"></i>待核对</span>
+                <span><i class="legend-dot RED"></i>冲突 / 漏框</span>
+              </div>
+              <label class="bbox-toggle-label">
+                <input type="checkbox" id="v-toggle-boxes" checked> 显示检测框与标签
+              </label>
+            </div>
+            <p class="sub-copy" style="margin-top:8px;" id="v-img-hint">拖放或点击「上传图片识别」自动执行 EXIF 剥离、视角拉平与本地 RapidOCR；点击任意检测框即可展开该行反馈控件。</p>
           </div>
 
           <div class="panel">
             <div class="panel-head">
-              <h3>逐行核对与纠错闭环</h3>
+              <div>
+                <h3>逐行识别与人类 / VLM 反馈</h3>
+                <p class="sub-copy">支持标记正确/有误、多选错误类型、填写可选改正文本或调用 VLM 自动复核</p>
+              </div>
               <div class="inline-bar">
                 <span class="pill YELLOW" id="v-status-pill">待核对</span>
-                <button type="button" class="btn btn-sm btn-ai" id="v-vlm-rescue-btn" hidden>
+                <button type="button" class="btn btn-sm btn-ai" id="v-vlm-rescue-btn">
                   <svg class="icon" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/></svg>
-                  <span>Qwen-VL 外援复核</span>
+                  <span>VLM 自动复核反馈</span>
+                </button>
+                <button type="button" class="btn btn-sm" id="v-open-vlm-cfg" title="配置阿里云百炼通义千问 API Key">
+                  <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  <span>API</span>
                 </button>
                 <button type="button" class="btn btn-sm" id="v-replay-btn" hidden>反馈回放</button>
               </div>
             </div>
-            <div class="row-list" id="v-rows"></div>
             <div id="v-vlm-out" hidden></div>
+            <div class="row-list" id="v-rows"></div>
 
             <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);">
               <div class="inline-bar">
@@ -635,13 +657,13 @@
       <p id="f-raw" style="font-size:12px;color:var(--ink-soft);font-family:var(--mono);"></p>
       <div class="chips" id="f-reasons"></div>
       <label class="field">
-        <span>原图完整一行（例如：钠 680 毫克 34%）</span>
+        <span>可选改正文本（留空亦可直接上报有误并进入回流队列）</span>
         <input type="text" id="f-correction" maxlength="120" autocomplete="off">
       </label>
       <label style="display:flex;align-items:center;gap:7px;font-size:13px;">
-        <input type="checkbox" id="f-confirmed" checked> 我已对照原图核实修正值
+        <input type="checkbox" id="f-confirmed"> 填写改正文本并同时标记为已核实
       </label>
-      <button type="submit" class="btn btn-primary">保存核对结果</button>
+      <button type="submit" class="btn btn-primary">提交反馈并更新队列</button>
     </form>
   </dialog>
 

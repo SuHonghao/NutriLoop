@@ -949,6 +949,9 @@ def extract_label_and_ingredients(
     raw_ocr_lines: list[str] = []
     ocr_ingredients = ""
     ocr_basis_tuple: tuple[str, float | None, str] | None = None
+    image_size = [int(im.width), int(im.height)]
+    rectified = False
+    display_image_data_url: str | None = None
 
     if need_local_ocr:
         try:
@@ -957,7 +960,13 @@ def extract_label_and_ingredients(
                 ocr_ingredients = parse_ingredients_from_ocr_lines(raw_ocr_lines)
                 ocr_basis_tuple = infer_basis_from_ocr_lines(raw_ocr_lines)
             if hasattr(trial_ocr, "rectify_and_predict"):
-                _, ocr_rows, _ = trial_ocr.rectify_and_predict(im)
+                rect_im, ocr_rows, rectify_meta = trial_ocr.rectify_and_predict(im)
+                if isinstance(rectify_meta, dict) and rectify_meta.get("rectified") and rect_im is not None:
+                    rectified = True
+                    image_size = [int(rect_im.width), int(rect_im.height)]
+                    buf = BytesIO()
+                    rect_im.convert("RGB").save(buf, format="JPEG", quality=90)
+                    display_image_data_url = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
             else:
                 ocr_rows = trial_ocr.predict(im)
             for r in ocr_rows or []:
@@ -1162,6 +1171,9 @@ def extract_label_and_ingredients(
         "needs_vlm_check": needs_vlm_check,
         "vlm_check_reasons": vlm_check_reasons,
         "vlm_changes": vlm_changes,
+        "image_size": image_size,
+        "rectified": rectified,
+        "display_image_data_url": display_image_data_url,
         "elapsed_ms": elapsed_ms,
         "notice": notice,
     }
