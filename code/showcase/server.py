@@ -406,52 +406,118 @@ def _resolve_vlm_endpoint(body: dict) -> tuple[str, str, str, str]:
     return backend, base_url, api_key, model
 
 
+def _canon_unit(u: str | None) -> str:
+    """将中英文及双语括号单位归一化为标准量纲符号（kJ / kcal / g / mg）。"""
+    s = re.sub(r"\s+", "", str(u or "")).strip().lower()
+    if not s:
+        return ""
+    s_base = re.sub(r"[（(][^()（）]*[）)]", "", s).strip() or s
+    for cand in (s_base, s):
+        if cand in ("千焦", "kj", "千焦(kj)", "千焦（kj）"):
+            return "kJ"
+        if cand in ("千卡", "大卡", "kcal", "千卡(kcal)", "千卡（kcal）"):
+            return "kcal"
+        if cand in ("毫克", "mg", "毫克(mg)", "毫克（mg）"):
+            return "mg"
+        if cand in ("克", "g", "克(g)", "克（g）"):
+            return "g"
+    return s_base
+
+
 def _build_vlm_review(
     before_rows: list[dict],
     after_rows: list[dict],
     before_checks: dict,
     after_checks: dict,
     vlm_raw: dict | None,
+    basis: str = "100g",
 ) -> dict:
-    """对比本地 OCR 与 VLM 复核结果，生成逐行 VLM 反馈建议（正确/有误 + 错误类型 + 建议改正文本）。"""
+    """基于 GB 28050 语义（数值、归一化单位、NRV%）对比本地 OCR 与 VLM 复核结果，避免中英文单位写法差异引发误报。"""
     before_map = {r.get("row_label"): str(r.get("text") or "").strip() for r in (before_rows or []) if r.get("row_label")}
     after_map = {r.get("row_label"): str(r.get("text") or "").strip() for r in (after_rows or []) if r.get("row_label")}
     raw_map = vlm_raw if isinstance(vlm_raw, dict) else {}
+    safe_basis = basis if basis in ("100g", "100mL", "serving") else "100g"
 
-    def _norm(txt: str) -> str:
+    def _norm_ws(txt: str) -> str:
         return "".join(str(txt or "").split()).lower()
+
+    def _extract_raw_text(entry) -> str:
+        if isinstance(entry, dict):
+            return str(entry.get("text") or entry.get("ocr_text") or "").strip()
+        return str(entry or "").strip()
+
+    def _semantic_check(lbl: str, txt: str) -> dict:
+        if not txt:
+            return {}
+        return validate(
+            [{"row_label": lbl, "text": txt, "det_conf": 0.95, "rec_conf": 0.95}],
+            safe_basis,
+            {"det": 0.0, "rec": 0.0},
+        )[lbl]
 
     review: dict[str, dict] = {}
     for lbl in LABELS:
         b_txt = before_map.get(lbl, "")
         a_txt = after_map.get(lbl, "")
-        v_txt = str(raw_map.get(lbl) or "").strip() or a_txt
+        v_txt = _extract_raw_text(raw_map.get(lbl)) or a_txt
         b_chk = before_checks.get(lbl) or {}
         a_chk = after_checks.get(lbl) or {}
-        nrv_ok = a_chk.get("status") == "GREEN"
+        b_sem = _semantic_check(lbl, b_txt) if b_txt else b_chk
+        v_chk = _semantic_check(lbl, v_txt) if v_txt else {}
+        nrv_ok = (v_chk.get("status") == "GREEN") if v_txt else (a_chk.get("status") == "GREEN")
+
+        b_non_conf_err = any(c not in ("low_det", "low_rec") for c in (b_chk.get("codes") or []))
+        b_content_green = (b_sem.get("status") == "GREEN") and (not b_non_conf_err)
 
         reasons: list[str] = []
+        semantically_same = False
         if not b_txt:
             reasons.append("漏框")
-        elif v_txt and _norm(b_txt) != _norm(v_txt):
-            if b_chk.get("raw_value") != a_chk.get("raw_value"):
+        elif v_txt and v_chk.get("raw_value") is not None:
+            b_val = b_sem.get("raw_value") if b_sem.get("raw_value") is not None else b_chk.get("raw_value")
+            v_val = v_chk.get("raw_value")
+            b_unit = b_sem.get("raw_unit") if b_sem.get("raw_unit") is not None else b_chk.get("raw_unit")
+            v_unit = v_chk.get("raw_unit")
+            b_pct = b_sem.get("percent") if b_sem.get("percent") is not None else b_chk.get("percent")
+            v_pct = v_chk.get("percent")
+
+            val_diff = False
+            if b_val is None:
+                val_diff = True
+            else:
+                try:
+                    val_diff = abs(float(b_val) - float(v_val)) > 1e-6
+                except (TypeError, ValueError):
+                    val_diff = str(b_val).strip() != str(v_val).strip()
+            unit_diff = _canon_unit(b_unit) != _canon_unit(v_unit)
+            pct_diff = (b_pct is not None or v_pct is not None) and b_pct != v_pct
+            if val_diff:
                 reasons.append("数字错")
-            if (b_chk.get("raw_unit") or "").lower() != (a_chk.get("raw_unit") or "").lower():
+            if unit_diff:
                 reasons.append("单位错")
-            if b_chk.get("percent") != a_chk.get("percent"):
+            if pct_diff:
                 reasons.append("百分比错")
             if not reasons:
-                reasons.append("数字错")
-        elif b_chk.get("status") != "GREEN":
+                semantically_same = True
+                if not b_content_green:
+                    reasons.append("数字错")
+        elif not b_content_green:
             reasons.append("数字错")
 
         is_wrong = bool(reasons)
+        suggested = ""
+        if is_wrong and not semantically_same:
+            if v_txt and _norm_ws(v_txt) != _norm_ws(b_txt):
+                suggested = v_txt
+            elif a_txt and _norm_ws(a_txt) != _norm_ws(b_txt):
+                suggested = a_txt
+
         review[lbl] = {
             "verdict": "wrong" if is_wrong else "correct",
             "reasons": reasons,
             "before_text": b_txt,
             "vlm_text": v_txt,
-            "suggested_correction": (a_txt or v_txt) if is_wrong and (a_txt or v_txt) else "",
+            "suggested_correction": suggested,
             "nrv_ok": nrv_ok,
         }
     return review
@@ -528,7 +594,7 @@ def _run_vlm_rescue(body: dict) -> dict:
     after_rows = res.get("predictions") if isinstance(res.get("predictions"), list) else v2_preds
     after_checks = validate(after_rows, basis, thresholds)
     err_msg = res.get("error")
-    vlm_review = _build_vlm_review(v2_preds, after_rows, before_checks, after_checks, res.get("vlm_raw"))
+    vlm_review = _build_vlm_review(v2_preds, after_rows, before_checks, after_checks, res.get("vlm_raw"), basis=basis)
     return {
         "ok": not bool(err_msg),
         "configured": True,

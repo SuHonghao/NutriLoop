@@ -682,6 +682,70 @@ def test_build_vlm_review_classifies_rows_and_infers_error_reasons():
     assert iso_review["sodium_row"]["reasons"] == ["百分比错"]
 
 
+def test_build_vlm_review_semantic_unit_aliases_no_false_mismatch():
+    """回归测试：双语括号单位（千焦(kJ)/克(g)/毫克(mg)）与英文简称（kJ/g/mg）语义一致时零误报。"""
+    from core.nrv_validator import validate
+    from showcase import server as showcase_srv
+
+    th = {"det": 0.5, "rec": 0.7}
+    before_rows = [
+        {"row_label": "energy_row", "text": "能量 528千焦(kJ) 6%", "det_conf": 0.96, "rec_conf": 0.98},
+        {"row_label": "protein_row", "text": "蛋白质 0克(g) 0%", "det_conf": 0.96, "rec_conf": 0.98},
+        {"row_label": "sodium_row", "text": "钠 60毫克(mg) 3%", "det_conf": 0.96, "rec_conf": 0.98},
+    ]
+    before_checks = validate(before_rows, "100mL", th)
+    assert all(before_checks[k]["status"] == "GREEN" for k in ("energy_row", "protein_row", "sodium_row"))
+
+    # Case 1: vlm_raw contains plain string values with concise English units
+    vlm_raw_str = {
+        "energy_row": "能量 528 kJ 6%",
+        "protein_row": "蛋白质 0 g 0%",
+        "sodium_row": "钠 60 mg 3%",
+    }
+    review_str = showcase_srv._build_vlm_review(
+        before_rows, before_rows, before_checks, before_checks, vlm_raw_str, basis="100mL"
+    )
+    for lbl in ("energy_row", "protein_row", "sodium_row"):
+        assert review_str[lbl]["verdict"] == "correct", review_str[lbl]
+        assert review_str[lbl]["reasons"] == [], review_str[lbl]
+        assert review_str[lbl]["suggested_correction"] == "", review_str[lbl]
+        assert review_str[lbl]["nrv_ok"] is True
+
+    # Case 2: vlm_raw contains structured dicts from VLMRescuer + TrialOCR rows (det_conf=None)
+    trial_rows = [
+        {"row_label": "energy_row", "text": "能量 528千焦(kJ) 6%", "det_conf": None, "rec_conf": 0.98},
+        {"row_label": "protein_row", "text": "蛋白质 0克(g) 0%", "det_conf": None, "rec_conf": 0.98},
+        {"row_label": "sodium_row", "text": "钠 60毫克(mg) 3%", "det_conf": None, "rec_conf": 0.98},
+    ]
+    trial_checks = validate(trial_rows, "100mL", {"det": 0.0, "rec": 0.7})
+    vlm_raw_dict = {
+        "energy_row": {"text": "能量 528 kJ 6%", "bbox_norm_1000": [100, 100, 900, 180]},
+        "protein_row": {"text": "蛋白质 0.0 g 0%", "bbox_norm_1000": [100, 200, 900, 280]},
+        "sodium_row": {"text": "钠 60 mg 3%", "bbox_norm_1000": [100, 300, 900, 380]},
+    }
+    review_dict = showcase_srv._build_vlm_review(
+        trial_rows, trial_rows, trial_checks, trial_checks, vlm_raw_dict, basis="100mL"
+    )
+    for lbl in ("energy_row", "protein_row", "sodium_row"):
+        assert review_dict[lbl]["verdict"] == "correct", review_dict[lbl]
+        assert review_dict[lbl]["reasons"] == [], review_dict[lbl]
+        assert review_dict[lbl]["suggested_correction"] == "", review_dict[lbl]
+        assert review_dict[lbl]["nrv_ok"] is True
+
+    # Case 3: Genuine wrong value where after_rows kept before_rows -> suggests v_txt, never identical b_txt
+    bad_rows = [
+        {"row_label": "energy_row", "text": "能量 582千焦(kJ) 6%", "det_conf": 0.96, "rec_conf": 0.98},
+    ]
+    bad_checks = validate(bad_rows, "100mL", th)
+    review_fix = showcase_srv._build_vlm_review(
+        bad_rows, bad_rows, bad_checks, bad_checks, {"energy_row": {"text": "能量 528 kJ 6%"}}, basis="100mL"
+    )
+    assert review_fix["energy_row"]["verdict"] == "wrong"
+    assert review_fix["energy_row"]["reasons"] == ["数字错"]
+    assert review_fix["energy_row"]["suggested_correction"] == "能量 528 kJ 6%"
+    assert review_fix["energy_row"]["nrv_ok"] is True
+
+
 def test_cloudstudio_demo_info_env_and_fallback(monkeypatch):
     from showcase import server as showcase_srv
 
