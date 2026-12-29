@@ -323,7 +323,7 @@ def test_extract_local_only_never_calls_vlm_even_when_dashscope_key_set(monkeypa
 
     monkeypatch.setattr("core.label_extractor.url_request.urlopen", _forbid_urlopen)
 
-    # Case A: missing sodium_row + empty ingredients -> needs_vlm_check=True with reasons
+    # Case A: missing sodium_row (with empty ingredients) -> needs_vlm_check=True ONLY for missing sodium_row
     fake_partial = _FakeTrialOCR(
         rows=[
             {"row_label": "energy_row", "text": "能量 1680千焦 20%", "bbox": [10, 100, 300, 130], "det_conf": None, "rec_conf": 0.96},
@@ -343,10 +343,32 @@ def test_extract_local_only_never_calls_vlm_even_when_dashscope_key_set(monkeypa
     assert res_partial["vlm_used"] is False
     assert res_partial["needs_vlm_check"] is True
     assert any("钠" in r for r in res_partial["vlm_check_reasons"])
-    assert any("配料表" in r for r in res_partial["vlm_check_reasons"])
+    assert not any("配料表" in r for r in res_partial["vlm_check_reasons"])
     assert res_partial["vlm_changes"] == []
 
-    # Case B: all 3 rows GREEN + ingredients present -> needs_vlm_check=False
+    # Case B: all 3 rows GREEN + empty ingredients (optional!) -> needs_vlm_check=False & clean notice
+    fake_green_no_ing = _FakeTrialOCR(
+        rows=[
+            {"row_label": "energy_row", "text": "能量 1680千焦 20%", "bbox": [10, 100, 300, 130], "det_conf": None, "rec_conf": 0.96},
+            {"row_label": "protein_row", "text": "蛋白质 7.2克 12%", "bbox": [10, 140, 300, 170], "det_conf": None, "rec_conf": 0.95},
+            {"row_label": "sodium_row", "text": "钠 680毫克 34%", "bbox": [10, 180, 300, 210], "det_conf": None, "rec_conf": 0.94},
+        ],
+        raw_lines=["营养成分表", "每100g NRV%"],
+    )
+    res_green_no_ing = extract_label_and_ingredients(
+        _sample_png_bytes(),
+        llm_config={"provider": "qwen", "api_key": "sk-explicit-key"},
+        trial_ocr=fake_green_no_ing,
+        mode="local_only",
+    )
+    assert vlm_called["count"] == 0
+    assert res_green_no_ing["ingredients_text"] == ""
+    assert res_green_no_ing["needs_vlm_check"] is False
+    assert res_green_no_ing["vlm_check_reasons"] == []
+    assert "配料表为可选项" in res_green_no_ing["notice"]
+    assert res_green_no_ing["vlm_changes"] == []
+
+    # Case C: all 3 rows GREEN + ingredients present -> needs_vlm_check=False
     fake_full = _FakeTrialOCR(
         rows=[
             {"row_label": "energy_row", "text": "能量 1680千焦 20%", "bbox": [10, 100, 300, 130], "det_conf": None, "rec_conf": 0.96},
@@ -365,6 +387,25 @@ def test_extract_local_only_never_calls_vlm_even_when_dashscope_key_set(monkeypa
     assert res_full["needs_vlm_check"] is False
     assert res_full["vlm_check_reasons"] == []
     assert res_full["vlm_changes"] == []
+
+    # Case D: conflicting nutrition row (even with ingredients present) -> still triggers needs_vlm_check=True
+    fake_conflict = _FakeTrialOCR(
+        rows=[
+            {"row_label": "energy_row", "text": "能量 1680千焦 20%", "bbox": [10, 100, 300, 130], "det_conf": None, "rec_conf": 0.96},
+            {"row_label": "protein_row", "text": "蛋白质 7.2克 12%", "bbox": [10, 140, 300, 170], "det_conf": None, "rec_conf": 0.95},
+            {"row_label": "sodium_row", "text": "钠 680毫克 99%", "bbox": [10, 180, 300, 210], "det_conf": None, "rec_conf": 0.94},
+        ],
+        raw_lines=["配料表：小麦粉、植物油、食用盐", "营养成分表", "每100g NRV%"],
+    )
+    res_conflict = extract_label_and_ingredients(
+        _sample_png_bytes(),
+        llm_config={"provider": "qwen", "api_key": "sk-explicit-key"},
+        trial_ocr=fake_conflict,
+        mode="local_only",
+    )
+    assert vlm_called["count"] == 0
+    assert res_conflict["needs_vlm_check"] is True
+    assert any("钠" in r for r in res_conflict["vlm_check_reasons"])
 
 
 def test_extract_vlm_check_upgrades_broken_rows_protects_green_and_handles_unconfigured(monkeypatch):

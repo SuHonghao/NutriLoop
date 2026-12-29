@@ -1647,7 +1647,7 @@
               </div>
             </div>
 
-            <textarea class="ocr-ing-textarea" rows="2" data-field="ingredients_text" placeholder="识别出的配料表（也可手动粘贴或点击 VLM Check 自动补全）">${esc(it.ingredients_text)}</textarea>
+            <textarea class="ocr-ing-textarea" rows="2" data-field="ingredients_text" placeholder="可选：配料表（留空不影响基于营养成分表的 Agent 建议，也可手动粘贴或点击 VLM Check 补全）">${esc(it.ingredients_text)}</textarea>
 
             <div class="ocr-card-foot">
               ${it.vlmDiffNote ? `<div class="ocr-diff-note ${it.vlmDiffWarn ? 'warn' : ''}">${esc(it.vlmDiffNote)}</div>` : '<span></span>'}

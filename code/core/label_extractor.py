@@ -744,9 +744,10 @@ def _normalize_image_input(image_input: bytes | Image.Image) -> Image.Image:
 def _compute_vlm_check_hint(
     readings: dict[str, str],
     checks: dict[str, dict],
-    ingredients_text: str,
+    ingredients_text: str = "",
 ) -> tuple[bool, list[str]]:
-    """评估当前识别结果是否建议触发 VLM Check（任一营养行缺失/非 GREEN 或配料表为空）。"""
+    """评估当前识别结果是否建议触发 VLM Check（仅在能量/蛋白质/钠任一营养行缺失或未通过 GB 28050 GREEN 时触发；配料表为可选项）。"""
+    _ = ingredients_text
     reasons: list[str] = []
     for lbl in LABELS:
         name = NAMES[lbl]
@@ -756,8 +757,6 @@ def _compute_vlm_check_hint(
             reasons.append(f"缺少{name}行")
         elif status != "GREEN":
             reasons.append(f"{name}行待核对（GB 28050 状态 {status or 'RED'}）")
-    if not (ingredients_text or "").strip():
-        reasons.append("未识别到配料表")
     return bool(reasons), reasons
 
 
@@ -1141,7 +1140,7 @@ def extract_label_and_ingredients(
         if needs_vlm_check:
             notice = f"已完成本地代码识图；检测到 {'、'.join(vlm_check_reasons)}，建议点击「VLM Check」进一步核验补全。"
         else:
-            notice = "已通过本地代码 RapidOCR 完成免 API 识图且三行均通过 GB 28050 核验；如需进一步核对配料可点击「VLM Check」。"
+            notice = "已完成本地代码识别，三行营养指标均通过 GB 28050 核验（配料表为可选项，留空不影响营养建议）。"
     else:
         if norm_mode == "local_only" and trial_ocr is None:
             notice = "当前环境未启用本地 RapidOCR，请手动填写或点击「VLM Check」调用通义千问识图。"
